@@ -895,6 +895,8 @@ The investment in contractors costs less than the potential cost of team turnove
   ],
 };
 
+import { firstNightHomeTemplate } from './first-night-home-template';
+
 // ============================================
 // EXPORT ALL ENRICHED TEMPLATES
 // ============================================
@@ -903,6 +905,7 @@ export const ENRICHED_TEMPLATES: Record<string, LessonTemplate> = {
   'customer-service-excellence': customerServiceExcellence,
   'data-security-fundamentals': dataSecurityFundamentals,
   'leadership-decision-making': leadershipDecisionMaking,
+  'first-night-home': firstNightHomeTemplate,
 };
 
 export default ENRICHED_TEMPLATES;

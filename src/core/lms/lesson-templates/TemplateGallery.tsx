@@ -504,9 +504,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   }, []);
 
   return (
-    <div className={`bg-gray-50 min-h-screen ${className}`}>
+    <div className="h-screen overflow-hidden flex flex-col bg-gray-50">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
+      <div className="bg-white border-b border-gray-200 flex-shrink-0">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -590,51 +590,53 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex gap-6">
-          {/* Filter Panel - Sidebar */}
-          <div className="w-64 flex-shrink-0 hidden lg:block">
-            <FilterPanel
-              filters={filters}
-              onChange={setFilters}
-              onReset={handleResetFilters}
-            />
-          </div>
-
-          {/* Templates Grid/List */}
-          <div className="flex-1">
-            {/* Results Count */}
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm text-gray-500">
-                {filteredTemplates.length} template{filteredTemplates.length !== 1 ? 's' : ''} found
-              </p>
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-7xl mx-auto px-4 py-6 pb-12">
+          <div className="flex gap-6">
+            {/* Filter Panel - Sidebar */}
+            <div className="w-64 flex-shrink-0 hidden lg:block">
+              <FilterPanel
+                filters={filters}
+                onChange={setFilters}
+                onReset={handleResetFilters}
+              />
             </div>
 
-            {/* Templates */}
-            {filteredTemplates.length > 0 ? (
-              <div
-                className={
-                  viewMode === 'grid'
-                    ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
-                    : 'space-y-3'
-                }
-              >
-                {filteredTemplates.map((template) => (
-                  <TemplateCard
-                    key={template.metadata.id}
-                    template={template}
-                    onClick={() => handleSelectTemplate(template)}
-                    variant={viewMode}
-                  />
-                ))}
+            {/* Templates Grid/List */}
+            <div className="flex-1">
+              {/* Results Count */}
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm text-gray-500">
+                  {filteredTemplates.length} template{filteredTemplates.length !== 1 ? 's' : ''} found
+                </p>
               </div>
-            ) : (
-              <div className="text-center py-12">
-                <AlertCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-1">No templates found</h3>
-                <p className="text-gray-500">Try adjusting your filters or search query</p>
-              </div>
-            )}
+
+              {/* Templates */}
+              {filteredTemplates.length > 0 ? (
+                <div
+                  className={
+                    viewMode === 'grid'
+                      ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
+                      : 'space-y-3'
+                  }
+                >
+                  {filteredTemplates.map((template) => (
+                    <TemplateCard
+                      key={template.metadata.id}
+                      template={template}
+                      onClick={() => handleSelectTemplate(template)}
+                      variant={viewMode}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <AlertCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-1">No templates found</h3>
+                  <p className="text-gray-500">Try adjusting your filters or search query</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

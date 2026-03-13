@@ -18,6 +18,7 @@ export type LessonBlockType =
   | 'file'
   // Interactive Components
   | 'button'
+  | 'cta'
   | 'flipCard'
   | 'accordion'
   | 'tabs'
@@ -35,6 +36,10 @@ export type LessonBlockType =
   | 'matching'
   | 'sorting'
   | 'fillBlank'
+  | 'dragDrop'
+  | 'flashcardDeck'
+  | 'wordSearch'
+  | 'ratingScale'
   // Engagement & Collaboration
   | 'discussion'
   | 'submission'
@@ -44,6 +49,14 @@ export type LessonBlockType =
   | 'checklist'
   | 'badge'
   | 'progress'
+  | 'progressTracker'
+  // Interactive Visuals
+  | 'interactiveMap'
+  | 'interactiveChart'
+  | 'drawingCanvas'
+  // Time & Navigation
+  | 'countdownTimer'
+  | 'stepperNavigation'
   // Layout & Structure
   | 'divider'
   | 'section'

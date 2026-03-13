@@ -14,10 +14,12 @@ export type TemplateCategory =
   | 'scenario'
   | 'visual'
   | 'storytelling'
+  | 'narrative'
   | 'practice'
   | 'resource'
   | 'microlearning'
-  | 'advanced';
+  | 'advanced'
+  | 'immersive';
 
 export type TemplateDifficulty = 'beginner' | 'intermediate' | 'advanced';
 export type InteractivityLevel = 'low' | 'medium' | 'high';
@@ -27,7 +29,11 @@ export type ContentStyle =
   | 'exploratory'
   | 'evaluative'
   | 'practical'
-  | 'reference';
+  | 'reference'
+  | 'storytelling'
+  | 'wellness'
+  | 'collaborative'
+  | 'immersive';
 
 export interface TemplateMetadata {
   id: string;
@@ -134,6 +140,12 @@ export const TEMPLATE_CATEGORIES: Record<TemplateCategory, {
     icon: 'BookMarked',
     color: 'pink',
   },
+  narrative: {
+    label: 'Narrative',
+    description: 'Story-based immersive courses',
+    icon: 'Film',
+    color: 'rose',
+  },
   practice: {
     label: 'Practice & Activities',
     description: 'Hands-on learning exercises',
@@ -157,6 +169,12 @@ export const TEMPLATE_CATEGORIES: Record<TemplateCategory, {
     description: 'Complex and adaptive learning',
     icon: 'Rocket',
     color: 'indigo',
+  },
+  immersive: {
+    label: 'Immersive Experiences',
+    description: 'Full scene-based cinematic learning',
+    icon: 'Sparkles',
+    color: 'violet',
   },
 };
 
@@ -417,6 +435,26 @@ export const CONTENT_STYLES: Record<ContentStyle, {
     label: 'Reference',
     description: 'Resource and reference material',
     icon: 'FileText',
+  },
+  storytelling: {
+    label: 'Storytelling',
+    description: 'Narrative-driven experiences',
+    icon: 'BookMarked',
+  },
+  wellness: {
+    label: 'Wellness',
+    description: 'Health and self-care focused',
+    icon: 'Heart',
+  },
+  collaborative: {
+    label: 'Collaborative',
+    description: 'Team-based learning',
+    icon: 'Users',
+  },
+  immersive: {
+    label: 'Immersive',
+    description: 'Full interactive experiences',
+    icon: 'Sparkles',
   },
 };
 

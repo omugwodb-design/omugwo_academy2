@@ -169,35 +169,71 @@ export const InteractiveLessonViewer: React.FC<InteractiveLessonViewerProps> = (
 
   // Navigation handlers
   const goToScene = useCallback((index: number) => {
+    console.log('goToScene called with index:', index, 'currentSceneIndex:', currentSceneIndex);
     if (index >= 0 && index < lesson.scenes.length) {
       setCurrentSceneIndex(index);
-      setHistory(prev => [...prev, index]);
+      // Only add to history if it's a new scene (not going back in history)
+      setHistory(prev => {
+        console.log('Current history:', prev);
+        // If we're going to a scene that's already the last in history, don't add it again
+        if (prev[prev.length - 1] === index) {
+          console.log('Scene already last in history, not adding');
+          return prev;
+        }
+        // If we're going back to a previous scene, truncate history at that point
+        const existingIndex = prev.indexOf(index);
+        if (existingIndex !== -1) {
+          console.log('Going back to existing scene in history, truncating');
+          return prev.slice(0, existingIndex + 1);
+        }
+        // Otherwise, add the new scene to history
+        console.log('Adding new scene to history');
+        return [...prev, index];
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      console.log('Invalid scene index:', index);
     }
-  }, [lesson.scenes.length]);
+  }, [lesson.scenes.length, currentSceneIndex]);
 
   const goNext = useCallback(() => {
-    // Check if branching
+    // Check if branching - if so, don't auto-advance, user must choose a branch
     if (currentScene.navigation?.type === 'branching' && currentScene.navigation.branches) {
-      // Logic for branching could be here if we auto-advance, but usually branching is triggered by a button in the scene.
-      // So goNext might not apply directly unless it's a default path.
+      console.log('Branching scene detected, not auto-advancing');
       return;
     }
     
+    // Check if we're at the last scene
+    if (currentSceneIndex >= lesson.scenes.length - 1) {
+      console.log('Already at last scene');
+      return;
+    }
+    
+    console.log('Going to scene:', currentSceneIndex + 1);
     goToScene(currentSceneIndex + 1);
-  }, [currentSceneIndex, goToScene, currentScene.navigation]);
+  }, [currentSceneIndex, goToScene, currentScene.navigation, lesson.scenes.length]);
 
   const goPrevious = useCallback(() => {
+    console.log('goPrevious called, history:', history, 'currentSceneIndex:', currentSceneIndex);
     if (history.length > 1) {
+      // Go back to the previous scene in history
       const newHistory = history.slice(0, -1);
       const prevIndex = newHistory[newHistory.length - 1];
+      console.log('Going back to previous scene in history:', prevIndex);
       setCurrentSceneIndex(prevIndex);
       setHistory(newHistory);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (currentSceneIndex > 0) {
+      // If no history but not at the first scene, go to previous scene
+      const newIndex = currentSceneIndex - 1;
+      console.log('No history, going to previous scene:', newIndex);
+      setCurrentSceneIndex(newIndex);
+      setHistory([newIndex]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      goToScene(currentSceneIndex - 1);
+      console.log('Already at first scene, cannot go back');
     }
-  }, [currentSceneIndex, goToScene, history]);
+  }, [currentSceneIndex, history]);
 
   // Handle branching navigation
   const handleBranchNavigation = useCallback((targetSceneId: string) => {
@@ -220,8 +256,12 @@ export const InteractiveLessonViewer: React.FC<InteractiveLessonViewerProps> = (
 
   // Animation variants based on transition setting
   const getVariants = () => {
-    const enterType = currentScene.transition?.enter || 'fade';
-    const exitType = currentScene.transition?.exit || 'fade';
+    // Handle both string preset and object transition types
+    const transition = currentScene.transition;
+    const isStringTransition = typeof transition === 'string';
+    const enterType = isStringTransition ? transition : (transition?.enter || 'fade');
+    const exitType = isStringTransition ? transition : (transition?.exit || 'fade');
+    const duration = isStringTransition ? 500 : (transition?.duration || 500);
     
     return {
       initial: {
@@ -236,7 +276,7 @@ export const InteractiveLessonViewer: React.FC<InteractiveLessonViewerProps> = (
         y: 0,
         scale: 1,
         transition: { 
-          duration: (currentScene.transition?.duration || 500) / 1000,
+          duration: duration / 1000,
           ease: 'easeOut'
         }
       },
@@ -246,7 +286,7 @@ export const InteractiveLessonViewer: React.FC<InteractiveLessonViewerProps> = (
         y: exitType === 'slide-up' ? -100 : exitType === 'slide-down' ? 100 : 0,
         scale: exitType === 'zoom-in' ? 1.1 : exitType === 'zoom-out' ? 0.9 : 1,
         transition: { 
-          duration: (currentScene.transition?.duration || 500) / 1000,
+          duration: duration / 1000,
           ease: 'easeIn'
         }
       }

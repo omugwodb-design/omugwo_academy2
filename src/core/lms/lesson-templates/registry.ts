@@ -2775,7 +2775,19 @@ export const LESSON_TEMPLATES: Record<string, LessonTemplate> = {
   'gamified': gamifiedTemplate,
   'simulation-sandbox': simulationSandboxTemplate,
   'workshop': workshopTemplate,
+  
+  // 11. Interactive Cinematic Courses (imported from course-registry)
+  // These are added via the INTERACTIVE_COURSE_TEMPLATES merge below
 };
+
+// ============================================
+// MERGE INTERACTIVE COURSES
+// ============================================
+
+import { INTERACTIVE_COURSE_TEMPLATES } from '../lesson-blocks/templates/course-registry';
+
+// Extend LESSON_TEMPLATES with interactive courses
+Object.assign(LESSON_TEMPLATES, INTERACTIVE_COURSE_TEMPLATES);
 
 // ============================================
 // HELPER FUNCTIONS

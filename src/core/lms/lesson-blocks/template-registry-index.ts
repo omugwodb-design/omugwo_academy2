@@ -6,18 +6,29 @@
 
 import { ENRICHED_TEMPLATES } from './enriched-templates';
 import { COMPREHENSIVE_TEMPLATES } from './comprehensive-templates';
-import { LessonTemplate, TemplateCategory, TEMPLATE_CATEGORIES } from './template-types';
+import { TemplateCategory, TEMPLATE_CATEGORIES } from './template-types';
+import { LessonTemplate, INTERACTIVE_COURSE_TEMPLATES } from './templates/course-registry';
+
+// Use a flexible type that accommodates both template formats
+type CombinedTemplate = LessonTemplate & Record<string, unknown>;
 
 // Create a record of comprehensive templates by ID
-const COMPREHENSIVE_TEMPLATES_MAP = COMPREHENSIVE_TEMPLATES.reduce((acc, template) => {
-  acc[template.metadata.id] = template;
+const COMPREHENSIVE_TEMPLATES_MAP: Record<string, CombinedTemplate> = COMPREHENSIVE_TEMPLATES.reduce((acc, template) => {
+  acc[template.metadata.id] = template as unknown as CombinedTemplate;
   return acc;
-}, {} as Record<string, LessonTemplate>);
+}, {} as Record<string, CombinedTemplate>);
 
-// Combine all templates
-export const ALL_TEMPLATES: Record<string, LessonTemplate> = {
-  ...ENRICHED_TEMPLATES,
+// Convert enriched templates to combined format
+const ENRICHED_TEMPLATES_MAP: Record<string, CombinedTemplate> = {};
+for (const [key, value] of Object.entries(ENRICHED_TEMPLATES)) {
+  ENRICHED_TEMPLATES_MAP[key] = value as unknown as CombinedTemplate;
+}
+
+// Combine all templates including interactive courses
+export const ALL_TEMPLATES: Record<string, CombinedTemplate> = {
+  ...ENRICHED_TEMPLATES_MAP,
   ...COMPREHENSIVE_TEMPLATES_MAP,
+  ...(INTERACTIVE_COURSE_TEMPLATES as Record<string, CombinedTemplate>),
 };
 
 export const COMPLETE_TEMPLATE_LIST: LessonTemplate[] = Object.values(ALL_TEMPLATES);

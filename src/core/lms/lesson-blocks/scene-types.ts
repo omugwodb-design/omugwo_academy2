@@ -7,7 +7,7 @@ import { LessonBlock } from './types';
 // BACKGROUND TYPES
 // ============================================
 
-export type BackgroundType = 'solid' | 'gradient' | 'image' | 'video' | 'parallax' | 'animated';
+export type BackgroundType = 'solid' | 'gradient' | 'image' | 'video' | 'parallax' | 'animated' | 'color';
 
 export interface ParallaxLayer {
   id: string;
@@ -21,8 +21,11 @@ export interface ParallaxLayer {
 export interface SceneBackground {
   type: BackgroundType;
   
-  // Solid color
+  // Solid color or color string (for simple usage)
   color?: string;
+  
+  // Value for image/gradient (simplified usage)
+  value?: string;
   
   // Gradient
   gradient?: {
@@ -67,8 +70,8 @@ export interface SceneBackground {
     density?: 'sparse' | 'normal' | 'dense';
   };
   
-  // Universal overlay
-  overlay?: {
+  // Universal overlay - can be boolean for simple usage or object for detailed control
+  overlay?: boolean | {
     color: string;
     opacity: number; // 0-1
     gradient?: {
@@ -77,6 +80,9 @@ export interface SceneBackground {
       colors: string[];
     };
   };
+  
+  // Overlay color string (simplified usage)
+  overlayColor?: string;
 }
 
 // ============================================
@@ -162,10 +168,14 @@ export const BACKGROUND_PRESETS: Record<string, SceneBackground> = {
 // NAVIGATION TYPES
 // ============================================
 
-export type NavigationType = 'scroll' | 'click' | 'auto' | 'branching';
+export type NavigationType = 'scroll' | 'click' | 'auto' | 'branching' | 'button';
 
 export interface SceneNavigation {
   type: NavigationType;
+  
+  // Simple navigation properties (for button type)
+  label?: string;
+  icon?: string;
   
   // For click navigation
   nextButton?: {
@@ -325,13 +335,15 @@ export type SceneType =
   | 'reflection'
   | 'summary'
   | 'branching'
+  | 'scenario'
+  | 'simulation'
   | 'custom';
 
 export interface SceneSection {
   id: string;
   title?: string;
   blocks: LessonBlock[];
-  layout?: 'single' | 'two-column' | 'three-column' | 'grid' | 'custom';
+  layout?: 'single' | 'two-column' | 'three-column' | 'grid' | 'custom' | 'full';
   layoutConfig?: {
     columns?: number;
     gap?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
@@ -360,18 +372,18 @@ export interface CompletionCriteria {
 
 export interface Scene {
   id: string;
-  title: string;
+  title?: string;
   description?: string;
-  type: SceneType;
+  type?: SceneType;
   
   // Visual environment
-  background: SceneBackground;
+  background?: SceneBackground;
   
   // Content
-  sections: SceneSection[];
+  sections?: SceneSection[];
   
   // Navigation
-  navigation: SceneNavigation;
+  navigation?: SceneNavigation;
   
   // Completion
   completionCriteria?: CompletionCriteria;
@@ -383,8 +395,8 @@ export interface Scene {
     tags?: string[];
   };
   
-  // Animation
-  transition?: SceneTransition;
+  // Animation - can be SceneTransition object or string preset name
+  transition?: SceneTransition | string;
   
   // Audio
   audio?: {
@@ -515,25 +527,46 @@ export interface LessonTheme {
 // INTERACTIVE LESSON TYPE
 // ============================================
 
+export interface InteractiveLessonTheme {
+  primaryColor?: string;
+  secondaryColor?: string;
+  backgroundColor?: string;
+  fontFamily?: string;
+}
+
 export interface InteractiveLesson {
   id: string;
-  type: 'interactive';
+  type?: 'interactive';
   title: string;
   description?: string;
   
   // Scene-based structure
   scenes: Scene[];
   
-  // Theme
-  theme?: string; // theme ID
+  // Theme - can be string (theme ID) or object with colors
+  theme?: string | InteractiveLessonTheme;
   
   // Global settings
-  settings: {
-    showGlobalProgress: boolean;
-    allowSceneNavigation: boolean;
-    showSceneMenu: boolean;
-    enableAudio: boolean;
-    autoSave: boolean;
+  settings?: {
+    showGlobalProgress?: boolean;
+    allowSceneNavigation?: boolean;
+    showSceneMenu?: boolean;
+    enableAudio?: boolean;
+    autoSave?: boolean;
+    navigationMode?: 'linear' | 'free' | 'guided';
+    showProgress?: boolean;
+  };
+  
+  // Completion rules
+  completionRules?: {
+    requiredScenes?: string[];
+    minimumProgress?: number;
+    requireAllReflections?: boolean;
+    certificate?: {
+      title: string;
+      description: string;
+      issuer: string;
+    };
   };
   
   // Gamification
@@ -546,13 +579,16 @@ export interface InteractiveLesson {
   };
   
   // Metadata
-  metadata: {
-    estimatedTime: number; // total minutes
-    difficulty: 'beginner' | 'intermediate' | 'advanced';
-    tags: string[];
-    createdAt: Date;
-    updatedAt: Date;
-    version: string;
+  metadata?: {
+    estimatedTime?: number; // total minutes
+    duration?: string;
+    difficulty?: 'beginner' | 'intermediate' | 'advanced';
+    category?: string;
+    tags?: string[];
+    author?: string;
+    createdAt?: string | Date;
+    updatedAt?: string | Date;
+    version?: string;
   };
 }
 

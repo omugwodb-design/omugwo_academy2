@@ -375,7 +375,7 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFolder, setSelectedFolder] = useState<string | undefined>();
+  const [selectedFolder, setSelectedFolder] = useState<string>('');
   const [showFavorites, setShowFavorites] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'usage'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -413,7 +413,7 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
     // Apply folder filter
     if (showFavorites) {
       result = result.filter((c) => c.isFavorite);
-    } else if (selectedFolder !== undefined) {
+    } else if (selectedFolder !== '') {
       result = result.filter((c) => c.folderId === selectedFolder);
     }
 
@@ -467,12 +467,12 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
           {/* All Components */}
           <button
             onClick={() => {
-              setSelectedFolder(undefined);
+              setSelectedFolder('');
               setShowFavorites(false);
             }}
             className={cn(
               'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors',
-              !selectedFolder && !showFavorites
+              selectedFolder === '' && !showFavorites
                 ? 'bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
             )}
@@ -488,7 +488,7 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
           <button
             onClick={() => {
               setShowFavorites(true);
-              setSelectedFolder(undefined);
+              setSelectedFolder('');
             }}
             className={cn(
               'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm transition-colors',
@@ -560,7 +560,7 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
                     if (confirm('Delete this folder?')) {
                       deleteFolder(folder.id);
                       if (selectedFolder === folder.id) {
-                        setSelectedFolder(undefined);
+                        setSelectedFolder('');
                       }
                     }
                   }}
@@ -899,7 +899,7 @@ export const SaveComponentModal: React.FC<SaveComponentModalProps> = ({
   onClose,
 }) => {
   const [name, setName] = useState('');
-  const [selectedFolder, setSelectedFolder] = useState<string | undefined>();
+  const [selectedFolder, setSelectedFolder] = useState<string>('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
 
@@ -919,7 +919,7 @@ export const SaveComponentModal: React.FC<SaveComponentModalProps> = ({
 
   const handleSave = () => {
     if (name.trim()) {
-      onSave(name.trim(), selectedFolder, tags);
+      onSave(name.trim(), selectedFolder || undefined, tags);
       onClose();
     }
   };
@@ -966,7 +966,7 @@ export const SaveComponentModal: React.FC<SaveComponentModalProps> = ({
           </label>
           <select
             value={selectedFolder || ''}
-            onChange={(e) => setSelectedFolder(e.target.value || undefined)}
+            onChange={(e) => setSelectedFolder(e.target.value)}
             className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm"
           >
             <option value="">No folder</option>

@@ -3,6 +3,10 @@ import { cn } from '../../../lib/utils';
 import { LessonBlock, LessonBlockPropSchema } from './types';
 import { LESSON_BLOCK_DEFINITIONS } from './registry';
 import { MediaUpload } from '../../../components/ui/MediaUpload';
+import { AccordionItemsEditor } from './components/AccordionItemsEditor';
+import { TabItemsEditor } from './components/TabItemsEditor';
+import { HotspotsEditor } from './components/HotspotsEditor';
+import { ProcessStepsEditor } from './components/ProcessStepsEditor';
 
 interface LessonBlockSettingsProps {
   block: LessonBlock;
@@ -82,7 +86,8 @@ const SettingInput: React.FC<{
   schema: LessonBlockPropSchema;
   value: any;
   onChange: (value: any) => void;
-}> = ({ schema, value, onChange }) => {
+  block?: LessonBlock;
+}> = ({ schema, value, onChange, block }) => {
   const renderInput = () => {
     switch (schema.type) {
       case 'text':
@@ -238,6 +243,40 @@ const SettingInput: React.FC<{
         );
 
       case 'json':
+        // Use specific editors for known JSON schemas
+        if (schema.name === 'items' && block.type === 'accordion') {
+          return (
+            <AccordionItemsEditor
+              value={value || []}
+              onChange={onChange}
+            />
+          );
+        }
+        if (schema.name === 'tabs' && block.type === 'tabs') {
+          return (
+            <TabItemsEditor
+              value={value || []}
+              onChange={onChange}
+            />
+          );
+        }
+        if (schema.name === 'hotspots' && block.type === 'hotspot') {
+          return (
+            <HotspotsEditor
+              value={value || []}
+              onChange={onChange}
+            />
+          );
+        }
+        if (schema.name === 'steps' && block.type === 'process') {
+          return (
+            <ProcessStepsEditor
+              value={value || []}
+              onChange={onChange}
+            />
+          );
+        }
+        // Fallback to JSON editor for other cases
         return (
           <JsonEditor
             value={value}
@@ -304,6 +343,7 @@ export const LessonBlockSettings: React.FC<LessonBlockSettingsProps> = ({
               schema={schema}
               value={block.props[schema.name]}
               onChange={(value) => handlePropChange(schema.name, value)}
+              block={block}
             />
           ))}
         </SettingsGroup>

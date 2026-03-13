@@ -52,6 +52,7 @@ interface HeroProps {
   alignment?: 'left' | 'center' | 'right';
   overlayOpacity?: number;
   overlayColor?: string;
+  backgroundColor?: string;
   isEditing?: boolean;
   onUpdate?: (props: any) => void;
 }
@@ -64,6 +65,7 @@ export const HeroImage: React.FC<HeroProps> = ({
   alignment = 'center',
   overlayOpacity = 50,
   overlayColor = '#000000',
+  backgroundColor = '#f8fafc',
   isEditing,
   onUpdate,
 }) => {
@@ -82,7 +84,7 @@ export const HeroImage: React.FC<HeroProps> = ({
 
   return (
     <div className={cn('relative w-full overflow-hidden rounded-2xl', heightClass)}>
-      {/* Background Image */}
+      {/* Background */}
       {image ? (
         <img
           src={image}
@@ -90,19 +92,24 @@ export const HeroImage: React.FC<HeroProps> = ({
           className="absolute inset-0 w-full h-full object-cover"
         />
       ) : (
-        <div className="absolute inset-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
+        <div 
+          className="absolute inset-0 flex items-center justify-center"
+          style={{ backgroundColor }}
+        >
           <Images className="w-16 h-16 text-gray-400" />
         </div>
       )}
 
-      {/* Overlay */}
-      <div 
-        className="absolute inset-0 mix-blend-multiply"
-        style={{ 
-          backgroundColor: overlayColor,
-          opacity: overlayOpacity / 100
-        }}
-      />
+      {/* Overlay - Only show if there's an image */}
+      {image && (
+        <div 
+          className="absolute inset-0 mix-blend-multiply"
+          style={{ 
+            backgroundColor: overlayColor,
+            opacity: overlayOpacity / 100
+          }}
+        />
+      )}
 
       {/* Content */}
       <div className={cn(
@@ -111,7 +118,10 @@ export const HeroImage: React.FC<HeroProps> = ({
       )}>
         <InlineText
           element="h1"
-          className="text-4xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight"
+          className={cn(
+            'text-4xl md:text-6xl font-extrabold mb-6 drop-shadow-lg leading-tight',
+            image ? 'text-white' : 'text-gray-900'
+          )}
           value={title}
           onChange={(val) => onUpdate?.({ title: val })}
           selected={isEditing}
@@ -120,7 +130,10 @@ export const HeroImage: React.FC<HeroProps> = ({
         {(subtitle || isEditing) && (
           <InlineText
             element="p"
-            className="text-xl md:text-2xl text-white/90 drop-shadow-md max-w-3xl"
+            className={cn(
+              'text-xl md:text-2xl drop-shadow-md max-w-3xl',
+              image ? 'text-white/90' : 'text-gray-700'
+            )}
             value={subtitle || ''}
             onChange={(val) => onUpdate?.({ subtitle: val })}
             selected={isEditing}
@@ -463,6 +476,12 @@ export const Tabs: React.FC<TabsProps> = ({
   isEditing,
   onUpdate,
 }) => {
+  // Defensive checks to prevent undefined errors
+  if (!tabs || !Array.isArray(tabs)) {
+    console.warn('Tabs: tabs prop is not a valid array', tabs);
+    return <div className="p-4 text-red-500">Invalid tabs configuration</div>;
+  }
+
   const [activeTab, setActiveTab] = useState(0);
   const [viewedTabs, setViewedTabs] = useState<Set<number>>(new Set([0]));
 
@@ -508,6 +527,8 @@ export const Tabs: React.FC<TabsProps> = ({
     },
   };
 
+  // Ensure style is valid
+  const validStyle = style && tabStyles[style] ? style : 'default';
   const isVertical = position === 'left';
 
   return (
@@ -516,7 +537,7 @@ export const Tabs: React.FC<TabsProps> = ({
       <div
         className={cn(
           isVertical ? 'flex-col w-48 shrink-0' : 'flex-row',
-          tabStyles[style].list
+          tabStyles[validStyle].list
         )}
         role="tablist"
       >
@@ -531,7 +552,7 @@ export const Tabs: React.FC<TabsProps> = ({
               aria-selected={isActive}
               onClick={() => handleTabChange(index)}
               className={cn(
-                tabStyles[style].tab(isActive),
+                tabStyles[validStyle].tab(isActive),
                 'flex items-center gap-2'
               )}
             >
@@ -2899,6 +2920,1272 @@ export const Grid: React.FC<GridProps> = ({ columns = 2, gap = 4, children, isEd
       }}
     >
       {children}
+    </div>
+  );
+};
+
+// ============================================
+// DRAG & DROP ORDERING
+// ============================================
+
+interface DragDropOrderProps {
+  title?: string;
+  instructions: string;
+  items: { id: string; content: string }[];
+  correctOrder: string[];
+  showFeedback?: boolean;
+  completionRequired?: boolean;
+  onComplete?: (correct: boolean) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const DragDropOrder: React.FC<DragDropOrderProps> = ({
+  title,
+  instructions,
+  items,
+  correctOrder,
+  showFeedback = true,
+  completionRequired,
+  onComplete,
+  isEditing,
+  onUpdate,
+}) => {
+  const [orderedItems, setOrderedItems] = useState(items);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [isComplete, setIsComplete] = useState(false);
+
+  const handleDragStart = (index: number) => {
+    if (isEditing) return;
+    setDraggedIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === index) return;
+
+    const newItems = [...orderedItems];
+    const draggedItem = newItems[draggedIndex];
+    newItems.splice(draggedIndex, 1);
+    newItems.splice(index, 0, draggedItem);
+    setOrderedItems(newItems);
+    setDraggedIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+  };
+
+  const checkAnswer = () => {
+    const userOrder = orderedItems.map(item => item.id);
+    const isCorrect = JSON.stringify(userOrder) === JSON.stringify(correctOrder);
+    setIsComplete(true);
+    onComplete?.(isCorrect);
+    return isCorrect;
+  };
+
+  const reset = () => {
+    setOrderedItems([...items].sort(() => Math.random() - 0.5));
+    setIsComplete(false);
+  };
+
+  return (
+    <div className="w-full p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/20 dark:to-purple-950/20 border border-indigo-200 dark:border-indigo-900">
+      {title && <h3 className="text-xl font-bold text-indigo-900 dark:text-indigo-100 mb-2">{title}</h3>}
+      <p className="text-indigo-700 dark:text-indigo-300 mb-4">{instructions}</p>
+
+      <div className="space-y-2">
+        {orderedItems.map((item, index) => (
+          <div
+            key={item.id}
+            draggable={!isEditing && !isComplete}
+            onDragStart={() => handleDragStart(index)}
+            onDragOver={(e) => handleDragOver(e, index)}
+            onDragEnd={handleDragEnd}
+            className={cn(
+              'p-4 rounded-xl cursor-grab active:cursor-grabbing transition-all',
+              'bg-white dark:bg-gray-900 border-2 border-indigo-200 dark:border-indigo-800',
+              'hover:border-indigo-400 hover:shadow-md',
+              draggedIndex === index && 'opacity-50 scale-95',
+              isComplete && 'cursor-default'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold">
+                {index + 1}
+              </span>
+              <span className="text-gray-800 dark:text-gray-200">{item.content}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {showFeedback && (
+        <div className="flex gap-3 mt-6">
+          {!isComplete ? (
+            <button
+              onClick={checkAnswer}
+              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium"
+            >
+              Check Order
+            </button>
+          ) : (
+            <button
+              onClick={reset}
+              className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium flex items-center gap-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Try Again
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================
+// FLASHCARD DECK
+// ============================================
+
+interface FlashcardDeckProps {
+  title?: string;
+  cards: { id: string; front: string; back: string; hint?: string }[];
+  shuffleCards?: boolean;
+  showProgress?: boolean;
+  onComplete?: () => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const FlashcardDeck: React.FC<FlashcardDeckProps> = ({
+  title,
+  cards,
+  shuffleCards = false,
+  showProgress = true,
+  onComplete,
+  isEditing,
+  onUpdate,
+}) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [reviewedCards, setReviewedCards] = useState<Set<string>>(new Set());
+
+  const displayCards = shuffleCards 
+    ? [...cards].sort(() => Math.random() - 0.5) 
+    : cards;
+
+  const currentCard = displayCards[currentIndex];
+  const progress = (reviewedCards.size / cards.length) * 100;
+
+  const handleFlip = () => {
+    if (!isFlipped) {
+      setReviewedCards(prev => new Set([...prev, currentCard.id]));
+    }
+    setIsFlipped(!isFlipped);
+  };
+
+  const handleNext = () => {
+    if (currentIndex < displayCards.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setIsFlipped(false);
+    } else {
+      onComplete?.();
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1);
+      setIsFlipped(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-2xl mx-auto p-6">
+      {title && <h3 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-6">{title}</h3>}
+      
+      {showProgress && (
+        <div className="mb-6">
+          <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
+            <span>Card {currentIndex + 1} of {displayCards.length}</span>
+            <span>{Math.round(progress)}% reviewed</span>
+          </div>
+          <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <div 
+        onClick={handleFlip}
+        className="relative min-h-[300px] cursor-pointer perspective-1000"
+      >
+        <div className={cn(
+          'absolute inset-0 transition-transform duration-500 preserve-3d',
+          isFlipped && '[transform:rotateY(180deg)]'
+        )}>
+          {/* Front */}
+          <div className="absolute inset-0 backface-hidden rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 p-8 flex items-center justify-center shadow-xl">
+            <p className="text-2xl text-white font-medium text-center">{currentCard?.front}</p>
+          </div>
+          {/* Back */}
+          <div className="absolute inset-0 backface-hidden [transform:rotateY(180deg)] rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 p-8 flex items-center justify-center shadow-xl">
+            <div className="text-center">
+              <p className="text-2xl text-white font-medium mb-4">{currentCard?.back}</p>
+              {currentCard?.hint && (
+                <p className="text-white/70 text-sm">💡 {currentCard.hint}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-center gap-4 mt-6">
+        <button
+          onClick={handlePrev}
+          disabled={currentIndex === 0}
+          className="p-3 rounded-full bg-gray-200 dark:bg-gray-700 disabled:opacity-50 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <button
+          onClick={handleNext}
+          className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium flex items-center gap-2"
+        >
+          {currentIndex === displayCards.length - 1 ? 'Complete' : 'Next'}
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// INTERACTIVE MAP
+// ============================================
+
+interface InteractiveMapProps {
+  title?: string;
+  image: string;
+  regions: { id: string; name: string; x: number; y: number; width: number; height: number; content: string }[];
+  showLabels?: boolean;
+  onComplete?: (visitedRegions: string[]) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const InteractiveMap: React.FC<InteractiveMapProps> = ({
+  title,
+  image,
+  regions,
+  showLabels = true,
+  onComplete,
+  isEditing,
+  onUpdate,
+}) => {
+  const [visitedRegions, setVisitedRegions] = useState<Set<string>>(new Set());
+  const [activeRegion, setActiveRegion] = useState<string | null>(null);
+
+  const handleRegionClick = (regionId: string) => {
+    if (isEditing) return;
+    setVisitedRegions(prev => new Set([...prev, regionId]));
+    setActiveRegion(activeRegion === regionId ? null : regionId);
+    
+    if (visitedRegions.size + 1 === regions.length) {
+      onComplete?.([...visitedRegions, regionId]);
+    }
+  };
+
+  return (
+    <div className="w-full rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+      {title && (
+        <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
+          <h3 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h3>
+          <p className="text-sm text-gray-500 mt-1">Click on regions to explore ({visitedRegions.size}/{regions.length} visited)</p>
+        </div>
+      )}
+      
+      <div className="relative">
+        <img src={image} alt="Interactive map" className="w-full h-auto" />
+        
+        {regions.map(region => (
+          <div key={region.id}>
+            <button
+              onClick={() => handleRegionClick(region.id)}
+              className={cn(
+                'absolute transition-all duration-200',
+                'border-2 rounded-lg',
+                visitedRegions.has(region.id)
+                  ? 'border-green-500 bg-green-500/20'
+                  : 'border-blue-500 bg-blue-500/10 hover:bg-blue-500/30',
+                activeRegion === region.id && 'ring-4 ring-blue-300'
+              )}
+              style={{
+                left: `${region.x}%`,
+                top: `${region.y}%`,
+                width: `${region.width}%`,
+                height: `${region.height}%`,
+              }}
+            >
+              {showLabels && (
+                <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-gray-800 dark:text-white">
+                  {region.name}
+                </span>
+              )}
+            </button>
+            
+            {activeRegion === region.id && (
+              <div
+                className="absolute z-10 p-4 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 max-w-xs"
+                style={{
+                  left: `${Math.min(region.x + region.width, 80)}%`,
+                  top: `${region.y}%`,
+                }}
+              >
+                <h4 className="font-bold text-gray-900 dark:text-white mb-2">{region.name}</h4>
+                <p className="text-sm text-gray-600 dark:text-gray-300">{region.content}</p>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// RATING SCALE
+// ============================================
+
+interface RatingScaleProps {
+  title?: string;
+  question: string;
+  scale: 1 | 5 | 7 | 10;
+  labels?: { low: string; high: string };
+  showNumbers?: boolean;
+  type?: 'stars' | 'numbers' | 'faces' | 'likert';
+  onComplete?: (rating: number) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const RatingScale: React.FC<RatingScaleProps> = ({
+  title,
+  question,
+  scale = 5,
+  labels = { low: 'Not at all', high: 'Very much' },
+  showNumbers = true,
+  type = 'stars',
+  onComplete,
+  isEditing,
+  onUpdate,
+}) => {
+  const [rating, setRating] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  const handleSelect = (value: number) => {
+    if (isEditing) return;
+    setRating(value);
+    onComplete?.(value);
+  };
+
+  const renderOption = (value: number) => {
+    const isActive = rating !== null && value <= rating;
+    const isHovered = hovered !== null && value <= hovered;
+    
+    switch (type) {
+      case 'stars':
+        return (
+          <button
+            key={value}
+            onClick={() => handleSelect(value)}
+            onMouseEnter={() => setHovered(value)}
+            onMouseLeave={() => setHovered(null)}
+            className="text-3xl transition-transform hover:scale-110"
+          >
+            {(isActive || isHovered) ? '⭐' : '☆'}
+          </button>
+        );
+      case 'faces':
+        const faces = ['😢', '😕', '😐', '🙂', '😊', '😄', '😃', '🤩', '😍', '🥰'];
+        return (
+          <button
+            key={value}
+            onClick={() => handleSelect(value)}
+            onMouseEnter={() => setHovered(value)}
+            onMouseLeave={() => setHovered(null)}
+            className={cn(
+              'text-3xl transition-transform hover:scale-125',
+              (isActive || isHovered) && 'scale-110'
+            )}
+          >
+            {faces[value - 1] || '😐'}
+          </button>
+        );
+      default:
+        return (
+          <button
+            key={value}
+            onClick={() => handleSelect(value)}
+            onMouseEnter={() => setHovered(value)}
+            onMouseLeave={() => setHovered(null)}
+            className={cn(
+              'w-12 h-12 rounded-xl font-bold text-lg transition-all',
+              isActive
+                ? 'bg-blue-600 text-white scale-110 shadow-lg'
+                : isHovered
+                  ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 scale-105'
+                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+            )}
+          >
+            {value}
+          </button>
+        );
+    }
+  };
+
+  return (
+    <div className="w-full p-6 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200 dark:border-amber-900">
+      {title && <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{title}</h3>}
+      <p className="text-lg text-gray-700 dark:text-gray-300 mb-6">{question}</p>
+      
+      <div className="flex items-center justify-center gap-2 md:gap-4">
+        {Array.from({ length: scale }, (_, i) => i + 1).map(renderOption)}
+      </div>
+      
+      <div className="flex justify-between mt-4 text-sm text-gray-500 dark:text-gray-400">
+        <span>{labels.low}</span>
+        <span>{labels.high}</span>
+      </div>
+      
+      {rating !== null && (
+        <div className="mt-4 p-3 bg-white dark:bg-gray-900 rounded-lg text-center">
+          <CheckCircle className="w-5 h-5 text-green-500 mx-auto mb-1" />
+          <span className="text-sm text-gray-600 dark:text-gray-300">You rated: {rating}/{scale}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================
+// DRAWING CANVAS
+// ============================================
+
+interface DrawingCanvasProps {
+  title?: string;
+  instructions?: string;
+  backgroundImage?: string;
+  brushColors?: string[];
+  brushSizes?: number[];
+  allowText?: boolean;
+  allowShapes?: boolean;
+  onSave?: (imageData: string) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
+  title,
+  instructions,
+  backgroundImage,
+  brushColors = ['#000000', '#FF0000', '#00FF00', '#0000FF', '#FFFF00'],
+  brushSizes = [2, 5, 10, 20],
+  allowText = true,
+  allowShapes = true,
+  onSave,
+  isEditing,
+  onUpdate,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [brushColor, setBrushColor] = useState(brushColors[0]);
+  const [brushSize, setBrushSize] = useState(brushSizes[1]);
+  const [tool, setTool] = useState<'brush' | 'eraser' | 'text' | 'rectangle' | 'circle'>('brush');
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    if (backgroundImage) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.src = backgroundImage;
+    }
+  }, [backgroundImage]);
+
+  const startDrawing = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas || isEditing) return;
+    
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    setIsDrawing(true);
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+  };
+
+  const draw = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!isDrawing || isEditing) return;
+    
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!ctx || !canvas) return;
+    
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = tool === 'eraser' ? '#FFFFFF' : brushColor;
+    ctx.lineWidth = brushSize;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  };
+
+  const stopDrawing = () => {
+    setIsDrawing(false);
+  };
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!ctx || !canvas) return;
+    
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    if (backgroundImage) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.src = backgroundImage;
+    }
+  };
+
+  const saveCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    const imageData = canvas.toDataURL('image/png');
+    onSave?.(imageData);
+  };
+
+  return (
+    <div className="w-full rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg bg-white dark:bg-gray-900">
+      {title && (
+        <div className="px-6 py-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+          <h3 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h3>
+          {instructions && <p className="text-sm text-gray-500 mt-1">{instructions}</p>}
+        </div>
+      )}
+      
+      <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap gap-4 items-center">
+        <div className="flex gap-2">
+          {brushColors.map(color => (
+            <button
+              key={color}
+              onClick={() => setBrushColor(color)}
+              className={cn(
+                'w-8 h-8 rounded-full border-2 transition-transform',
+                brushColor === color ? 'scale-125 border-gray-400' : 'border-transparent hover:scale-110'
+              )}
+              style={{ backgroundColor: color }}
+            />
+          ))}
+        </div>
+        
+        <div className="flex gap-2">
+          {brushSizes.map(size => (
+            <button
+              key={size}
+              onClick={() => setBrushSize(size)}
+              className={cn(
+                'w-8 h-8 rounded-lg bg-gray-200 dark:bg-gray-700 flex items-center justify-center transition-all',
+                brushSize === size && 'bg-blue-500 text-white'
+              )}
+            >
+              <div className="rounded-full bg-current" style={{ width: size, height: size }} />
+            </button>
+          ))}
+        </div>
+        
+        <div className="flex gap-2 ml-auto">
+          <button onClick={clearCanvas} className="p-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600">
+            <RotateCcw className="w-5 h-5" />
+          </button>
+          <button onClick={saveCanvas} className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+            Save
+          </button>
+        </div>
+      </div>
+      
+      <canvas
+        ref={canvasRef}
+        width={800}
+        height={500}
+        onMouseDown={startDrawing}
+        onMouseMove={draw}
+        onMouseUp={stopDrawing}
+        onMouseLeave={stopDrawing}
+        className="w-full cursor-crosshair"
+      />
+    </div>
+  );
+};
+
+// ============================================
+// COUNTDOWN TIMER
+// ============================================
+
+interface CountdownTimerProps {
+  title?: string;
+  duration: number; // in seconds
+  showProgressBar?: boolean;
+  autoStart?: boolean;
+  warningAt?: number; // seconds remaining for warning
+  onComplete?: () => void;
+  onTick?: (remaining: number) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const CountdownTimer: React.FC<CountdownTimerProps> = ({
+  title,
+  duration,
+  showProgressBar = true,
+  autoStart = false,
+  warningAt = 30,
+  onComplete,
+  onTick,
+  isEditing,
+  onUpdate,
+}) => {
+  const [timeRemaining, setTimeRemaining] = useState(duration);
+  const [isRunning, setIsRunning] = useState(autoStart);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (isRunning && timeRemaining > 0) {
+      intervalRef.current = setInterval(() => {
+        setTimeRemaining(prev => {
+          const newTime = prev - 1;
+          onTick?.(newTime);
+          if (newTime === 0) {
+            setIsRunning(false);
+            onComplete?.();
+          }
+          return newTime;
+        });
+      }, 1000);
+    }
+    
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [isRunning, onComplete, onTick]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const progress = ((duration - timeRemaining) / duration) * 100;
+  const isWarning = timeRemaining <= warningAt;
+
+  return (
+    <div className={cn(
+      'w-full p-6 rounded-2xl border shadow-lg transition-colors',
+      isWarning 
+        ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900' 
+        : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800'
+    )}>
+      {title && <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">{title}</h3>}
+      
+      <div className="flex flex-col items-center">
+        <div className={cn(
+          'text-6xl font-mono font-bold mb-4',
+          isWarning ? 'text-red-600 animate-pulse' : 'text-gray-900 dark:text-white'
+        )}>
+          {formatTime(timeRemaining)}
+        </div>
+        
+        {showProgressBar && (
+          <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden mb-4">
+            <div 
+              className={cn(
+                'h-full transition-all duration-1000',
+                isWarning ? 'bg-red-500' : 'bg-blue-500'
+              )}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
+        
+        <div className="flex gap-3">
+          {!isRunning ? (
+            <button
+              onClick={() => setIsRunning(true)}
+              disabled={timeRemaining === 0}
+              className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors font-medium flex items-center gap-2"
+            >
+              <Play className="w-5 h-5" />
+              Start
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsRunning(false)}
+              className="px-6 py-3 bg-yellow-500 text-white rounded-xl hover:bg-yellow-600 transition-colors font-medium flex items-center gap-2"
+            >
+              <Pause className="w-5 h-5" />
+              Pause
+            </button>
+          )}
+          <button
+            onClick={() => { setTimeRemaining(duration); setIsRunning(false); }}
+            className="px-6 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium flex items-center gap-2"
+          >
+            <RotateCcw className="w-5 h-5" />
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// STEPPER NAVIGATION
+// ============================================
+
+interface StepperNavigationProps {
+  title?: string;
+  steps: { id: string; label: string; description?: string; completed?: boolean }[];
+  activeStep: number;
+  allowSkip?: boolean;
+  showProgress?: boolean;
+  onStepChange?: (stepIndex: number) => void;
+  onComplete?: () => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const StepperNavigation: React.FC<StepperNavigationProps> = ({
+  title,
+  steps,
+  activeStep,
+  allowSkip = false,
+  showProgress = true,
+  onStepChange,
+  onComplete,
+  isEditing,
+  onUpdate,
+}) => {
+  const completedCount = steps.filter(s => s.completed).length;
+  const progress = (completedCount / steps.length) * 100;
+
+  const handleStepClick = (index: number) => {
+    if (isEditing) return;
+    if (allowSkip || index <= activeStep || steps[index].completed) {
+      onStepChange?.(index);
+    }
+  };
+
+  return (
+    <div className="w-full p-6 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-lg">
+      {title && <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">{title}</h3>}
+      
+      {showProgress && (
+        <div className="mb-6">
+          <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
+            <span>Progress</span>
+            <span>{completedCount}/{steps.length} steps</span>
+          </div>
+          <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-gradient-to-r from-green-500 to-emerald-500 transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      )}
+      
+      <div className="relative">
+        {/* Connecting Line */}
+        <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-200 dark:bg-gray-700" />
+        <div 
+          className="absolute left-6 top-0 w-0.5 bg-green-500 transition-all duration-500"
+          style={{ height: `${(completedCount / steps.length) * 100}%` }}
+        />
+        
+        {/* Steps */}
+        <div className="space-y-4">
+          {steps.map((step, index) => (
+            <button
+              key={step.id}
+              onClick={() => handleStepClick(index)}
+              disabled={!allowSkip && index > activeStep && !step.completed}
+              className={cn(
+                'relative flex items-start gap-4 w-full text-left p-4 rounded-xl transition-all',
+                'hover:bg-gray-50 dark:hover:bg-gray-800',
+                index === activeStep && 'bg-blue-50 dark:bg-blue-950/30 ring-2 ring-blue-500',
+                step.completed && 'opacity-75',
+                (!allowSkip && index > activeStep && !step.completed) && 'opacity-50 cursor-not-allowed'
+              )}
+            >
+              <div className={cn(
+                'relative z-10 flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg',
+                step.completed
+                  ? 'bg-green-500 text-white'
+                  : index === activeStep
+                    ? 'bg-blue-500 text-white ring-4 ring-blue-200 dark:ring-blue-900'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+              )}>
+                {step.completed ? <Check className="w-6 h-6" /> : index + 1}
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <h4 className={cn(
+                  'font-semibold text-lg',
+                  index === activeStep ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'
+                )}>
+                  {step.label}
+                </h4>
+                {step.description && (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{step.description}</p>
+                )}
+              </div>
+              
+              {index === activeStep && (
+                <ArrowRight className="w-5 h-5 text-blue-500 animate-pulse" />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// INTERACTIVE CHART
+// ============================================
+
+interface InteractiveChartProps {
+  title?: string;
+  type: 'bar' | 'pie' | 'line' | 'donut';
+  data: { label: string; value: number; color?: string }[];
+  showValues?: boolean;
+  showLegend?: boolean;
+  animated?: boolean;
+  onBarClick?: (index: number) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const InteractiveChart: React.FC<InteractiveChartProps> = ({
+  title,
+  type = 'bar',
+  data,
+  showValues = true,
+  showLegend = true,
+  animated = true,
+  onBarClick,
+  isEditing,
+  onUpdate,
+}) => {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const maxValue = Math.max(...data.map(d => d.value));
+
+  const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
+
+  const renderBarChart = () => (
+    <div className="flex items-end justify-around gap-4 h-64 px-4">
+      {data.map((item, index) => (
+        <div key={index} className="flex flex-col items-center flex-1">
+          <div
+            onClick={() => onBarClick?.(index)}
+            onMouseEnter={() => setHoveredIndex(index)}
+            onMouseLeave={() => setHoveredIndex(null)}
+            className={cn(
+              'w-full rounded-t-lg cursor-pointer transition-all',
+              animated && 'animate-fade-in',
+              hoveredIndex === index && 'scale-105 shadow-lg'
+            )}
+            style={{
+              height: `${(item.value / maxValue) * 100}%`,
+              backgroundColor: item.color || colors[index % colors.length],
+              transitionDelay: `${index * 100}ms`,
+            }}
+          />
+          {showValues && hoveredIndex === index && (
+            <div className="absolute -top-8 bg-gray-900 text-white px-2 py-1 rounded text-sm">
+              {item.value}
+            </div>
+          )}
+          <span className="mt-2 text-xs text-gray-600 dark:text-gray-400 text-center truncate w-full">
+            {item.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const renderPieChart = () => {
+    const total = data.reduce((sum, item) => sum + item.value, 0);
+    let currentAngle = 0;
+
+    return (
+      <div className="flex items-center justify-center gap-8">
+        <svg viewBox="0 0 100 100" className="w-64 h-64">
+          {data.map((item, index) => {
+            const angle = (item.value / total) * 360;
+            const startAngle = currentAngle;
+            currentAngle += angle;
+            
+            const startRad = (startAngle - 90) * Math.PI / 180;
+            const endRad = (currentAngle - 90) * Math.PI / 180;
+            
+            const x1 = 50 + 40 * Math.cos(startRad);
+            const y1 = 50 + 40 * Math.sin(startRad);
+            const x2 = 50 + 40 * Math.cos(endRad);
+            const y2 = 50 + 40 * Math.sin(endRad);
+            
+            const largeArc = angle > 180 ? 1 : 0;
+            
+            return (
+              <path
+                key={index}
+                d={`M 50 50 L ${x1} ${y1} A 40 40 0 ${largeArc} 1 ${x2} ${y2} Z`}
+                fill={item.color || colors[index % colors.length]}
+                onClick={() => onBarClick?.(index)}
+                onMouseEnter={() => setHoveredIndex(index)}
+                onMouseLeave={() => setHoveredIndex(null)}
+                className={cn(
+                  'cursor-pointer transition-all',
+                  hoveredIndex === index && 'opacity-80 scale-105'
+                )}
+                style={{ transformOrigin: 'center' }}
+              />
+            );
+          })}
+        </svg>
+        
+        {showLegend && (
+          <div className="space-y-2">
+            {data.map((item, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <div 
+                  className="w-4 h-4 rounded"
+                  style={{ backgroundColor: item.color || colors[index % colors.length] }}
+                />
+                <span className="text-sm text-gray-600 dark:text-gray-400">{item.label}</span>
+                {showValues && (
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">{item.value}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="w-full p-6 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-lg">
+      {title && <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">{title}</h3>}
+      
+      <div className="relative">
+        {type === 'bar' && renderBarChart()}
+        {(type === 'pie' || type === 'donut') && renderPieChart()}
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// WORD SEARCH PUZZLE
+// ============================================
+
+interface WordSearchProps {
+  title?: string;
+  grid: string[][];
+  words: string[];
+  highlightColor?: string;
+  onComplete?: (foundWords: string[]) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const WordSearch: React.FC<WordSearchProps> = ({
+  title,
+  grid,
+  words,
+  highlightColor = '#3B82F6',
+  onComplete,
+  isEditing,
+  onUpdate,
+}) => {
+  const [foundWords, setFoundWords] = useState<Set<string>>(new Set());
+  const [selectedCells, setSelectedCells] = useState<[number, number][]>([]);
+  const [isSelecting, setIsSelecting] = useState(false);
+
+  const handleCellMouseDown = (row: number, col: number) => {
+    if (isEditing) return;
+    setIsSelecting(true);
+    setSelectedCells([[row, col]]);
+  };
+
+  const handleCellMouseEnter = (row: number, col: number) => {
+    if (!isSelecting || isEditing) return;
+    setSelectedCells(prev => [...prev, [row, col]]);
+  };
+
+  const handleMouseUp = () => {
+    setIsSelecting(false);
+    
+    const selectedWord = selectedCells.map(([r, c]) => grid[r][c]).join('');
+    const reversedWord = [...selectedWord].reverse().join('');
+    
+    const foundWord = words.find(w => w === selectedWord || w === reversedWord);
+    if (foundWord && !foundWords.has(foundWord)) {
+      setFoundWords(prev => {
+        const newSet = new Set([...prev, foundWord]);
+        if (newSet.size === words.length) {
+          onComplete?.(Array.from(newSet));
+        }
+        return newSet;
+      });
+    }
+    
+    setSelectedCells([]);
+  };
+
+  const isCellSelected = (row: number, col: number) => 
+    selectedCells.some(([r, c]) => r === row && c === col);
+
+  const isCellFound = (row: number, col: number) => {
+    // Check if this cell is part of a found word
+    return foundWords.size > 0; // Simplified check
+  };
+
+  return (
+    <div className="w-full p-6 rounded-2xl bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/20 dark:to-cyan-950/20 border border-teal-200 dark:border-teal-900">
+      {title && <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">{title}</h3>}
+      
+      <div className="flex flex-col md:flex-row gap-6">
+        <div 
+          className="inline-block p-4 bg-white dark:bg-gray-900 rounded-xl shadow-lg select-none"
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+        >
+          {grid.map((row, rowIndex) => (
+            <div key={rowIndex} className="flex">
+              {row.map((cell, colIndex) => (
+                <div
+                  key={colIndex}
+                  onMouseDown={() => handleCellMouseDown(rowIndex, colIndex)}
+                  onMouseEnter={() => handleCellMouseEnter(rowIndex, colIndex)}
+                  className={cn(
+                    'w-10 h-10 flex items-center justify-center font-bold text-lg cursor-pointer transition-all',
+                    'border border-gray-200 dark:border-gray-700',
+                    isCellSelected(rowIndex, colIndex) && 'bg-blue-500 text-white scale-105',
+                    isCellFound(rowIndex, colIndex) && !isCellSelected(rowIndex, colIndex) && 'bg-green-100 dark:bg-green-900/30'
+                  )}
+                >
+                  {cell}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        
+        <div className="flex-1">
+          <h4 className="font-semibold text-gray-700 dark:text-gray-300 mb-3">Words to find:</h4>
+          <div className="flex flex-wrap gap-2">
+            {words.map(word => (
+              <span
+                key={word}
+                className={cn(
+                  'px-3 py-1 rounded-full text-sm font-medium transition-all',
+                  foundWords.has(word)
+                    ? 'bg-green-500 text-white line-through'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                )}
+              >
+                {word}
+              </span>
+            ))}
+          </div>
+          
+          {foundWords.size === words.length && (
+            <div className="mt-4 p-4 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              <span className="font-medium text-green-700 dark:text-green-300">All words found!</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================
+// PROGRESS TRACKER
+// ============================================
+
+interface ProgressTrackerProps {
+  title?: string;
+  totalSteps: number;
+  currentStep: number;
+  showPercentage?: boolean;
+  showLabels?: boolean;
+  variant?: 'linear' | 'circular' | 'steps';
+  labels?: string[];
+  onStepClick?: (step: number) => void;
+  isEditing?: boolean;
+  onUpdate?: (props: any) => void;
+}
+
+export const ProgressTracker: React.FC<ProgressTrackerProps> = ({
+  title,
+  totalSteps,
+  currentStep,
+  showPercentage = true,
+  showLabels = false,
+  variant = 'linear',
+  labels = [],
+  onStepClick,
+  isEditing,
+  onUpdate,
+}) => {
+  const percentage = (currentStep / totalSteps) * 100;
+
+  const renderLinear = () => (
+    <div className="w-full">
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+        <div 
+          className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-500 ease-out"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+      {showLabels && (
+        <div className="flex justify-between mt-2 text-xs text-gray-500">
+          {labels.slice(0, totalSteps + 1).map((label, i) => (
+            <span key={i} className={i <= currentStep ? 'text-blue-600 font-medium' : ''}>
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderCircular = () => {
+    const radius = 45;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
+    return (
+      <div className="relative w-32 h-32 mx-auto">
+        <svg className="w-full h-full transform -rotate-90">
+          <circle
+            cx="64"
+            cy="64"
+            r={radius}
+            stroke="currentColor"
+            strokeWidth="10"
+            fill="none"
+            className="text-gray-200 dark:text-gray-700"
+          />
+          <circle
+            cx="64"
+            cy="64"
+            r={radius}
+            stroke="url(#gradient)"
+            strokeWidth="10"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-all duration-500"
+          />
+          <defs>
+            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#3B82F6" />
+              <stop offset="100%" stopColor="#8B5CF6" />
+            </linearGradient>
+          </defs>
+        </svg>
+        {showPercentage && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-2xl font-bold text-gray-900 dark:text-white">
+              {Math.round(percentage)}%
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderSteps = () => (
+    <div className="flex items-center justify-between">
+      {Array.from({ length: totalSteps }, (_, i) => (
+        <React.Fragment key={i}>
+          <button
+            onClick={() => onStepClick?.(i)}
+            disabled={isEditing}
+            className={cn(
+              'w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all',
+              i < currentStep
+                ? 'bg-green-500 text-white'
+                : i === currentStep
+                  ? 'bg-blue-500 text-white ring-4 ring-blue-200 dark:ring-blue-900'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+            )}
+          >
+            {i < currentStep ? <Check className="w-5 h-5" /> : i + 1}
+          </button>
+          {i < totalSteps - 1 && (
+            <div className={cn(
+              'flex-1 h-1 mx-2 rounded',
+              i < currentStep ? 'bg-green-500' : 'bg-gray-200 dark:bg-gray-700'
+            )} />
+          )}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="w-full p-6 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-lg">
+      {title && <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">{title}</h3>}
+      
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-sm text-gray-500">Step {currentStep} of {totalSteps}</span>
+        {showPercentage && variant !== 'circular' && (
+          <span className="text-sm font-medium text-blue-600">{Math.round(percentage)}%</span>
+        )}
+      </div>
+      
+      {variant === 'linear' && renderLinear()}
+      {variant === 'circular' && renderCircular()}
+      {variant === 'steps' && renderSteps()}
     </div>
   );
 };

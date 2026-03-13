@@ -413,12 +413,16 @@ CREATE POLICY "Lessons viewable policy" ON public.lessons
 CREATE POLICY "Users view own enrollments" ON public.enrollments
     FOR SELECT USING (user_id = auth.uid());
 
--- Users can view/update their own progress
+-- Users can view their own progress
 CREATE POLICY "Users view own progress" ON public.lesson_progress
     FOR SELECT USING (user_id = auth.uid());
 
+-- Users can insert their own progress
+CREATE POLICY "Users insert own progress" ON public.lesson_progress
+    FOR INSERT WITH CHECK (user_id = auth.uid());
+
 CREATE POLICY "Users update own progress" ON public.lesson_progress
-    FOR ALL USING (user_id = auth.uid());
+    FOR UPDATE USING (user_id = auth.uid());
 
 -- Users can view their own certificates
 CREATE POLICY "Users view own certificates" ON public.certificates

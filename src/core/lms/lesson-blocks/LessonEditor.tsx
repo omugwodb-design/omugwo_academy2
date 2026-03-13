@@ -455,11 +455,173 @@ export const LessonEditor: React.FC<LessonEditorProps> = ({
         initialContent={undefined}
         onSave={(content) => {
           // Handle save for interactive lesson
-          console.log('Save interactive lesson:', content);
+          console.log('Save interactive lesson:', JSON.stringify(content, null, 2));
         }}
         onPreview={(content) => {
-          // Handle preview for interactive lesson
-          console.log('Preview interactive lesson:', content);
+          // Create a proper preview window with rendered content
+          const newWindow = window.open('', '_blank', 'width=1200,height=800');
+          if (newWindow) {
+            newWindow.document.write(`
+              <!DOCTYPE html>
+              <html>
+                <head>
+                  <title>Lesson Preview</title>
+                  <meta charset="utf-8">
+                  <meta name="viewport" content="width=device-width, initial-scale=1">
+                  <script src="https://cdn.tailwindcss.com"></script>
+                  <style>
+                    body { 
+                      margin: 0; 
+                      padding: 20px; 
+                      font-family: system-ui, -apple-system, sans-serif;
+                      background: #f8fafc;
+                    }
+                    .preview-container { 
+                      max-width: 1200px; 
+                      margin: 0 auto;
+                      background: white;
+                      border-radius: 12px;
+                      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                      overflow: hidden;
+                    }
+                    .preview-header {
+                      padding: 24px;
+                      border-bottom: 1px solid #e5e7eb;
+                      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                      color: white;
+                    }
+                    .scene { 
+                      margin: 0;
+                      padding: 32px;
+                      border-bottom: 1px solid #e5e7eb;
+                    }
+                    .scene:last-child {
+                      border-bottom: none;
+                    }
+                    .scene-title { 
+                      font-size: 28px; 
+                      font-weight: bold; 
+                      margin-bottom: 8px;
+                      color: #1f2937;
+                    }
+                    .scene-description {
+                      color: #6b7280;
+                      margin-bottom: 24px;
+                    }
+                    .section { 
+                      margin-bottom: 32px;
+                    }
+                    .section-title {
+                      font-size: 18px;
+                      font-weight: 600;
+                      margin-bottom: 16px;
+                      color: #374151;
+                    }
+                    .block { 
+                      margin-bottom: 16px;
+                    }
+                  </style>
+                </head>
+                <body>
+                  <div class="preview-container">
+                    <div class="preview-header">
+                      <h1 style="margin: 0; font-size: 32px;">${content.title || 'Untitled Lesson'}</h1>
+                      <p style="margin: 8px 0 0 0; opacity: 0.9;">${content.scenes?.length || 0} Scenes</p>
+                    </div>
+                    <div id="preview-content"></div>
+                  </div>
+                  <script>
+                    // Simple block renderer for preview
+                    const renderBlock = (block) => {
+                      const blockDiv = document.createElement('div');
+                      blockDiv.className = 'block';
+                      blockDiv.style.cssText = 'padding: 16px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;';
+                      
+                      let content = '';
+                      switch(block.type) {
+                        case 'text':
+                          content = '<div style="color: #1f2937;">' + (block.props.content || '') + '</div>';
+                          break;
+                        case 'heading':
+                          const level = block.props.level || 2;
+                          const size = 6 - level; // h1=48px, h2=36px, h3=30px, etc.
+                          content = '<h' + level + ' style="color: #1f2937; font-size: ' + (size * 6) + 'px; margin: 0;">' + (block.props.content || '') + '</h' + level + '>';
+                          break;
+                        case 'image':
+                          content = '<img src="' + (block.props.src || '') + '" alt="' + (block.props.alt || '') + '" style="max-width: 100%; height: auto; border-radius: 4px;">';
+                          if (block.props.caption) {
+                            content += '<p style="margin-top: 8px; color: #6b7280; font-size: 14px;">' + block.props.caption + '</p>';
+                          }
+                          break;
+                        case 'button':
+                          if (block.props.href) {
+                            content = '<a href="' + block.props.href + '" style="display: inline-block; padding: 12px 24px; background: #3b82f6; color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">' + (block.props.text || 'Click Here') + '</a>';
+                          } else {
+                            content = '<button style="padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">' + (block.props.text || 'Click Here') + '</button>';
+                          }
+                          break;
+                        case 'cta':
+                          content = '<div style="padding: 32px; background: ' + (block.props.backgroundColor || '#f8fafc') + '; border-radius: 12px; text-align: ' + (block.props.alignment || 'center') + ';">';
+                          content += '<h2 style="color: ' + (block.props.textColor || '#000000') + '; margin-bottom: 16px;">' + (block.props.title || '') + '</h2>';
+                          content += '<p style="color: ' + (block.props.textColor || '#000000') + '; opacity: 0.9; margin-bottom: 24px;">' + (block.props.description || '') + '</p>';
+                          if (block.props.buttonHref) {
+                            content += '<a href="' + block.props.buttonHref + '" style="display: inline-block; padding: 16px 32px; background: #3b82f6; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 18px;">' + (block.props.buttonText || 'Learn More') + '</a>';
+                          } else {
+                            content += '<button style="padding: 16px 32px; background: #3b82f6; color: white; border: none; border-radius: 8px; font-weight: 600; font-size: 18px; cursor: pointer;">' + (block.props.buttonText || 'Learn More') + '</button>';
+                          }
+                          content += '</div>';
+                          break;
+                        default:
+                          content = '<div style="color: #6b7280;"><strong>' + block.type + ':</strong> ' + JSON.stringify(block.props || {}, null, 2) + '</div>';
+                      }
+                      
+                      blockDiv.innerHTML = content;
+                      return blockDiv;
+                    };
+                    
+                    const content = ${JSON.stringify(content)};
+                    const previewDiv = document.getElementById('preview-content');
+                    
+                    if (content.scenes) {
+                      content.scenes.forEach((scene, sceneIndex) => {
+                        const sceneDiv = document.createElement('div');
+                        sceneDiv.className = 'scene';
+                        
+                        let sceneHTML = '<h2 class="scene-title">Scene ' + (sceneIndex + 1) + ': ' + (scene.title || 'Untitled') + '</h2>';
+                        if (scene.description) {
+                          sceneHTML += '<p class="scene-description">' + scene.description + '</p>';
+                        }
+                        
+                        sceneDiv.innerHTML = sceneHTML;
+                        
+                        if (scene.sections) {
+                          scene.sections.forEach(section => {
+                            const sectionDiv = document.createElement('div');
+                            sectionDiv.className = 'section';
+                            
+                            if (section.title) {
+                              sectionDiv.innerHTML += '<h3 class="section-title">' + section.title + '</h3>';
+                            }
+                            
+                            if (section.blocks) {
+                              section.blocks.forEach(block => {
+                                sectionDiv.appendChild(renderBlock(block));
+                              });
+                            }
+                            
+                            sceneDiv.appendChild(sectionDiv);
+                          });
+                        }
+                        
+                        previewDiv.appendChild(sceneDiv);
+                      });
+                    }
+                  </script>
+                </body>
+              </html>
+            `);
+            newWindow.document.close();
+          }
         }}
         readOnly={readOnly}
       />

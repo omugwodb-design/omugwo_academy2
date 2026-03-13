@@ -82,10 +82,10 @@ const CATEGORY_COLORS: Record<TemplateCategory, string> = {
   visual: 'from-cyan-500 to-cyan-600',
   'media-driven': 'from-pink-500 to-pink-600',
   practice: 'from-orange-500 to-orange-600',
-  microlearning: 'from-yellow-500 to-yellow-600',
-  immersive: 'from-indigo-500 to-indigo-600',
+  microlearning: 'from-red-500 to-red-600',
+  immersive: 'from-violet-500 to-violet-600',
   gamified: 'from-emerald-500 to-emerald-600',
-  hybrid: 'from-violet-500 to-violet-600',
+  hybrid: 'from-indigo-500 to-indigo-600',
 };
 
 // ============================================

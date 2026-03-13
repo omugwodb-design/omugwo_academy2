@@ -21,6 +21,8 @@ import {
   Palette,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   Eye,
   Save,
   LayoutGrid,
@@ -30,7 +32,6 @@ import {
   LayoutTemplate,
   Sparkles,
   Layers,
-  ChevronDown,
   Trash2,
   Copy,
   GripVertical,
@@ -48,12 +49,15 @@ import {
   Quote,
   List,
   Terminal,
+  Sun,
+  Moon,
+  ChevronRight as ChevronRightIcon,
   Layout,
   CheckCircle,
   BarChart,
 } from 'lucide-react';
-import { TemplateDiscovery } from './TemplateDiscovery';
-import { LessonTemplate, applyPlaceholders } from '../template-types';
+import { TemplateGallery } from '../../lesson-templates/TemplateGallery';
+import { LessonTemplate } from '../../lesson-templates/types';
 import { COMPLETE_TEMPLATE_LIST } from '../template-registry-index';
 import { LessonBlock, LessonBlockType } from '../types';
 import { LESSON_BLOCK_DEFINITIONS, LESSON_BLOCK_CATEGORIES, createBlock, getBlocksByCategory, generateBlockId } from '../registry';
@@ -300,9 +304,10 @@ interface SceneCardProps {
   isActive: boolean;
   onSelect: () => void;
   onEdit: () => void;
+  editorTheme: 'dark' | 'light';
 }
 
-const SceneCard: React.FC<SceneCardProps> = ({ scene, index, isActive, onSelect, onEdit }) => {
+const SceneCard: React.FC<SceneCardProps> = ({ scene, index, isActive, onSelect, onEdit, editorTheme }) => {
   return (
     <div
       onClick={onSelect}
@@ -311,7 +316,9 @@ const SceneCard: React.FC<SceneCardProps> = ({ scene, index, isActive, onSelect,
         'border-2',
         isActive
           ? 'border-purple-500 ring-2 ring-purple-500/20 shadow-lg'
-          : 'border-gray-200 dark:border-gray-700 hover:border-purple-300 dark:hover:border-purple-700'
+          : editorTheme === 'dark'
+            ? 'border-gray-700 hover:border-purple-700'
+            : 'border-gray-200 hover:border-purple-300'
       )}
     >
       {/* Scene Preview Background */}
@@ -320,23 +327,38 @@ const SceneCard: React.FC<SceneCardProps> = ({ scene, index, isActive, onSelect,
         style={{ background: getBackgroundStyle(scene.background) }}
       >
         {/* Scene Number */}
-        <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/30 backdrop-blur-sm rounded text-xs font-bold text-white">
+        <div className={cn(
+          "absolute top-2 left-2 px-2 py-0.5 backdrop-blur-sm rounded text-xs font-bold",
+          editorTheme === 'dark' ? "bg-black/30 text-white" : "bg-black/50 text-white"
+        )}>
           {index + 1}
         </div>
 
         {/* Block Count */}
-        <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/30 backdrop-blur-sm rounded text-xs text-white/80">
+        <div className={cn(
+          "absolute bottom-2 right-2 px-2 py-0.5 backdrop-blur-sm rounded text-xs",
+          editorTheme === 'dark' ? "bg-black/30 text-white/80" : "bg-black/50 text-white/90"
+        )}>
           {scene.sections.reduce((acc, s) => acc + s.blocks.length, 0)} blocks
         </div>
       </div>
 
       {/* Scene Info */}
-      <div className="p-3 bg-white dark:bg-gray-900">
-        <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">
+      <div className={cn(
+        "p-3",
+        editorTheme === 'dark' ? "bg-gray-900" : "bg-white"
+      )}>
+        <h4 className={cn(
+          "text-sm font-bold truncate",
+          editorTheme === 'dark' ? "text-white" : "text-gray-900"
+        )}>
           {scene.title || `Scene ${index + 1}`}
         </h4>
         {scene.description && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+          <p className={cn(
+            "text-xs truncate mt-0.5",
+            editorTheme === 'dark' ? "text-gray-400" : "text-gray-500"
+          )}>
             {scene.description}
           </p>
         )}
@@ -346,7 +368,12 @@ const SceneCard: React.FC<SceneCardProps> = ({ scene, index, isActive, onSelect,
       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
         <button
           onClick={(e) => { e.stopPropagation(); onEdit(); }}
-          className="px-3 py-1.5 bg-white rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100"
+          className={cn(
+            "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+            editorTheme === 'dark'
+              ? "bg-white text-gray-700 hover:bg-gray-100"
+              : "bg-white text-gray-700 hover:bg-gray-100"
+          )}
         >
           Edit
         </button>
@@ -405,6 +432,13 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<{sectionIndex: number, blockIndex: number} | null>(null);
+  
+  // Theme State - Light/Dark Mode
+  const [editorTheme, setEditorTheme] = useState<'dark' | 'light'>('dark');
+  const [editorBackground, setEditorBackground] = useState<SceneBackground>({
+    type: 'gradient',
+    gradient: { type: 'linear', angle: 135, colors: ['#1a0a2e', '#16213e', '#0f3460'] }
+  });
 
   const activeScene = lesson.scenes[activeSceneIndex];
 
@@ -446,29 +480,90 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
 
   // Use full lesson template
   const useTemplate = useCallback((template: LessonTemplate) => {
-    // Apply placeholder defaults
-    const placeholderValues: Record<string, string> = {};
-    template.placeholders.forEach(p => {
-      placeholderValues[p.id] = p.defaultValue || '';
-    });
+    // Check if this is an interactive course template with actual course data
+    const courseData = (template as any).courseData;
     
-    const content = applyPlaceholders(template, placeholderValues);
-    setLesson({
-      id: `lesson_${Date.now()}`,
-      type: 'interactive',
-      title: content.title,
-      scenes: content.scenes,
-      theme: content.theme,
-      settings: content.settings,
-      metadata: {
-        estimatedTime: template.metadata.estimatedTime,
-        difficulty: template.metadata.difficulty,
-        tags: template.metadata.tags,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        version: '1.0',
-      },
-    });
+    if (courseData && courseData.scenes) {
+      // This is an interactive course - use its scene structure directly
+      const newLesson = {
+        id: `lesson_${Date.now()}`,
+        type: 'interactive' as const,
+        title: template.metadata.name,
+        scenes: courseData.scenes,
+        theme: courseData.theme || 'default' as const,
+        settings: {
+          showGlobalProgress: true,
+          allowSceneNavigation: false,
+          showSceneMenu: true,
+          enableAudio: false,
+          autoSave: true,
+          navigationMode: 'linear' as const,
+          showProgress: true,
+        },
+        metadata: {
+          estimatedTime: template.metadata.estimatedTime,
+          difficulty: template.metadata.difficulty,
+          tags: template.metadata.tags,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          version: '1.0.0',
+        },
+      };
+      
+      setLesson(newLesson);
+    } else {
+      // Regular template with blocks - create a lesson from the template blocks
+      const newLesson = {
+        id: `lesson_${Date.now()}`,
+        type: 'interactive' as const,
+        title: template.metadata.name,
+        scenes: [
+          {
+            id: `scene_${Date.now()}`,
+            type: 'concept' as const,
+            title: 'Main Content',
+            sections: [
+              {
+                id: `section_${Date.now()}`,
+                type: 'content' as const,
+                blocks: template.blocks || [],
+              }
+            ],
+            background: { type: 'solid' as const, color: '#f8f9fa' },
+            navigation: {
+              type: 'click' as const,
+              nextButton: { label: 'Continue', style: 'prominent' as const, position: 'bottom-right' as const },
+            },
+            transition: {
+              enter: 'fade' as const,
+              exit: 'fade' as const,
+              duration: 500,
+            },
+          }
+        ],
+        theme: 'default' as const,
+        settings: {
+          showGlobalProgress: true,
+          allowSceneNavigation: false,
+          showSceneMenu: true,
+          enableAudio: false,
+          autoSave: true,
+          navigationMode: 'linear' as const,
+          showProgress: true,
+        },
+        metadata: {
+          estimatedTime: template.metadata.estimatedTime,
+          difficulty: template.metadata.difficulty,
+          tags: template.metadata.tags,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          version: '1.0.0',
+        },
+      };
+      
+      setLesson(newLesson);
+    }
+    
     setActiveSceneIndex(0);
     setShowTemplateMarketplace(false);
   }, []);
@@ -496,6 +591,24 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
     setExpandedCategories(newExpanded);
   };
 
+  // Find the section and index of the selected block
+  const getSelectedBlockPosition = useCallback(() => {
+    for (let secIdx = 0; secIdx < activeScene.sections.length; secIdx++) {
+      const section = activeScene.sections[secIdx];
+      for (let blkIdx = 0; blkIdx < section.blocks.length; blkIdx++) {
+        if (section.blocks[blkIdx].id === selectedBlockId) {
+          return { sectionIndex: secIdx, blockIndex: blkIdx };
+        }
+        // Check nested blocks
+        const found = findBlock([section.blocks[blkIdx]], selectedBlockId);
+        if (found && found.block.id === selectedBlockId) {
+          return { sectionIndex: secIdx, blockIndex: blkIdx };
+        }
+      }
+    }
+    return null;
+  }, [activeScene, selectedBlockId]);
+
   // Block Manipulation Helpers
   const addBlockToSection = useCallback((sectionIndex: number, type: LessonBlockType, targetIndex?: number, parentId: string | null = null, column?: number) => {
     const newBlock = createBlock(type);
@@ -517,7 +630,19 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
     });
     
     setSelectedBlockId(newBlock.id);
+    return newBlock.id;
   }, [activeSceneIndex]);
+  
+  // Add block above currently selected block
+  const addBlockAboveSelected = useCallback((type: LessonBlockType) => {
+    const position = getSelectedBlockPosition();
+    if (position) {
+      addBlockToSection(position.sectionIndex, type, position.blockIndex);
+    } else {
+      // If no block selected, add to the first section at the end
+      addBlockToSection(0, type);
+    }
+  }, [getSelectedBlockPosition, addBlockToSection]);
 
   const updateBlockProps = useCallback((sectionIndex: number, blockId: string, props: Record<string, any>) => {
     setLesson(prev => {
@@ -620,6 +745,23 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
     });
   }, [activeSceneIndex]);
 
+  const moveBlockUp = useCallback((sectionIndex: number, blockId: string) => {
+    const section = lesson.scenes[activeSceneIndex].sections[sectionIndex];
+    const blockIndex = section.blocks.findIndex(b => b.id === blockId);
+    if (blockIndex > 0) {
+      const previousBlock = section.blocks[blockIndex - 1];
+      moveBlock(sectionIndex, blockId, null, blockIndex - 1);
+    }
+  }, [lesson, activeSceneIndex, moveBlock]);
+
+  const moveBlockDown = useCallback((sectionIndex: number, blockId: string) => {
+    const section = lesson.scenes[activeSceneIndex].sections[sectionIndex];
+    const blockIndex = section.blocks.findIndex(b => b.id === blockId);
+    if (blockIndex < section.blocks.length - 1) {
+      moveBlock(sectionIndex, blockId, null, blockIndex + 1);
+    }
+  }, [lesson, activeSceneIndex, moveBlock]);
+
   // Drag handlers
   const handleDragStart = (e: React.DragEvent, blockId: string) => {
     e.stopPropagation();
@@ -718,6 +860,30 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
           >
             <GripVertical className="w-4 h-4" />
           </button>
+          {index > 0 && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                moveBlockUp(sectionIndex, block.id);
+              }}
+              className="p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+              title="Move up"
+            >
+              <ChevronUp className="w-4 h-4" />
+            </button>
+          )}
+          {index < (activeScene.sections[sectionIndex]?.blocks.length - 1) && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                moveBlockDown(sectionIndex, block.id);
+              }}
+              className="p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+              title="Move down"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <div className={cn(
           'absolute -right-2 -top-2 flex items-center gap-1 opacity-0 group-hover/block:opacity-100 transition-opacity z-10',
@@ -787,18 +953,38 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
   };
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-purple-950 via-gray-950 to-pink-950">
+    <div 
+      className={cn(
+        "flex h-screen transition-colors duration-300",
+        editorTheme === 'dark' ? "text-white" : "text-gray-900"
+      )}
+      style={{ background: getBackgroundStyle(editorBackground) }}
+    >
       {/* Sidebar: Block Palette or Scenes */}
-      <div className="w-72 border-r border-purple-500/20 bg-black/20 backdrop-blur-xl flex flex-col">
+      <div className={cn(
+        "w-72 border-r flex flex-col",
+        editorTheme === 'dark' 
+          ? "border-purple-500/20 bg-black/20 backdrop-blur-xl" 
+          : "border-gray-200 bg-white/80 backdrop-blur-xl"
+      )}>
         {/* Sidebar Tabs */}
-        <div className="flex border-b border-purple-500/20 bg-black/40">
+        <div className={cn(
+          "flex border-b",
+          editorTheme === 'dark' 
+            ? "border-purple-500/20 bg-black/40" 
+            : "border-gray-200 bg-gray-50"
+        )}>
           <button
             onClick={() => setSidebarTab('scenes')}
             className={cn(
               'flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold transition-all duration-200',
               sidebarTab === 'scenes'
-                ? 'text-purple-400 border-b-2 border-purple-500 bg-purple-900/20'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                ? editorTheme === 'dark'
+                  ? 'text-purple-400 border-b-2 border-purple-500 bg-purple-900/20'
+                  : 'text-purple-600 border-b-2 border-purple-500 bg-purple-50'
+                : editorTheme === 'dark'
+                  ? 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
             )}
           >
             <Film className="w-4 h-4" />
@@ -809,8 +995,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
             className={cn(
               'flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold transition-all duration-200',
               sidebarTab === 'blocks'
-                ? 'text-purple-400 border-b-2 border-purple-500 bg-purple-900/20'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                ? editorTheme === 'dark'
+                  ? 'text-purple-400 border-b-2 border-purple-500 bg-purple-900/20'
+                  : 'text-purple-600 border-b-2 border-purple-500 bg-purple-50'
+                : editorTheme === 'dark'
+                  ? 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
             )}
           >
             <Layers className="w-4 h-4" />
@@ -822,10 +1012,18 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
         {sidebarTab === 'scenes' && (
           <div className="flex-1 overflow-y-auto p-3 flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-white">Scenes Map</h3>
+              <h3 className={cn(
+                "text-sm font-bold",
+                editorTheme === 'dark' ? "text-white" : "text-gray-900"
+              )}>Scenes Map</h3>
               <button
                 onClick={() => setShowTemplateMarketplace(true)}
-                className="p-1.5 text-purple-300 hover:bg-purple-500/20 rounded-lg transition-colors"
+                className={cn(
+                  "p-1.5 rounded-lg transition-colors",
+                  editorTheme === 'dark'
+                    ? "text-purple-300 hover:bg-purple-500/20"
+                    : "text-purple-600 hover:bg-purple-100"
+                )}
                 title="Template Marketplace"
               >
                 <LayoutTemplate className="w-4 h-4" />
@@ -841,12 +1039,18 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                   isActive={index === activeSceneIndex}
                   onSelect={() => setActiveSceneIndex(index)}
                   onEdit={() => setActiveSceneIndex(index)}
+                  editorTheme={editorTheme}
                 />
               ))}
               
               <button
                 onClick={() => setShowSceneTemplates(true)}
-                className="w-full p-3 border-2 border-dashed border-purple-500/30 rounded-xl text-purple-300 hover:border-purple-500/50 hover:bg-purple-500/10 transition-all flex items-center justify-center gap-2 mt-4"
+                className={cn(
+                  "w-full p-3 border-2 border-dashed rounded-xl transition-all flex items-center justify-center gap-2 mt-4",
+                  editorTheme === 'dark'
+                    ? "border-purple-500/30 text-purple-300 hover:border-purple-500/50 hover:bg-purple-500/10"
+                    : "border-purple-300 text-purple-700 hover:border-purple-400 hover:bg-purple-50"
+                )}
               >
                 <Plus className="w-4 h-4" />
                 <span className="text-sm font-medium">Add Scene</span>
@@ -854,12 +1058,25 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
             </div>
             
             {/* Theme Selector */}
-            <div className="p-4 border-t border-purple-500/20 mt-auto bg-black/20 rounded-xl mb-2">
-              <label className="text-xs font-medium text-purple-300/60 mb-2 block">Theme</label>
+            <div className={cn(
+              "p-4 border-t rounded-xl mb-2 mt-auto",
+              editorTheme === 'dark'
+                ? "border-purple-500/20 bg-black/20"
+                : "border-gray-200 bg-gray-50"
+            )}>
+              <label className={cn(
+                "text-xs font-medium mb-2 block",
+                editorTheme === 'dark' ? "text-purple-300/60" : "text-purple-700/80"
+              )}>Theme</label>
               <select
-                value={lesson.theme || 'immersive'}
+                value={typeof lesson.theme === 'string' ? lesson.theme : 'immersive'}
                 onChange={(e) => updateLesson({ theme: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-purple-900/50 border border-purple-500/30 rounded-lg text-white outline-none"
+                className={cn(
+                  "w-full px-3 py-2 text-sm border rounded-lg outline-none",
+                  editorTheme === 'dark'
+                    ? "bg-purple-900/50 border-purple-500/30 text-white"
+                    : "bg-white border-gray-300 text-gray-900"
+                )}
               >
                 <option value="immersive">Immersive</option>
                 <option value="illustrated">Illustrated</option>
@@ -882,7 +1099,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                 <div key={category.id} className="mb-2">
                   <button
                     onClick={() => toggleCategory(category.id)}
-                    className="w-full flex items-center gap-2 px-2 py-1.5 text-xs font-bold text-gray-300 hover:bg-white/10 rounded-lg"
+                    className={cn(
+                      "w-full flex items-center gap-2 px-2 py-1.5 text-xs font-bold rounded-lg transition-colors",
+                      editorTheme === 'dark'
+                        ? "text-gray-300 hover:bg-white/10"
+                        : "text-gray-700 hover:bg-gray-100"
+                    )}
                   >
                     {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                     <CategoryIcon className="w-3.5 h-3.5" />
@@ -900,14 +1122,34 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                               e.dataTransfer.setData('blockType', block.type);
                               e.dataTransfer.effectAllowed = 'copy';
                             }}
-                            onClick={() => addBlockToSection(0, block.type as LessonBlockType)}
-                            className="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-300 hover:bg-purple-900/30 rounded-xl cursor-pointer group transition-all duration-200"
+                            onClick={() => addBlockAboveSelected(block.type as LessonBlockType)}
+                            className={cn(
+                              "flex items-center gap-3 px-3 py-2.5 text-sm rounded-xl cursor-pointer group transition-all duration-200",
+                              editorTheme === 'dark'
+                                ? "text-gray-300 hover:bg-purple-900/30"
+                                : "text-gray-700 hover:bg-purple-50"
+                            )}
                           >
-                            <div className="w-8 h-8 rounded-lg bg-black/40 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors">
-                              <BlockIcon className="w-4 h-4 text-gray-400 group-hover:text-purple-400" />
+                            <div className={cn(
+                              "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
+                              editorTheme === 'dark'
+                                ? "bg-black/40 group-hover:bg-purple-500/20"
+                                : "bg-gray-100 group-hover:bg-purple-100"
+                            )}>
+                              <BlockIcon className={cn(
+                                "w-4 h-4 transition-colors",
+                                editorTheme === 'dark'
+                                  ? "text-gray-400 group-hover:text-purple-400"
+                                  : "text-gray-600 group-hover:text-purple-600"
+                              )} />
                             </div>
                             <span className="font-medium">{block.label}</span>
-                            <Plus className="w-4 h-4 ml-auto opacity-0 group-hover:opacity-100 text-purple-400 transition-opacity" />
+                            <Plus className={cn(
+                              "w-4 h-4 ml-auto transition-opacity",
+                              editorTheme === 'dark'
+                                ? "opacity-0 group-hover:opacity-100 text-purple-400"
+                                : "opacity-0 group-hover:opacity-100 text-purple-600"
+                            )} />
                           </div>
                         );
                       })}
@@ -923,30 +1165,65 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
       {/* Main Editor Area */}
       <div className="flex-1 flex flex-col">
         {/* Toolbar */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-purple-500/20 bg-black/20 backdrop-blur-xl">
+        <div className={cn(
+          "flex items-center justify-between px-6 py-3 border-b backdrop-blur-xl",
+          editorTheme === 'dark' 
+            ? "border-purple-500/20 bg-black/20" 
+            : "border-gray-200 bg-white/80"
+        )}>
           <div className="flex items-center gap-4">
             {/* Scene Navigation */}
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setActiveSceneIndex(Math.max(0, activeSceneIndex - 1))}
                 disabled={activeSceneIndex === 0}
-                className="p-2 text-purple-300 hover:bg-purple-500/20 rounded-lg disabled:opacity-30 transition-colors"
+                className={cn(
+                  "p-2 rounded-lg disabled:opacity-30 transition-colors",
+                  editorTheme === 'dark' 
+                    ? "text-purple-300 hover:bg-purple-500/20" 
+                    : "text-purple-600 hover:bg-purple-100"
+                )}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-sm font-medium text-white">
+              <span className={cn(
+                "text-sm font-medium",
+                editorTheme === 'dark' ? "text-white" : "text-gray-900"
+              )}>
                 {activeSceneIndex + 1} / {lesson.scenes.length}
               </span>
               <button
                 onClick={() => setActiveSceneIndex(Math.min(lesson.scenes.length - 1, activeSceneIndex + 1))}
                 disabled={activeSceneIndex === lesson.scenes.length - 1}
-                className="p-2 text-purple-300 hover:bg-purple-500/20 rounded-lg disabled:opacity-30 transition-colors"
+                className={cn(
+                  "p-2 rounded-lg disabled:opacity-30 transition-colors",
+                  editorTheme === 'dark' 
+                    ? "text-purple-300 hover:bg-purple-500/20" 
+                    : "text-purple-600 hover:bg-purple-100"
+                )}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="w-px h-5 bg-purple-500/30" />
+            <div className={cn(
+              "w-px h-5",
+              editorTheme === 'dark' ? "bg-purple-500/30" : "bg-gray-300"
+            )} />
+
+            {/* Theme Toggle */}
+            <button
+              onClick={() => setEditorTheme(editorTheme === 'dark' ? 'light' : 'dark')}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-colors',
+                editorTheme === 'dark' 
+                  ? 'text-purple-300 hover:bg-purple-500/20' 
+                  : 'text-purple-600 hover:bg-purple-100'
+              )}
+            >
+              {editorTheme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {editorTheme === 'dark' ? 'Light' : 'Dark'}
+            </button>
 
             {/* Background Toggle */}
             <button
@@ -954,8 +1231,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-colors',
                 showBackgroundEditor
-                  ? 'bg-purple-500/30 text-purple-200'
-                  : 'text-purple-300 hover:bg-purple-500/20'
+                  ? editorTheme === 'dark'
+                    ? 'bg-purple-500/30 text-purple-200'
+                    : 'bg-purple-100 text-purple-700'
+                  : editorTheme === 'dark'
+                    ? 'text-purple-300 hover:bg-purple-500/20'
+                    : 'text-purple-600 hover:bg-purple-100'
               )}
             >
               <Palette className="w-3.5 h-3.5" />
@@ -966,7 +1247,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
           <div className="flex items-center gap-2">
             <button
               onClick={handlePreview}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-purple-300 hover:bg-purple-500/20 rounded-lg"
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg",
+                editorTheme === 'dark' 
+                  ? "text-purple-300 hover:bg-purple-500/20" 
+                  : "text-purple-600 hover:bg-purple-100"
+              )}
             >
               <Eye className="w-3.5 h-3.5" />
               Preview
@@ -984,7 +1270,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
         {/* Scene Editor */}
         <div className="flex-1 flex overflow-hidden">
           {/* Canvas */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div 
+            className="flex-1 overflow-y-auto p-6"
+            style={{ 
+              background: getBackgroundStyle(activeScene.background || { type: 'solid', color: editorTheme === 'dark' ? '#0f172a' : '#ffffff' })
+            }}
+          >
             <div className="max-w-4xl mx-auto">
               {/* Scene Title */}
               <input
@@ -992,7 +1283,10 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                 value={activeScene.title}
                 onChange={(e) => updateScene(activeSceneIndex, { title: e.target.value })}
                 placeholder="Scene Title"
-                className="w-full text-2xl font-bold bg-transparent border-none outline-none text-white placeholder-purple-400/50 mb-4"
+                className={cn(
+                  "w-full text-2xl font-bold bg-transparent border-none outline-none placeholder-gray-400 mb-4",
+                  editorTheme === 'dark' ? "text-white placeholder-purple-400/50" : "text-gray-900 placeholder-gray-400"
+                )}
               />
 
               {/* Scene Description */}
@@ -1001,7 +1295,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                 onChange={(e) => updateScene(activeSceneIndex, { description: e.target.value })}
                 placeholder="Scene description (optional)"
                 rows={2}
-                className="w-full text-sm bg-transparent border-none outline-none text-purple-200/70 placeholder-purple-400/30 resize-none mb-6"
+                className={cn(
+                  "w-full text-sm bg-transparent border-none outline-none resize-none mb-6",
+                  editorTheme === 'dark' 
+                    ? "text-purple-200/70 placeholder-purple-400/30" 
+                    : "text-gray-600 placeholder-gray-400"
+                )}
               />
 
               {/* Sections */}
@@ -1012,16 +1311,29 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                   <div 
                     key={section.id} 
                     className={cn(
-                      "mb-8 border border-white/10 rounded-2xl overflow-hidden transition-all duration-300",
-                      "hover:border-purple-500/30"
+                      "mb-8 border rounded-2xl overflow-hidden transition-all duration-300",
+                      editorTheme === 'dark'
+                        ? "border-white/10 hover:border-purple-500/30"
+                        : "border-gray-200 hover:border-purple-300"
                     )}
                   >
                     {/* Section Header / Toolbar */}
-                    <div className="flex items-center justify-between px-4 py-3 bg-black/40 border-b border-white/5">
+                    <div className={cn(
+                      "flex items-center justify-between px-4 py-3 border-b",
+                      editorTheme === 'dark'
+                        ? "bg-black/40 border-white/5"
+                        : "bg-gray-50 border-gray-200"
+                    )}>
                       {section.title ? (
-                        <h3 className="text-sm font-semibold text-white/90">{section.title}</h3>
+                        <h3 className={cn(
+                          "text-sm font-semibold",
+                          editorTheme === 'dark' ? "text-white/90" : "text-gray-900"
+                        )}>{section.title}</h3>
                       ) : (
-                        <h3 className="text-sm font-semibold text-white/50 italic">Section {sectionIndex + 1}</h3>
+                        <h3 className={cn(
+                          "text-sm font-semibold",
+                          editorTheme === 'dark' ? "text-white/50" : "text-gray-500"
+                        )}>Section {sectionIndex + 1}</h3>
                       )}
                       <div className="flex items-center gap-2">
                         <button
@@ -1029,7 +1341,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                             setEditingSectionIndex(sectionIndex);
                             setShowBackgroundEditor(true);
                           }}
-                          className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-blue-400"
+                          className={cn(
+                            "p-1.5 rounded-lg transition-colors",
+                            editorTheme === 'dark'
+                              ? "hover:bg-white/10 text-gray-400 hover:text-blue-400"
+                              : "hover:bg-gray-100 text-gray-500 hover:text-blue-600"
+                          )}
                           title="Section Settings"
                         >
                           <Palette className="w-4 h-4" />
@@ -1040,7 +1357,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                             newSections.splice(sectionIndex, 1);
                             updateScene(activeSceneIndex, { sections: newSections });
                           }}
-                          className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-red-400"
+                          className={cn(
+                            "p-1.5 rounded-lg transition-colors",
+                            editorTheme === 'dark'
+                              ? "hover:bg-white/10 text-gray-400 hover:text-red-400"
+                              : "hover:bg-gray-100 text-gray-500 hover:text-red-600"
+                          )}
                           title="Delete Section"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1063,19 +1385,35 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                           onDrop={(e) => handlePaletteDrop(e, sectionIndex, section.blocks.length)}
                           className={cn(
                             "flex items-center justify-center py-6 border-2 border-dashed rounded-xl transition-all duration-200 backdrop-blur-sm",
-                            section.blocks.length === 0 
-                              ? "border-purple-500/50 bg-purple-500/10 min-h-[150px]" 
-                              : "border-gray-500/30 hover:border-purple-500/50 mt-4 bg-black/10"
+                            section.blocks.length === 0
+                              ? editorTheme === 'dark'
+                                ? "border-purple-500/50 bg-purple-500/10 min-h-[150px]"
+                                : "border-purple-300 bg-purple-50 min-h-[150px]"
+                              : editorTheme === 'dark'
+                                ? "border-gray-500/30 hover:border-purple-500/50 mt-4 bg-black/10"
+                                : "border-gray-300 hover:border-purple-400 mt-4 bg-gray-50"
                           )}
                         >
                           {section.blocks.length === 0 ? (
                             <div className="text-center">
-                              <LayoutGrid className="w-10 h-10 mx-auto mb-3 opacity-50 text-purple-400" />
-                              <p className="text-sm text-purple-200">Empty Section</p>
-                              <p className="text-xs mt-1 text-purple-300/60">Drag blocks from the sidebar to start building</p>
+                              <LayoutGrid className={cn(
+                                "w-10 h-10 mx-auto mb-3 opacity-50",
+                                editorTheme === 'dark' ? "text-purple-400" : "text-purple-500"
+                              )} />
+                              <p className={cn(
+                                "text-sm",
+                                editorTheme === 'dark' ? "text-purple-200" : "text-purple-700"
+                              )}>Empty Section</p>
+                              <p className={cn(
+                                "text-xs mt-1",
+                                editorTheme === 'dark' ? "text-purple-300/60" : "text-purple-600/70"
+                              )}>Drag blocks from the sidebar to start building</p>
                             </div>
                           ) : (
-                            <span className="text-sm font-medium text-gray-300">Drag blocks here or click Add Block</span>
+                            <span className={cn(
+                              "text-sm font-medium",
+                              editorTheme === 'dark' ? "text-gray-300" : "text-gray-600"
+                            )}>Drag blocks here or click Add Block</span>
                           )}
                         </div>
                       </div>
@@ -1095,7 +1433,12 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                     sections: [...activeScene.sections, newSection],
                   });
                 }}
-                className="w-full p-4 border-2 border-dashed border-purple-500/30 rounded-xl text-purple-300 hover:border-purple-500/50 hover:bg-purple-500/10 transition-all flex items-center justify-center gap-2"
+                className={cn(
+                  "w-full p-4 border-2 border-dashed rounded-xl transition-all flex items-center justify-center gap-2",
+                  editorTheme === 'dark'
+                    ? "border-purple-500/30 text-purple-300 hover:border-purple-500/50 hover:bg-purple-500/10"
+                    : "border-purple-300 text-purple-700 hover:border-purple-400 hover:bg-purple-50"
+                )}
               >
                 <Plus className="w-4 h-4" />
                 <span className="text-sm font-medium">Add Section</span>
@@ -1105,9 +1448,22 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
 
           {/* Background Editor Panel */}
           {showBackgroundEditor && (
-            <div className="w-72 border-l border-purple-500/20 bg-black/30 backdrop-blur-xl flex flex-col relative z-20 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-purple-500/20 flex items-center justify-between bg-black/40">
-                <h3 className="text-[11px] font-black uppercase tracking-widest text-purple-400">
+            <div className={cn(
+              "w-72 border-l backdrop-blur-xl flex flex-col relative z-20 shadow-sm overflow-hidden",
+              editorTheme === 'dark'
+                ? "border-purple-500/20 bg-black/30"
+                : "border-gray-200 bg-white/90"
+            )}>
+              <div className={cn(
+                "p-4 border-b flex items-center justify-between",
+                editorTheme === 'dark'
+                  ? "border-purple-500/20 bg-black/40"
+                  : "border-gray-200 bg-gray-50"
+              )}>
+                <h3 className={cn(
+                  "text-[11px] font-black uppercase tracking-widest",
+                  editorTheme === 'dark' ? "text-purple-400" : "text-purple-700"
+                )}>
                   {editingSectionIndex !== null ? `Section ${editingSectionIndex + 1} Background` : 'Scene Background'}
                 </h3>
                 <button
@@ -1115,9 +1471,14 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
                     setShowBackgroundEditor(false);
                     setEditingSectionIndex(null);
                   }}
-                  className="p-1.5 hover:bg-white/10 rounded-lg transition-colors"
+                  className={cn(
+                    "p-1.5 rounded-lg transition-colors",
+                    editorTheme === 'dark'
+                      ? "hover:bg-white/10 text-gray-400 hover:text-white"
+                      : "hover:bg-gray-100 text-gray-500 hover:text-gray-700"
+                  )}
                 >
-                  <X className="w-4 h-4 text-gray-400 hover:text-white transition-colors" />
+                  <X className="w-4 h-4 transition-colors" />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -1272,7 +1633,7 @@ export const InteractiveLessonEditor: React.FC<InteractiveLessonEditorProps> = (
           >
             <X className="w-5 h-5" />
           </button>
-          <TemplateDiscovery
+          <TemplateGallery
             onSelectTemplate={useTemplate}
             onClose={() => setShowTemplateMarketplace(false)}
           />

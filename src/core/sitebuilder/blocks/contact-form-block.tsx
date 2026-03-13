@@ -33,7 +33,7 @@ export const ContactFormBlock: React.FC<{ block: Block; onChange: (id: string, p
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Handle form submission
-    console.log('Form submitted:', formData);
+    console.log('Form submitted:', JSON.stringify(formData, null, 2));
   };
 
   const renderField = (field: any) => {

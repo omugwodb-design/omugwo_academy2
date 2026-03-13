@@ -28,6 +28,16 @@ import {
   Exercise,
   Grid,
   HeroImage,
+  DragDropOrder,
+  FlashcardDeck,
+  InteractiveMap,
+  RatingScale,
+  DrawingCanvas,
+  CountdownTimer,
+  StepperNavigation,
+  InteractiveChart,
+  WordSearch,
+  ProgressTracker,
 } from './components/InteractiveBlocks';
 import {
   Type,
@@ -146,17 +156,17 @@ const InlineEditor: React.FC<{
     <div className={cn('relative group', className)}>
       {richText && isFocused && (
         <div className="absolute -top-10 left-0 flex items-center gap-1 bg-gray-900 rounded-lg p-1 shadow-lg z-10">
-          <button onClick={() => document.execCommand('bold')} className="p-1.5 hover:bg-gray-700 rounded text-white" title="Bold">
+          <button onClick={() => document.execCommand('bold')} className="p-1.5 hover:bg-gray-700 rounded text-white dark:text-gray-100" title="Bold">
             <Bold className="w-3.5 h-3.5" />
           </button>
-          <button onClick={() => document.execCommand('italic')} className="p-1.5 hover:bg-gray-700 rounded text-white" title="Italic">
+          <button onClick={() => document.execCommand('italic')} className="p-1.5 hover:bg-gray-700 rounded text-white dark:text-gray-100" title="Italic">
             <Italic className="w-3.5 h-3.5" />
           </button>
-          <button onClick={() => document.execCommand('underline')} className="p-1.5 hover:bg-gray-700 rounded text-white" title="Underline">
+          <button onClick={() => document.execCommand('underline')} className="p-1.5 hover:bg-gray-700 rounded text-white dark:text-gray-100" title="Underline">
             <Underline className="w-3.5 h-3.5" />
           </button>
           <div className="w-px h-4 bg-gray-600 mx-1" />
-          <button onClick={() => { const url = prompt('Enter URL:'); if (url) document.execCommand('createLink', false, url); }} className="p-1.5 hover:bg-gray-700 rounded text-white" title="Add Link">
+          <button onClick={() => { const url = prompt('Enter URL:'); if (url) document.execCommand('createLink', false, url); }} className="p-1.5 hover:bg-gray-700 rounded text-white dark:text-gray-100" title="Add Link">
             <Link className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -195,23 +205,23 @@ const BlockToolbar: React.FC<{
 }> = ({ block, onUpdate, onDelete, onDuplicate }) => {
   return (
     <div className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-gray-900 rounded-xl p-1 shadow-xl z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-      <button onClick={() => onUpdate?.({ alignment: 'left' })} className="p-2 hover:bg-gray-700 rounded-lg text-white transition-colors" title="Align Left">
+      <button onClick={() => onUpdate?.({ alignment: 'left' })} className="p-2 hover:bg-gray-700 rounded-lg text-white dark:text-gray-100 transition-colors" title="Align Left">
         <AlignLeft className="w-4 h-4" />
       </button>
-      <button onClick={() => onUpdate?.({ alignment: 'center' })} className="p-2 hover:bg-gray-700 rounded-lg text-white transition-colors" title="Align Center">
+      <button onClick={() => onUpdate?.({ alignment: 'center' })} className="p-2 hover:bg-gray-700 rounded-lg text-white dark:text-gray-100 transition-colors" title="Align Center">
         <AlignCenter className="w-4 h-4" />
       </button>
-      <button onClick={() => onUpdate?.({ alignment: 'right' })} className="p-2 hover:bg-gray-700 rounded-lg text-white transition-colors" title="Align Right">
+      <button onClick={() => onUpdate?.({ alignment: 'right' })} className="p-2 hover:bg-gray-700 rounded-lg text-white dark:text-gray-100 transition-colors" title="Align Right">
         <AlignRight className="w-4 h-4" />
       </button>
 
       <div className="w-px h-6 bg-gray-700 mx-1" />
 
-      <button onClick={onDuplicate} className="p-2 hover:bg-gray-700 rounded-lg text-white transition-colors" title="Duplicate">
+      <button onClick={onDuplicate} className="p-2 hover:bg-gray-700 rounded-lg text-white dark:text-gray-100 transition-colors" title="Duplicate">
         <Copy className="w-4 h-4" />
       </button>
 
-      <button onClick={onDelete} className="p-2 hover:bg-red-600 rounded-lg text-white transition-colors" title="Delete">
+      <button onClick={onDelete} className="p-2 hover:bg-red-600 rounded-lg text-white dark:text-gray-100 transition-colors" title="Delete">
         <Trash2 className="w-4 h-4" />
       </button>
     </div>
@@ -373,15 +383,47 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
 
   switch (block.type) {
     case 'text':
+      // Compute background styles
+      const textPaddingMap: Record<string, string> = {
+        none: '',
+        small: 'p-2',
+        medium: 'p-4',
+        large: 'p-6',
+      };
+      const textBorderRadiusMap: Record<string, string> = {
+        none: 'rounded-none',
+        small: 'rounded-sm',
+        medium: 'rounded-lg',
+        large: 'rounded-xl',
+        full: 'rounded-full',
+      };
+      const textStyle: React.CSSProperties = {
+        color: props.color,
+        backgroundColor: props.backgroundGradient ? undefined : (props.backgroundColor !== 'transparent' ? props.backgroundColor : undefined),
+        background: props.backgroundGradient || undefined,
+      };
+      const textContainerClasses = cn(
+        'prose prose-gray dark:prose-invert max-w-none',
+        props.alignment === 'center' && 'text-center',
+        props.alignment === 'right' && 'text-right',
+        props.fontSize === 'sm' && 'prose-sm',
+        props.fontSize === 'lg' && 'prose-lg',
+        props.fontSize === 'xl' && 'prose-xl',
+        textPaddingMap[props.padding || 'medium'],
+        textBorderRadiusMap[props.borderRadius || 'medium'],
+        props.boxShadow === 'true' && 'shadow-lg',
+        (props.backgroundColor !== 'transparent' || props.backgroundGradient) && 'bg-opacity-90'
+      );
+      
       return (
         <Wrapper className="py-2 px-3">
-          <div className={cn('prose prose-gray dark:prose-invert max-w-none', props.alignment === 'center' && 'text-center', props.alignment === 'right' && 'text-right', props.fontSize === 'sm' && 'prose-sm', props.fontSize === 'lg' && 'prose-lg', props.fontSize === 'xl' && 'prose-xl')} style={{ color: props.color }}>
+          <div className={textContainerClasses} style={textStyle}>
             <InlineEditor value={props.content || ''} onChange={(content) => onUpdate?.({ content })} placeholder="Click to add text..." richText editable={isEditable} />
           </div>
           {isEditable && (
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               {['sm', 'base', 'lg', 'xl'].map((size) => (
-                <button key={size} onClick={() => onUpdate?.({ fontSize: size })} className={cn('px-2 py-1 text-xs rounded transition-colors', props.fontSize === size ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>{size.toUpperCase()}</button>
+                <button key={size} onClick={() => onUpdate?.({ fontSize: size })} className={cn('px-2 py-1 text-xs rounded transition-colors', props.fontSize === size ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700')}>{size.toUpperCase()}</button>
               ))}
             </div>
           )}
@@ -399,7 +441,7 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
           {isEditable && (
             <div className="flex items-center gap-1 mt-2">
               {[1, 2, 3, 4, 5, 6].map((l) => (
-                <button key={l} onClick={() => onUpdate?.({ level: l })} className={cn('px-2 py-1 text-xs rounded transition-colors', level === l ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>H{l}</button>
+                <button key={l} onClick={() => onUpdate?.({ level: l })} className={cn('px-2 py-1 text-xs rounded transition-colors', level === l ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700')}>H{l}</button>
               ))}
             </div>
           )}
@@ -415,6 +457,7 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
             subtitle={props.subtitle}
             height={props.height || 'large'}
             alignment={props.alignment || 'center'}
+            backgroundColor={props.backgroundColor || '#f8fafc'}
             overlayOpacity={props.overlayOpacity ?? 50}
             overlayColor={props.overlayColor || '#000000'}
             isEditing={isEditing}
@@ -586,12 +629,21 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
 
     case 'button':
       const buttonClasses = cn('inline-flex items-center justify-center font-bold rounded-xl transition-all', props.variant === 'primary' && 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/25', props.variant === 'secondary' && 'bg-gray-100 text-gray-900 hover:bg-gray-200', props.variant === 'outline' && 'border-2 border-blue-600 text-blue-600 hover:bg-blue-50', props.variant === 'ghost' && 'text-blue-600 hover:bg-blue-50', props.variant === 'gradient' && 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-lg', props.size === 'sm' && 'px-4 py-2 text-sm', props.size === 'md' && 'px-6 py-3 text-base', props.size === 'lg' && 'px-8 py-4 text-lg', props.fullWidth && 'w-full');
+      const ButtonComponent = props.href ? 'a' : 'button';
+      const buttonProps = props.href 
+        ? { 
+            href: props.href,
+            target: props.openInNewTab ? '_blank' : '_self',
+            rel: props.openInNewTab ? 'noopener noreferrer' : undefined
+          }
+        : { type: 'button' as const };
+      
       return (
         <Wrapper className="py-4">
           <div className={cn('flex', { left: 'justify-start', center: 'justify-center', right: 'justify-end' }[props.alignment || 'center'])}>
-            <button className={buttonClasses}>
+            <ButtonComponent className={buttonClasses} {...buttonProps}>
               <InlineEditor value={props.text || ''} onChange={(text) => onUpdate?.({ text })} placeholder="Button text" editable={isEditable} />
-            </button>
+            </ButtonComponent>
           </div>
           {isEditable && (
             <div className="mt-4 p-3 bg-gray-50 rounded-xl space-y-3">
@@ -604,13 +656,111 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {['primary', 'secondary', 'outline', 'ghost', 'gradient'].map((variant) => (
-                  <button key={variant} onClick={() => onUpdate?.({ variant })} className={cn('px-3 py-1 text-xs rounded-full transition-colors capitalize', props.variant === variant ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-100')}>{variant}</button>
+                  <button key={variant} onClick={() => onUpdate?.({ variant })} className={cn('px-3 py-1 text-xs rounded-full transition-colors capitalize', props.variant === variant ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700')}>{variant}</button>
                 ))}
               </div>
               <div className="flex items-center gap-2">
                 {['sm', 'md', 'lg'].map((size) => (
-                  <button key={size} onClick={() => onUpdate?.({ size })} className={cn('px-3 py-1 text-xs rounded-full transition-colors uppercase', props.size === size ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-100')}>{size}</button>
+                  <button key={size} onClick={() => onUpdate?.({ size })} className={cn('px-3 py-1 text-xs rounded-full transition-colors uppercase', props.size === size ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700')}>{size}</button>
                 ))}
+              </div>
+            </div>
+          )}
+        </Wrapper>
+      );
+
+    case 'cta':
+      const ctaButtonClasses = cn(
+        'inline-flex items-center justify-center font-bold rounded-xl transition-all',
+        props.variant === 'primary' && 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/25',
+        props.variant === 'secondary' && 'bg-gray-100 text-gray-900 hover:bg-gray-200',
+        props.variant === 'outline' && 'border-2 border-blue-600 text-blue-600 hover:bg-blue-50',
+        props.variant === 'gradient' && 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-lg',
+        'px-8 py-4 text-lg'
+      );
+      
+      return (
+        <Wrapper className="py-8">
+          <div 
+            className={cn(
+              'p-8 rounded-2xl',
+              props.fullWidth && 'w-full',
+              { left: 'text-left', center: 'text-center', right: 'text-right' }[props.alignment || 'center']
+            )}
+            style={{ 
+              backgroundColor: props.backgroundColor || '#f8fafc',
+              color: props.textColor || '#000000' // Changed to black for light mode
+            }}
+          >
+            <h2 className="text-2xl md:text-3xl font-bold mb-4">
+              <InlineEditor value={props.title || ''} onChange={(title) => onUpdate?.({ title })} placeholder="CTA Title" editable={isEditable} />
+            </h2>
+            <p className="text-lg mb-6 opacity-90">
+              <InlineEditor value={props.description || ''} onChange={(description) => onUpdate?.({ description })} placeholder="CTA Description" editable={isEditable} />
+            </p>
+            {props.buttonHref ? (
+              <a 
+                href={props.buttonHref}
+                className={ctaButtonClasses}
+                target={props.openInNewTab ? '_blank' : '_self'}
+                rel={props.openInNewTab ? 'noopener noreferrer' : undefined}
+              >
+                <InlineEditor value={props.buttonText || 'Learn More'} onChange={(buttonText) => onUpdate?.({ buttonText })} placeholder="Button text" editable={isEditable} />
+              </a>
+            ) : (
+              <button className={ctaButtonClasses}>
+                <InlineEditor value={props.buttonText || 'Learn More'} onChange={(buttonText) => onUpdate?.({ buttonText })} placeholder="Button text" editable={isEditable} />
+              </button>
+            )}
+          </div>
+          {isEditable && (
+            <div className="mt-4 p-3 bg-gray-50 rounded-xl space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <input 
+                  type="text" 
+                  value={props.buttonText || ''} 
+                  onChange={(e) => onUpdate?.({ buttonText: e.target.value })} 
+                  placeholder="Button text" 
+                  className="px-3 py-2 text-sm border border-gray-200 rounded-lg" 
+                />
+                <input 
+                  type="url" 
+                  value={props.buttonHref || ''} 
+                  onChange={(e) => onUpdate?.({ buttonHref: e.target.value })} 
+                  placeholder="Button URL" 
+                  className="px-3 py-2 text-sm border border-gray-200 rounded-lg" 
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {['primary', 'secondary', 'outline', 'gradient'].map((variant) => (
+                  <button 
+                    key={variant} 
+                    onClick={() => onUpdate?.({ variant })} 
+                    className={cn('px-3 py-1 text-xs rounded-full transition-colors capitalize', props.variant === variant ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700')}
+                  >
+                    {variant}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <label className="text-xs">Background:</label>
+                  <input 
+                    type="color" 
+                    value={props.backgroundColor || '#f8fafc'} 
+                    onChange={(e) => onUpdate?.({ backgroundColor: e.target.value })} 
+                    className="w-8 h-8 border rounded" 
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-xs">Text:</label>
+                  <input 
+                    type="color" 
+                    value={props.textColor || '#000000'} // Changed to black for light mode
+                    onChange={(e) => onUpdate?.({ textColor: e.target.value })} 
+                    className="w-8 h-8 border rounded" 
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -1135,6 +1285,160 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
           <div className="w-full h-8 bg-gray-100 rounded-full overflow-hidden">
             <div className="h-full bg-primary-500 w-1/2 flex items-center justify-center text-[10px] text-white font-bold">50% COMPLETE</div>
           </div>
+        </Wrapper>
+      );
+
+    // New Interactive Blocks
+    case 'dragDrop':
+      return (
+        <Wrapper className="py-4">
+          <DragDropOrder
+            title={props.title}
+            instructions={props.instructions || 'Arrange the items in the correct order'}
+            items={props.items || []}
+            correctOrder={props.correctOrder || []}
+            showFeedback={props.showFeedback !== false}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'flashcardDeck':
+      return (
+        <Wrapper className="py-4">
+          <FlashcardDeck
+            title={props.title}
+            cards={props.cards || []}
+            shuffleCards={props.shuffleCards}
+            showProgress={props.showProgress !== false}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'interactiveMap':
+      return (
+        <Wrapper className="py-4">
+          <InteractiveMap
+            title={props.title}
+            image={props.image || ''}
+            regions={props.regions || []}
+            showLabels={props.showLabels !== false}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'ratingScale':
+      return (
+        <Wrapper className="py-4">
+          <RatingScale
+            title={props.title}
+            question={props.question || 'Rate your understanding'}
+            scale={props.scale || 5}
+            labels={props.labels}
+            showNumbers={props.showNumbers !== false}
+            type={props.type || 'stars'}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'drawingCanvas':
+      return (
+        <Wrapper className="py-4">
+          <DrawingCanvas
+            title={props.title}
+            instructions={props.instructions}
+            backgroundImage={props.backgroundImage}
+            brushColors={props.brushColors}
+            brushSizes={props.brushSizes}
+            allowText={props.allowText !== false}
+            allowShapes={props.allowShapes !== false}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'countdownTimer':
+      return (
+        <Wrapper className="py-4">
+          <CountdownTimer
+            title={props.title}
+            duration={props.duration || 60}
+            showProgressBar={props.showProgressBar !== false}
+            autoStart={props.autoStart}
+            warningAt={props.warningAt}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'stepperNavigation':
+      return (
+        <Wrapper className="py-4">
+          <StepperNavigation
+            title={props.title}
+            steps={props.steps || []}
+            activeStep={props.activeStep || 0}
+            allowSkip={props.allowSkip}
+            showProgress={props.showProgress !== false}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'interactiveChart':
+      return (
+        <Wrapper className="py-4">
+          <InteractiveChart
+            title={props.title}
+            type={props.type || 'bar'}
+            data={props.data || []}
+            showValues={props.showValues !== false}
+            showLegend={props.showLegend !== false}
+            animated={props.animated !== false}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'wordSearch':
+      return (
+        <Wrapper className="py-4">
+          <WordSearch
+            title={props.title}
+            grid={props.grid || []}
+            words={props.words || []}
+            highlightColor={props.highlightColor}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
+        </Wrapper>
+      );
+
+    case 'progressTracker':
+      return (
+        <Wrapper className="py-4">
+          <ProgressTracker
+            title={props.title}
+            totalSteps={props.totalSteps || 10}
+            currentStep={props.currentStep || 0}
+            showPercentage={props.showPercentage !== false}
+            showLabels={props.showLabels}
+            variant={props.variant || 'linear'}
+            labels={props.labels}
+            isEditing={isEditing}
+            onUpdate={onUpdate}
+          />
         </Wrapper>
       );
 

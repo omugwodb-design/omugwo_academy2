@@ -297,7 +297,7 @@ export const SiteBuilder: React.FC = () => {
                     .select('*')
                     .single();
                   if (createPageErr) throw createPageErr;
-                  console.log(`Site Builder - Created ${pageInfo.title} page:`, createdPage.id);
+                  console.log(`Site Builder - Created ${pageInfo.title} page:`, createdPage?.id || 'unknown');
                   fetchedRows.push(createdPage);
                 }
               }

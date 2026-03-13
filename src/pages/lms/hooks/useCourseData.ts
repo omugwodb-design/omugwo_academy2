@@ -133,7 +133,32 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
   }, [fetchCourseData]);
 
   const markComplete = async (id: string) => {
-    if (!user) return;
+    if (!user) {
+      console.warn('Cannot mark lesson complete: No authenticated user');
+      return;
+    }
+    
+    // Verify user exists in database before proceeding
+    try {
+      const { data: userExists, error: userCheckError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+      
+      if (userCheckError) {
+        console.warn('Error checking user existence:', userCheckError);
+        return;
+      }
+      
+      if (!userExists) {
+        console.warn('User does not exist in database, cannot create lesson progress');
+        return;
+      }
+    } catch (error) {
+      console.error('Error verifying user existence:', error);
+      return;
+    }
     
     // Optimistic UI update
     setLessonProgress(prev => {
@@ -177,7 +202,7 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
             completed_at: new Date().toISOString(),
           });
           
-        if (insertError) console.warn('Could not insert lesson progress into db:', insertError);
+        if (insertError) console.warn('Could not insert lesson progress into db:', JSON.stringify(insertError, null, 2));
       }
     } catch (error) {
       console.error('Error marking lesson complete:', error);

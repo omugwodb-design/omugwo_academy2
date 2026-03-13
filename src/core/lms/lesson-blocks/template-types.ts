@@ -32,12 +32,15 @@ export type TemplateComponent =
   | 'audio'
   | 'image'
   | 'text'
+  | 'hero'
   | 'hotspot'
   | 'accordion'
   | 'tabs'
+  | 'flipCard'
   | 'flip-card'
   | 'timeline'
   | 'scenario'
+  | 'process'
   | 'branching'
   | 'quiz'
   | 'matching'
@@ -70,7 +73,23 @@ export type TemplateComponent =
   | 'interactive'
   | 'email-preview'
   | 'password-strength'
-  | 'streak-counter';
+  | 'streak-counter'
+  | 'button'
+  | 'code'
+  | 'embed'
+  | 'file'
+  | 'slider'
+  | 'knowledgeCheck'
+  | 'poll'
+  | 'discussion'
+  | 'submission'
+  | 'exercise'
+  | 'resource'
+  | 'divider'
+  | 'section'
+  | 'columns'
+  | 'grid'
+  | 'spacer';
 
 export interface TemplateMetadata {
   id: string;
@@ -279,6 +298,7 @@ export function createScene(
     background?: SceneBackground;
     navigation?: SceneNavigation;
     sections?: Scene['sections'];
+    transition?: Scene['transition'];
   } = {}
 ): Scene {
   return {
@@ -292,7 +312,7 @@ export function createScene(
       nextButton: { label: 'Continue', style: 'prominent', position: 'bottom-right' },
     },
     sections: options.sections || [],
-    transition: {
+    transition: options.transition || {
       enter: 'fade' as const,
       exit: 'fade' as const,
       duration: 500,
