@@ -17,14 +17,15 @@ import {
   Contact, Blog, Podcast, Cart, Checkout, CheckoutSuccess,
   Certificate, VerifyCertificate, PrivacyPolicy, TermsOfService,
   RefundPolicy, Team, Careers, DynamicSitePage, SmartHome
-} from './pages';
+} from './pages/index';
 
 import { InvitePage } from './pages/InvitePage';
+import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './pages/courses/index';
 import {
   AdminDashboard, AdminCourses, AdminUsers, AdminPayments,
   AdminWebinars, AdminCommunity, AdminLeads, AdminCertificates,
   AdminSettings, AdminCourseEditor, AdminCoupons, AdminFunnels, AdminCourseAnalytics, AdminSystemeIntegration
-} from './pages/admin';
+} from './pages/admin/index';
 import { SiteBuilder } from './core/sitebuilder/site-builder';
 import { CommunityApp } from './pages/community/CommunityApp';
 import { WebinarSystem } from './pages/webinars/WebinarSystem';
@@ -101,6 +102,12 @@ export const App: React.FC = () => {
 
                   {/* ââââ Dynamic Site Builder Pages ââââ */}
                   <Route path="/p/:slug" element={<DynamicSitePage />} />
+
+                  {/* Hardcoded Course Pages */}
+                  <Route path="/courses/moms-course" element={<MomsCourse />} />
+                  <Route path="/courses/dads-course" element={<DadsCourse />} />
+                  <Route path="/courses/essential-course" element={<EssentialCourse />} />
+                  <Route path="/courses/free-mini-course" element={<FreeMiniCourse />} />
 
                   {/* Public Course Detail Page */}
                   <Route path="/courses/:courseId" element={<CourseDetail />} />

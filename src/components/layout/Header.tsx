@@ -19,8 +19,8 @@ const navItems = [
     children: [
       { label: 'Moms Course', href: '/courses/moms-course', icon: Heart, desc: 'Complete postnatal guide for mothers' },
       { label: 'Dads Course', href: '/courses/dads-course', icon: Users, desc: 'Essential support training for fathers' },
-      { label: 'Essential Course', href: '/courses/essential', icon: BookOpen, desc: 'Core fundamentals for all parents' },
-      { label: 'Free Mini-Course', href: '/courses/free', icon: GraduationCap, desc: 'Start your journey for free' },
+      { label: 'Essential Course', href: '/courses/essential-course', icon: BookOpen, desc: 'Core fundamentals for all parents' },
+      { label: 'Free Mini Course', href: '/courses/free-mini-course', icon: GraduationCap, desc: 'Start your journey for free' },
     ],
   },
   {

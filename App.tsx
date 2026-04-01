@@ -28,12 +28,16 @@ import {
   Plus,
   Clock,
   ExternalLink,
-  CheckCircle2
+  CheckCircle2,
+  Star,
+  Gift
 } from 'lucide-react';
+import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './src/pages/courses/index';
+import { CoursesLanding } from './src/pages/courses/CoursesLanding';
 
 // --- Icon Mapping for Dynamic Content ---
 const IconMap: Record<string, any> = { 
-  Baby, Heart, Users, Mic, Search, Stethoscope, Video, FileText, MessageCircle, HelpCircle, Mail, MapPin, Clock 
+  Baby, Heart, Users, Mic, Search, Stethoscope, Video, FileText, MessageCircle, HelpCircle, Mail, MapPin, Clock, Star, Gift
 };
 
 // --- Default Content Structure (The "Database") ---
@@ -178,6 +182,65 @@ const EditableImage = ({ src, onChange, isEditing, className = "", alt = "" }: {
     )}
   </div>
 );
+
+// --- Course Mega Menu Component ---
+
+const CourseMegaMenu = ({ onNavigate }: { onNavigate: (id: string) => void }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const courseItems = [
+    { label: 'Moms Course', id: 'moms-course', icon: Baby, desc: 'Complete postpartum masterclass for new mothers.', color: 'from-rose-400 to-rose-600' },
+    { label: 'Dads Course', id: 'dads-course', icon: Users, desc: 'Essential support training for partners & fathers.', color: 'from-blue-400 to-blue-600' },
+    { label: 'Essential Course', id: 'essential-course', icon: Star, desc: 'Foundational guide for the first 100 days.', color: 'from-amber-400 to-amber-600' },
+    { label: 'Free Mini Course', id: 'free-mini-course', icon: Gift, desc: 'Complimentary introduction to our approach.', color: 'from-emerald-400 to-emerald-600' }
+  ];
+
+  return (
+    <div className="relative group h-full flex items-center" onMouseEnter={() => setIsOpen(true)} onMouseLeave={() => setIsOpen(false)}>
+      <button className={`flex items-center gap-1.5 text-sm font-bold transition-all ${isOpen ? 'text-purple-600' : 'text-gray-700 hover:text-purple-600'}`}>
+        Courses <ChevronDown size={14} className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      
+      {isOpen && (
+        <div className="absolute top-full left-1/2 -translate-x-1/2 w-[600px] bg-white shadow-[0_30px_80px_rgba(107,33,168,0.2)] rounded-[2rem] border border-purple-50 p-6 grid grid-cols-5 gap-6 animate-in fade-in slide-in-from-top-4 duration-300 z-50 overflow-hidden">
+          <div className="col-span-2 bg-gradient-to-br from-purple-600 to-purple-800 rounded-2xl p-5 text-white relative overflow-hidden flex flex-col justify-end">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2"></div>
+            <Heart className="mb-3 opacity-50" size={28} />
+            <h4 className="text-lg font-bold mb-1">Our Courses</h4>
+            <p className="text-[11px] text-purple-100 font-light">Evidence-based learning for modern African parents</p>
+          </div>
+          <div className="col-span-3 flex flex-col gap-2">
+            {courseItems.map((item, idx) => (
+              <button 
+                key={idx} 
+                onClick={() => { onNavigate(item.id); setIsOpen(false); }}
+                className="group/item flex items-center gap-3 p-3 rounded-xl hover:bg-purple-50 transition-all border border-transparent hover:border-purple-100 text-left"
+              >
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white bg-gradient-to-br ${item.color} shadow-md`}>
+                  <item.icon size={18} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-gray-800 flex items-center gap-1">
+                    {item.label} <ArrowRight size={12} className="opacity-0 group-hover/item:opacity-100 group-hover/item:translate-x-1 transition-all" />
+                  </p>
+                  <p className="text-[10px] text-gray-400 font-medium leading-tight">{item.desc}</p>
+                </div>
+              </button>
+            ))}
+            <div className="mt-2 pt-2 border-t border-gray-100">
+              <button 
+                onClick={() => { onNavigate('courses'); setIsOpen(false); }}
+                className="w-full text-center text-xs font-bold text-purple-600 hover:text-purple-800 py-2"
+              >
+                View All Courses →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 // --- Navigation & Mega Menu ---
 
@@ -637,7 +700,11 @@ const App: React.FC = () => {
   const renderView = () => {
     switch (activePage) {
       case 'home': return <HomeView isEditing={isEditing} content={content} update={update} />;
-      case 'courses': return <CoursesView isEditing={isEditing} content={content} update={update} />;
+      case 'courses': return <CoursesLanding />;
+      case 'moms-course': return <MomsCourse />;
+      case 'dads-course': return <DadsCourse />;
+      case 'essential-course': return <EssentialCourse />;
+      case 'free-mini-course': return <FreeMiniCourse />;
       case 'blog': return <BlogView isEditing={isEditing} content={content} update={update} />;
       case 'podcast': return <PodcastView isEditing={isEditing} content={content} update={update} />;
       case 'about': return <AboutView isEditing={isEditing} content={content} update={update} />;
@@ -664,12 +731,13 @@ const App: React.FC = () => {
           <div className="hidden lg:flex items-center space-x-10 h-full">
             <button onClick={() => setPage('home')} className={`text-sm font-bold transition-colors ${activePage === 'home' ? 'text-purple-600' : 'text-gray-700 hover:text-purple-600'}`}>Home</button>
             
+            <CourseMegaMenu onNavigate={setPage} />
+            
             <MegaMenu 
               onNavigate={setPage}
               title="Resources" 
               description="Everything you need for a supported transition into parenthood."
               items={[
-                { label: 'Courses', id: 'courses', icon: FileText, desc: 'Guided paths from labour to baby’s first year.' },
                 { label: 'Blog', id: 'blog', icon: MessageCircle, desc: 'Insights, myths, and facts on postnatal care.' },
                 { label: 'Podcast', id: 'podcast', icon: Mic, desc: 'Real stories from experts and mothers.' }
               ]} 
@@ -742,9 +810,8 @@ const App: React.FC = () => {
             <div>
               <h4 className="font-black text-[10px] uppercase tracking-[0.4em] text-purple-300 mb-10">Resources</h4>
               <ul className="space-y-4 text-sm font-bold text-gray-500">
-                <li><button onClick={() => setPage('courses')} className="hover:text-purple-600 transition-colors">Courses</button></li>
-                <li><button onClick={() => setPage('podcast')} className="hover:text-purple-600 transition-colors">Podcast</button></li>
                 <li><button onClick={() => setPage('blog')} className="hover:text-purple-600 transition-colors">Blog</button></li>
+                <li><button onClick={() => setPage('podcast')} className="hover:text-purple-600 transition-colors">Podcast</button></li>
               </ul>
             </div>
             <div className="space-y-8">
