@@ -2,7 +2,7 @@
 
 ## Issue
 - Password reset email links to `localhost:3000` instead of `localhost:3000/reset-password`
-- When manually adding `/reset-password`, shows "This link may have expired"
+- When manually adding `/reset-password`, shows "This link may have expired".
 
 ## Solution
 
