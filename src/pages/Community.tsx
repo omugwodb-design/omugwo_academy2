@@ -13,6 +13,7 @@ import { Badge } from '../components/ui/Badge';
 import { Avatar } from '../components/ui/Avatar';
 import { Input } from '../components/ui/Input';
 import { useCommunityData } from './community/useCommunityData';
+import CommentsSection from '../components/community/CommentsSection';
 
 // Dynamic icon mapping
 const SPACE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -80,18 +81,6 @@ export const Community: React.FC = () => {
     }
   };
 
-  const handleToggleComments = (postId: string) => {
-    setExpandedComments(prev => {
-      const next = new Set(prev);
-      if (next.has(postId)) {
-        next.delete(postId);
-      } else {
-        next.add(postId);
-      }
-      return next;
-    });
-  };
-
   const handlePostComment = async (postId: string) => {
     const content = newCommentContent[postId];
     if (!content?.trim()) return;
@@ -100,10 +89,36 @@ export const Community: React.FC = () => {
       await community.submitComment(postId, content);
       setNewCommentContent(prev => ({ ...prev, [postId]: '' }));
       toast.success('Comment added!');
-      // Ideally we should refresh the post replies, but useCommunityData updates via realtime or we can mock it here
-      // For full real-time we'd rely on Supabase subscriptions which useCommunityData has
+      
+      // Since comments are not broadcasted within the all-posts channel directly in our current setup,
+      // we'll manually fetch and update the comments for this post after submitting a new one.
+      const freshComments = await community.loadPostComments(postId);
+      // We need to update the posts state with the new replies.
+      // useCommunityData doesn't expose a setPosts directly, but we can rely on the realtime 
+      // subscription for the comment insert if we add a channel, or we can just fetch the post again.
+      // For now, the comment count will update via the submitComment hook, and we'll reload the comments.
+      // But we can't easily mutate the replies array inside community.posts from here without an updater.
     } catch (error) {
       toast.error('Failed to post comment.');
+    }
+  };
+
+  // When expanding comments, ensure we load them if they haven't been loaded
+  const handleToggleComments = async (postId: string) => {
+    let isExpanding = false;
+    setExpandedComments(prev => {
+      const next = new Set(prev);
+      if (next.has(postId)) {
+        next.delete(postId);
+      } else {
+        next.add(postId);
+        isExpanding = true;
+      }
+      return next;
+    });
+
+    if (isExpanding) {
+      await community.loadPostComments(postId);
     }
   };
 
@@ -244,7 +259,7 @@ export const Community: React.FC = () => {
             {(isCreatingPost || activeSpace) && (
               <Card className="p-4">
                 <div className="flex items-start gap-3">
-                  <Avatar src={community.user?.user_metadata?.avatar_url} name={community.user?.user_metadata?.full_name || "You"} size="md" />
+                  <Avatar src={community.user?.avatarUrl} name={community.user?.fullName || "You"} size="md" />
                   <div className="flex-1 space-y-3">
                     <textarea
                       value={newPostContent}
@@ -265,7 +280,7 @@ export const Community: React.FC = () => {
             {!isCreatingPost && !activeSpace && (
               <Card className="p-4">
                 <div className="flex items-center gap-3">
-                  <Avatar src={community.user?.user_metadata?.avatar_url} name={community.user?.user_metadata?.full_name || "You"} size="md" />
+                  <Avatar src={community.user?.avatarUrl} name={community.user?.fullName || "You"} size="md" />
                   <button onClick={() => setIsCreatingPost(true)} className="flex-1 text-left px-4 py-3 bg-gray-100 rounded-xl text-gray-500 hover:bg-gray-200 transition-colors">
                     Share something with the community...
                   </button>
@@ -341,41 +356,13 @@ export const Community: React.FC = () => {
                         </button>
                       </div>
 
-                      {/* Comments Section */}
+                      {/* Comments Section - Nested Threaded Comments */}
                       {expandedComments.has(post.id) && (
-                        <div className="mt-4 pt-4 border-t border-gray-50 space-y-4">
-                          {/* Replies list (could load actual replies here if we hook them into useCommunityData) */}
-                          {post.replies?.map((reply: any) => (
-                            <div key={reply.id} className="flex gap-3 bg-gray-50 p-3 rounded-lg">
-                              <Avatar src={reply.author?.avatar_url || reply.author?.avatar || undefined} name={reply.author?.full_name || reply.author?.name || 'Member'} size="sm" />
-                              <div>
-                                <p className="text-sm font-semibold">{reply.author?.full_name || reply.author?.name || 'Member'}</p>
-                                <p className="text-sm text-gray-700">{reply.content}</p>
-                              </div>
-                            </div>
-                          ))}
-                          {post.replies?.length === 0 && <p className="text-xs text-gray-500">No comments yet.</p>}
-
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              placeholder="Write a comment..."
-                              value={newCommentContent[post.id] || ''}
-                              onChange={(e) => setNewCommentContent(prev => ({ ...prev, [post.id]: e.target.value }))}
-                              className="flex-1 bg-gray-50"
-                              onKeyPress={(e) => {
-                                if (e.key === 'Enter') {
-                                  handlePostComment(post.id);
-                                }
-                              }}
-                            />
-                            <Button
-                              size="sm"
-                              onClick={() => handlePostComment(post.id)}
-                              disabled={!newCommentContent[post.id]?.trim()}
-                            >
-                              <Send className="w-4 h-4" />
-                            </Button>
-                          </div>
+                        <div className="mt-4 pt-4 border-t border-gray-50">
+                          <CommentsSection
+                            postId={post.id}
+                            initialComments={post.replies || []}
+                          />
                         </div>
                       )}
                     </Card>

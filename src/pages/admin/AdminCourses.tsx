@@ -12,6 +12,7 @@ import { Input } from '../../components/ui/Input';
 
 import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
+import { deleteCourse } from '../../core/lms/lms-service';
 
 export const AdminCourses: React.FC = () => {
   const [courses, setCourses] = useState<any[]>([]);
@@ -253,7 +254,23 @@ export const AdminCourses: React.FC = () => {
                           <Edit className="w-4 h-4" />
                         </button>
                       </Link>
-                      <button className="p-2 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl text-red-500 transition-colors" title="Delete Course">
+                      <button
+                        onClick={() => {
+                          if (window.confirm('Are you sure you want to delete this course? This action cannot be undone.')) {
+                            deleteCourse(course.id)
+                              .then(() => {
+                                toast.success('Course deleted successfully');
+                                fetchCourses();
+                              })
+                              .catch(err => {
+                                console.error('Error deleting course:', err);
+                                toast.error('Failed to delete course');
+                              });
+                          }
+                        }}
+                        className="p-2 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl text-red-500 transition-colors"
+                        title="Delete Course"
+                      >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>

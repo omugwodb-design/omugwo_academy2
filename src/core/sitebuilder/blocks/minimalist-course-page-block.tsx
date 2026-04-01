@@ -27,7 +27,7 @@ export const MinimalistCoursePageBlock: React.FC<BlockComponentProps> = ({ block
     onChange(block.id, { ...block.props, [key]: value });
   };
 
-  const fallback = {
+  const fallback: any = {
     price: "₦49,000",
     heroImage: "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
     description:
@@ -45,7 +45,7 @@ export const MinimalistCoursePageBlock: React.FC<BlockComponentProps> = ({ block
     },
   };
 
-  const templateData = { ...fallback, ...(block.props || {}) };
+  const templateData: any = { ...fallback, ...(block.props || {}) };
   const data = COURSE_DATA || templateData;
 
   return (

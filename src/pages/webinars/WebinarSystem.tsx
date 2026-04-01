@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { toast } from 'react-hot-toast';
 import { useWebinarData } from './useWebinarData';
+import { LiveStreamPlayer } from '../../components/webinar/LiveStreamPlayer';
 import {
   Video, Calendar, Clock, Users, Play, Pause, MessageSquare, ThumbsUp,
   Hand, Download, BarChart3, Send, ChevronRight, Star, CheckCircle,
@@ -149,30 +150,28 @@ export const WebinarSystem: React.FC = () => {
   const [filterType, setFilterType] = useState<'all' | WebinarType>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | WebinarStatus>('all');
 
-  // Use Supabase data if available, fall back to mock data
-  const liveWebinars: Webinar[] = webinarData.webinars.length > 0
-    ? webinarData.webinars.map((w: any) => ({
-        id: w.id,
-        title: w.title,
-        description: w.description || '',
-        type: w.type || 'free',
-        status: w.status || 'upcoming',
-        date: w.date ? new Date(w.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '',
-        time: w.time || '',
-        duration: w.duration_minutes ? `${w.duration_minutes} min` : '60 min',
-        capacity: w.max_attendees ?? w.capacity ?? 500,
-        registered: w.registered || 0,
-        attended: w.attended || 0,
-        speakers: (w.speakers || []).map((s: any) => ({ name: s.name, title: s.title || '', avatar: s.avatar_url || '', bio: s.bio || '' })),
-        banner: w.banner_url || 'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1200',
-        price: w.price,
-        replayUrl: w.replay_url,
-        replayExpiry: w.replay_expiry,
-        courseUpsell: w.course_upsell,
-        agenda: (w.agenda || []).map((a: any) => ({ time: a.time || '', title: a.title || '', description: a.description || '' })),
-        tags: w.tags || [],
-      }))
-    : WEBINARS;
+  // Use Supabase data directly
+  const liveWebinars: Webinar[] = webinarData.webinars.map((w: any) => ({
+    id: w.id,
+    title: w.title,
+    description: w.description || '',
+    type: w.type || 'free',
+    status: w.status || 'upcoming',
+    date: w.date ? new Date(w.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '',
+    time: w.time || '',
+    duration: w.duration_minutes ? `${w.duration_minutes} min` : '60 min',
+    capacity: w.max_attendees ?? w.capacity ?? 500,
+    registered: w.registered || 0,
+    attended: w.attended || 0,
+    speakers: (w.speakers || []).map((s: any) => ({ name: s.name, title: s.title || '', avatar: s.avatar_url || '', bio: s.bio || '' })),
+    banner: w.banner_url || 'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1200',
+    price: w.price,
+    replayUrl: w.replay_url,
+    replayExpiry: w.replay_expiry,
+    courseUpsell: w.course_upsell,
+    agenda: (w.agenda || []).map((a: any) => ({ time: a.time || '', title: a.title || '', description: a.description || '' })),
+    tags: w.tags || [],
+  }));
 
   const filteredWebinars = liveWebinars.filter(w => {
     if (filterType !== 'all' && w.type !== filterType) return false;
@@ -469,25 +468,55 @@ const WebinarDetailView: React.FC<{ webinar: Webinar; onBack: () => void; onGoLi
 
 //  Live Webinar View 
 const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ webinar, onBack }) => {
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    { id: '1', user: 'Dr. Megor', message: 'Welcome everyone! We\'re about to begin. 🎉', time: '7:00 PM', isHost: true },
-    { id: '2', user: 'Adaeze O.', message: 'So excited for this session!', time: '7:01 PM', isHost: false },
-    { id: '3', user: 'Emeka C.', message: 'Joining from Lagos. Ready to learn!', time: '7:01 PM', isHost: false },
-  ]);
+  const webinarData = useWebinarData();
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [showOffer, setShowOffer] = useState(false);
   const [viewerCount] = useState(289);
-  const [activePoll, setActivePoll] = useState<Poll | null>({
-    id: '1',
-    question: 'What is your biggest postpartum challenge?',
-    options: [
-      { label: 'Sleep deprivation', votes: 89 },
-      { label: 'Breastfeeding', votes: 67 },
-      { label: 'Emotional wellness', votes: 54 },
-      { label: 'Partner support', votes: 38 },
-    ],
-    isActive: true,
-  });
+  const [activePoll, setActivePoll] = useState<Poll | null>(null);
+
+  useEffect(() => {
+    let unsubscribeChat: () => void;
+    
+    // Load initial chat
+    webinarData.loadChat(webinar.id).then(msgs => {
+      setChatMessages(msgs.map((m: any) => ({
+        id: m.id,
+        user: m.user?.full_name || m.user?.name || 'User',
+        message: m.message,
+        time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isHost: m.is_host
+      })));
+    });
+
+    // Subscribe to new messages
+    unsubscribeChat = webinarData.subscribeChat(webinar.id, (newMsg: any) => {
+      // Need to fetch user details for new message if we want name, 
+      // or we can rely on a simplified object if passed via payload.
+      // For now, add it directly (it might lack full name without a join)
+      setChatMessages(prev => [...prev, {
+        id: newMsg.id,
+        user: newMsg.user_id, // This will just be the ID until refreshed or we join on client
+        message: newMsg.message,
+        time: new Date(newMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isHost: newMsg.is_host
+      }]);
+    });
+
+    return () => {
+      if (unsubscribeChat) unsubscribeChat();
+    };
+  }, [webinar.id, webinarData]);
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return;
+    try {
+      await webinarData.sendChat(webinar.id, newMessage);
+      setNewMessage('');
+    } catch (err) {
+      toast.error('Failed to send message');
+    }
+  };
 
   // Simulate offer popup at "minute 42"
   useEffect(() => {
@@ -519,12 +548,12 @@ const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ 
       <div className="flex-1 flex overflow-hidden">
         {/* Video Area */}
         <div className="flex-1 flex flex-col">
-          <div className="flex-1 bg-black flex items-center justify-center relative">
-            <div className="text-center">
-              <Play className="w-16 h-16 text-white/30 mx-auto mb-4" />
-              <p className="text-white/50 text-lg">Live Stream</p>
-              <p className="text-white/30 text-sm mt-1">Video player would render here</p>
-            </div>
+          <div className="flex-1 bg-black relative">
+            <LiveStreamPlayer
+              webinarId={webinar.id}
+              isHost={false}
+              onStreamReady={(streamKey) => console.log('Stream ready:', streamKey)}
+            />
 
             {/* Offer Popup */}
             {showOffer && webinar.courseUpsell && (
@@ -566,41 +595,42 @@ const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ 
           </div>
         </div>
 
-        {/* Chat & Engagement Sidebar */}
-        <div className="w-[340px] bg-gray-800 border-l border-gray-700 flex flex-col shrink-0">
-          {/* Chat */}
-          <div className="flex-1 flex flex-col">
-            <div className="h-10 border-b border-gray-700 flex items-center px-4">
-              <span className="text-sm font-bold text-white">Live Chat</span>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
-              {chatMessages.map(msg => (
-                <div key={msg.id} className="flex gap-2">
-                  <div className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0", msg.isHost ? "bg-primary-600 text-white" : "bg-gray-600 text-gray-300")}>
-                    {msg.user[0]}
+          {/* Chat & Engagement Sidebar */}
+          <div className="w-[340px] bg-gray-800 border-l border-gray-700 flex flex-col shrink-0">
+            {/* Chat */}
+            <div className="flex-1 flex flex-col">
+              <div className="h-10 border-b border-gray-700 flex items-center px-4">
+                <span className="text-sm font-bold text-white">Live Chat</span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                {chatMessages.map(msg => (
+                  <div key={msg.id} className="flex gap-2">
+                    <div className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0", msg.isHost ? "bg-primary-600 text-white" : "bg-gray-600 text-gray-300")}>
+                      {msg.user ? msg.user[0].toUpperCase() : 'U'}
+                    </div>
+                    <div>
+                      <span className={cn("text-xs font-semibold", msg.isHost ? "text-primary-400" : "text-gray-400")}>{msg.user}</span>
+                      <p className="text-sm text-gray-200">{msg.message}</p>
+                    </div>
                   </div>
-                  <div>
-                    <span className={cn("text-xs font-semibold", msg.isHost ? "text-primary-400" : "text-gray-400")}>{msg.user}</span>
-                    <p className="text-sm text-gray-200">{msg.message}</p>
-                  </div>
+                ))}
+              </div>
+              <div className="p-3 border-t border-gray-700">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                    placeholder="Send a message..."
+                    className="flex-1 px-3 py-2 bg-gray-700 text-white text-sm rounded-xl border border-gray-600 focus:ring-2 focus:ring-primary-500 outline-none placeholder:text-gray-500"
+                  />
+                  <button onClick={handleSendMessage} className="p-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700">
+                    <Send className="w-4 h-4" />
+                  </button>
                 </div>
-              ))}
-            </div>
-            <div className="p-3 border-t border-gray-700">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Send a message..."
-                  className="flex-1 px-3 py-2 bg-gray-700 text-white text-sm rounded-xl border border-gray-600 focus:ring-2 focus:ring-primary-500 outline-none placeholder:text-gray-500"
-                />
-                <button className="p-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700">
-                  <Send className="w-4 h-4" />
-                </button>
               </div>
             </div>
-          </div>
 
           {/* Poll */}
           {activePoll && (

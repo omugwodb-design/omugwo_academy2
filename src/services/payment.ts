@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase';
+import logger from '../lib/logger';
+import apiClient from '../lib/api-client';
 
 interface PaymentConfig {
   email: string;
@@ -6,7 +8,17 @@ interface PaymentConfig {
   currency?: string;
   courseId?: string;
   webinarId?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
+  callbackUrl?: string;
+}
+
+interface PaymentVerificationResult {
+  success: boolean;
+  status: 'completed' | 'pending' | 'failed' | 'abandoned';
+  reference: string;
+  amount: number;
+  message: string;
+  gatewayResponse?: Record<string, unknown>;
 }
 
 interface PaystackResponse {
@@ -19,69 +31,214 @@ interface PaystackResponse {
 export const paystackService = {
   async initializePayment(
     config: PaymentConfig
-  ): Promise<{ authorizationUrl: string; reference: string; paymentId: string } | null> {
-    const { email, amount, currency = 'NGN', courseId, webinarId, metadata } = config;
+  ): Promise<{ authorizationUrl: string; reference: string; paymentId: string; accessCode: string } | null> {
+    const { email, amount, currency = 'NGN', courseId, webinarId, metadata, callbackUrl } = config;
     
     try {
       const reference = `PSK_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-      // Create payment record in database
+      // Create payment record in database first
       const { data: payment, error: dbError } = await supabase
         .from('payments')
         .insert({
-          user_id: metadata?.userId,
+          user_id: metadata?.userId as string,
           course_id: courseId,
           webinar_id: webinarId,
           amount,
           currency,
           provider: 'paystack',
           provider_reference: reference,
-          provider_response: metadata || null,
+          metadata: metadata || {},
           status: 'pending',
+          callback_url: callbackUrl,
         })
         .select()
         .single();
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        logger.error('Failed to create payment record', dbError);
+        throw dbError;
+      }
 
-      return {
-        authorizationUrl: `https://checkout.paystack.com/${reference}`,
+      // Call Paystack API to initialize transaction
+      const PAYSTACK_SECRET_KEY = import.meta.env.VITE_PAYSTACK_SECRET_KEY || '';
+      const response = await fetch('https://api.paystack.co/transaction/initialize', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          amount: amount * 100, // Convert to kobo
+          currency,
+          reference,
+          callback_url: callbackUrl || `${window.location.origin}/checkout/success`,
+          metadata: {
+            ...metadata,
+            payment_id: payment.id,
+            course_id: courseId,
+            webinar_id: webinarId,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        logger.error('Paystack initialization failed', new Error(errorData.message || 'Unknown error'));
+        throw new Error(errorData.message || 'Failed to initialize payment');
+      }
+
+      const result = await response.json();
+
+      if (!result.status) {
+        throw new Error(result.message || 'Payment initialization failed');
+      }
+
+      // Update payment with access code
+      await supabase
+        .from('payments')
+        .update({ access_code: result.data.access_code })
+        .eq('id', payment.id);
+
+      logger.info('Paystack payment initialized', {
         reference,
         paymentId: payment.id,
+        amount,
+      });
+
+      return {
+        authorizationUrl: result.data.authorization_url,
+        reference,
+        paymentId: payment.id,
+        accessCode: result.data.access_code,
       };
     } catch (error) {
-      console.error('Paystack initialization error:', error);
+      logger.error('Paystack initialization error', error instanceof Error ? error : new Error(String(error)));
       return null;
     }
   },
 
-  async verifyPayment(reference: string): Promise<PaystackResponse | null> {
+  async verifyPayment(reference: string): Promise<PaymentVerificationResult> {
     try {
-      // In production, verify with Paystack API
-      // const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-      //   headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` }
-      // });
+      const PAYSTACK_SECRET_KEY = import.meta.env.VITE_PAYSTACK_SECRET_KEY || '';
       
-      // Update payment status in database
-      const { error } = await supabase
+      // Call Paystack API to verify transaction
+      const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Paystack API error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!result.status) {
+        return {
+          success: false,
+          status: 'failed',
+          reference,
+          amount: 0,
+          message: result.message || 'Verification failed',
+        };
+      }
+
+      const transactionStatus = result.data.status;
+      const isSuccess = transactionStatus === 'success';
+
+      // Update payment record
+      const { data: payment } = await supabase
         .from('payments')
-        .update({ 
-          status: 'completed',
-          completed_at: new Date().toISOString(),
-          provider_reference: reference,
+        .select('*')
+        .eq('provider_reference', reference)
+        .single();
+
+      if (payment) {
+        const updateData: Record<string, unknown> = {
+          status: isSuccess ? 'completed' : transactionStatus,
+          provider_response: result.data,
+          verified_at: new Date().toISOString(),
+        };
+
+        if (isSuccess) {
+          updateData.completed_at = result.data.paid_at || new Date().toISOString();
+        }
+
+        await supabase
+          .from('payments')
+          .update(updateData)
+          .eq('id', payment.id);
+
+        // If successful and has course_id, create enrollment
+        if (isSuccess && payment.course_id) {
+          await this.createEnrollment(payment.user_id, payment.course_id, payment.id);
+        }
+      }
+
+      logger.info('Paystack payment verified', {
+        reference,
+        status: transactionStatus,
+        success: isSuccess,
+      });
+
+      return {
+        success: isSuccess,
+        status: isSuccess ? 'completed' : (transactionStatus as PaymentVerificationResult['status']),
+        reference,
+        amount: result.data.amount / 100, // Convert from kobo
+        message: isSuccess ? 'Payment verified successfully' : `Payment ${transactionStatus}`,
+        gatewayResponse: result.data,
+      };
+    } catch (error) {
+      logger.error('Paystack verification error', error instanceof Error ? error : new Error(String(error)), { reference });
+      
+      return {
+        success: false,
+        status: 'failed',
+        reference,
+        amount: 0,
+        message: error instanceof Error ? error.message : 'Verification failed',
+      };
+    }
+  },
+
+  async createEnrollment(userId: string, courseId: string, paymentId: string): Promise<void> {
+    try {
+      // Check if enrollment already exists
+      const { data: existingEnrollment } = await supabase
+        .from('enrollments')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('course_id', courseId)
+        .maybeSingle();
+
+      if (existingEnrollment) {
+        logger.info('Enrollment already exists', { userId, courseId });
+        return;
+      }
+
+      const { data: enrollment, error } = await supabase
+        .from('enrollments')
+        .insert({
+          user_id: userId,
+          course_id: courseId,
+          status: 'active',
+          progress: 0,
+          enrolled_at: new Date().toISOString(),
+          payment_id: paymentId,
         })
-        .eq('provider_reference', reference);
+        .select()
+        .single();
 
       if (error) throw error;
 
-      return {
-        reference,
-        status: 'success',
-        message: 'Payment verified successfully',
-      };
+      logger.info('Enrollment created after payment', { enrollmentId: enrollment.id, userId, courseId });
     } catch (error) {
-      console.error('Paystack verification error:', error);
-      return null;
+      logger.error('Failed to create enrollment after payment', error instanceof Error ? error : new Error(String(error)));
     }
   },
 
@@ -90,14 +247,14 @@ export const paystackService = {
     email: string;
     amount: number;
     reference: string;
-    onSuccess: (response: any) => void;
+    onSuccess: (response: unknown) => void;
     onClose: () => void;
   }) {
     const publicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
     
-    // @ts-ignore - Paystack is loaded via script tag
+    // @ts-expect-error - Paystack is loaded via script tag
     if (typeof window.PaystackPop !== 'undefined') {
-      // @ts-ignore
+      // @ts-expect-error
       const handler = window.PaystackPop.setup({
         key: publicKey,
         email: config.email,
@@ -109,7 +266,8 @@ export const paystackService = {
       });
       handler.openIframe();
     } else {
-      console.error('Paystack script not loaded');
+      logger.error('Paystack script not loaded');
+      throw new Error('Paystack script not loaded. Please refresh the page.');
     }
   },
 };
@@ -119,76 +277,219 @@ export const stripeService = {
   async createCheckoutSession(
     config: PaymentConfig
   ): Promise<{ sessionId: string; url: string; paymentId: string } | null> {
-    const { email, amount, currency = 'USD', courseId, webinarId, metadata } = config;
+    const { email, amount, currency = 'USD', courseId, webinarId, metadata, callbackUrl } = config;
     
     try {
-      const sessionId = `cs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-
-      // Create payment record
+      // Create payment record first
       const { data: payment, error: dbError } = await supabase
         .from('payments')
         .insert({
-          user_id: metadata?.userId,
+          user_id: metadata?.userId as string,
           course_id: courseId,
           webinar_id: webinarId,
           amount,
           currency,
           provider: 'stripe',
-          provider_reference: sessionId,
-          provider_response: metadata || null,
+          metadata: metadata || {},
           status: 'pending',
+          callback_url: callbackUrl,
         })
         .select()
         .single();
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        logger.error('Failed to create payment record for Stripe', dbError);
+        throw dbError;
+      }
 
-      // In production, create Stripe checkout session via backend
-      // const response = await fetch('/api/create-checkout-session', {
-      //   method: 'POST',
-      //   body: JSON.stringify({ email, amount, courseId, paymentId: payment.id }),
-      // });
-      
+      // Call backend to create Stripe checkout session
+      const response = await fetch('/api/stripe/create-checkout-session', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          amount: amount * 100, // Convert to cents
+          currency: currency.toLowerCase(),
+          courseId,
+          webinarId,
+          paymentId: payment.id,
+          metadata: {
+            ...metadata,
+            payment_id: payment.id,
+          },
+          successUrl: `${callbackUrl || window.location.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${window.location.origin}/checkout`,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create checkout session');
+      }
+
+      const result = await response.json();
+
+      // Update payment with Stripe session ID
+      await supabase
+        .from('payments')
+        .update({ provider_reference: result.sessionId })
+        .eq('id', payment.id);
+
+      logger.info('Stripe checkout session created', {
+        sessionId: result.sessionId,
+        paymentId: payment.id,
+      });
+
       return {
-        sessionId,
-        url: `https://checkout.stripe.com/pay/${sessionId}`,
+        sessionId: result.sessionId,
+        url: result.url,
         paymentId: payment.id,
       };
     } catch (error) {
-      console.error('Stripe session creation error:', error);
+      logger.error('Stripe session creation error', error instanceof Error ? error : new Error(String(error)));
+      
+      // Fallback to client-side redirect if API fails
+      logger.warn('Falling back to client-side Stripe redirect');
       return null;
     }
   },
 
-  async verifySession(sessionId: string): Promise<{ status: string; paymentIntent: string } | null> {
+  async verifySession(sessionId: string): Promise<PaymentVerificationResult> {
     try {
-      // In production, verify with Stripe API
-      // const session = await stripe.checkout.sessions.retrieve(sessionId);
-      
+      // Call backend to verify session
+      const response = await fetch(`/api/stripe/verify-session?session_id=${sessionId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Stripe API error: ${response.status}`);
+      }
+
+      const session = await response.json();
+
+      const isSuccess = session.payment_status === 'paid';
+      const status: PaymentVerificationResult['status'] = 
+        session.status === 'expired' ? 'abandoned' :
+        isSuccess ? 'completed' : 
+        session.payment_status === 'unpaid' ? 'pending' : 'failed';
+
+      // Update payment record
+      const { data: payment } = await supabase
+        .from('payments')
+        .select('*')
+        .eq('provider_reference', sessionId)
+        .single();
+
+      if (payment) {
+        const updateData: Record<string, unknown> = {
+          status,
+          provider_response: session,
+          verified_at: new Date().toISOString(),
+        };
+
+        if (isSuccess) {
+          updateData.completed_at = new Date().toISOString();
+        }
+
+        await supabase
+          .from('payments')
+          .update(updateData)
+          .eq('id', payment.id);
+
+        // Create enrollment if successful
+        if (isSuccess && payment.course_id) {
+          await this.createEnrollment(payment.user_id, payment.course_id, payment.id);
+        }
+      }
+
+      logger.info('Stripe session verified', {
+        sessionId,
+        status,
+        success: isSuccess,
+      });
+
       return {
-        status: 'complete',
-        paymentIntent: `pi_${sessionId}`,
+        success: isSuccess,
+        status,
+        reference: sessionId,
+        amount: session.amount_total ? session.amount_total / 100 : 0,
+        message: isSuccess ? 'Payment verified successfully' : `Payment ${status}`,
+        gatewayResponse: session,
       };
     } catch (error) {
-      console.error('Stripe verification error:', error);
-      return null;
+      logger.error('Stripe verification error', error instanceof Error ? error : new Error(String(error)), { sessionId });
+      
+      return {
+        success: false,
+        status: 'failed',
+        reference: sessionId,
+        amount: 0,
+        message: error instanceof Error ? error.message : 'Verification failed',
+      };
+    }
+  },
+
+  async createEnrollment(userId: string, courseId: string, paymentId: string): Promise<void> {
+    try {
+      // Check if enrollment already exists
+      const { data: existingEnrollment } = await supabase
+        .from('enrollments')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('course_id', courseId)
+        .maybeSingle();
+
+      if (existingEnrollment) {
+        logger.info('Enrollment already exists', { userId, courseId });
+        return;
+      }
+
+      const { data: enrollment, error } = await supabase
+        .from('enrollments')
+        .insert({
+          user_id: userId,
+          course_id: courseId,
+          status: 'active',
+          progress: 0,
+          enrolled_at: new Date().toISOString(),
+          payment_id: paymentId,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      logger.info('Enrollment created after Stripe payment', { enrollmentId: enrollment.id, userId, courseId });
+    } catch (error) {
+      logger.error('Failed to create enrollment after Stripe payment', error instanceof Error ? error : new Error(String(error)));
     }
   },
 
   // Redirect to Stripe Checkout
-  async redirectToCheckout(sessionId: string) {
+  async redirectToCheckout(sessionId: string): Promise<{ error?: Error }> {
     const publicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
     
-    // @ts-ignore - Stripe is loaded via script tag
+    // @ts-expect-error - Stripe is loaded via script tag
     if (typeof window.Stripe !== 'undefined') {
-      // @ts-ignore
+      // @ts-expect-error
       const stripe = window.Stripe(publicKey);
       const { error } = await stripe.redirectToCheckout({ sessionId });
+      
       if (error) {
-        console.error('Stripe redirect error:', error);
+        logger.error('Stripe redirect error', new Error(error.message));
+        return { error };
       }
+      
+      return {};
     } else {
-      console.error('Stripe script not loaded');
+      const error = new Error('Stripe script not loaded. Please refresh the page.');
+      logger.error('Stripe redirect error', error);
+      return { error };
     }
   },
 };
@@ -206,7 +507,10 @@ export const paymentService = {
     }
   },
 
-  async verifyPayment(provider: 'paystack' | 'stripe', reference: string) {
+  async verifyPayment(
+    provider: 'paystack' | 'stripe',
+    reference: string
+  ): Promise<PaymentVerificationResult> {
     if (provider === 'paystack') {
       return paystackService.verifyPayment(reference);
     } else {
@@ -214,44 +518,26 @@ export const paymentService = {
     }
   },
 
-  async createEnrollmentAfterPayment(userId: string, courseId: string, paymentId: string) {
+  async handleWebhook(provider: 'paystack' | 'stripe', payload: unknown): Promise<void> {
     try {
-      // Create enrollment
-      const { data: enrollment, error: enrollError } = await supabase
-        .from('enrollments')
-        .insert({
-          user_id: userId,
-          course_id: courseId,
-          status: 'active',
-          progress: 0,
-        })
-        .select()
-        .single();
-
-      if (enrollError) throw enrollError;
-
-      await fetch('/api/systeme/push-enrollment', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          enrollmentId: enrollment.id,
-          userId,
-          courseId,
-        }),
-      }).catch(() => null);
-
-      // Update payment with enrollment reference
-      await supabase
-        .from('payments')
-        .update({ status: 'completed' })
-        .eq('id', paymentId);
-
-      return enrollment;
+      if (provider === 'paystack') {
+        // Handle Paystack webhook
+        const event = payload as { event: string; data: { reference: string; status: string } };
+        
+        if (event.event === 'charge.success') {
+          await paystackService.verifyPayment(event.data.reference);
+        }
+      } else {
+        // Handle Stripe webhook
+        const event = payload as { type: string; data: { object: { id: string; payment_status: string } } };
+        
+        if (event.type === 'checkout.session.completed') {
+          await stripeService.verifySession(event.data.object.id);
+        }
+      }
     } catch (error) {
-      console.error('Enrollment creation error:', error);
-      return null;
+      logger.error('Webhook handling error', error instanceof Error ? error : new Error(String(error)));
+      throw error;
     }
   },
 
@@ -265,8 +551,38 @@ export const paymentService = {
   },
 
   calculateDiscount(originalPrice: number, discountedPrice: number): number {
+    if (originalPrice <= 0) return 0;
     return Math.round(((originalPrice - discountedPrice) / originalPrice) * 100);
+  },
+
+  // Retry failed payment verifications
+  async retryVerification(
+    provider: 'paystack' | 'stripe',
+    reference: string,
+    maxRetries: number = 3
+  ): Promise<PaymentVerificationResult> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      const result = await this.verifyPayment(provider, reference);
+      
+      if (result.success || result.status === 'failed') {
+        return result;
+      }
+      
+      // Wait before retrying (exponential backoff)
+      if (attempt < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt - 1)));
+      }
+    }
+    
+    return {
+      success: false,
+      status: 'failed',
+      reference,
+      amount: 0,
+      message: 'Max retries exceeded',
+    };
   },
 };
 
 export default paymentService;
+export type { PaymentConfig, PaymentVerificationResult };

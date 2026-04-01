@@ -97,7 +97,7 @@ export const AdminUsers: React.FC = () => {
           lastActive: u.updated_at || u.created_at,
           status: u.status || 'active',
           createdAt: u.created_at,
-          loginCount: Math.floor(Math.random() * 50) + 1, // Mock data - could be tracked separately
+          loginCount: 0, // Would require tracking logins in a separate table like user_sessions
           lastLoginAt: u.updated_at || u.created_at,
           country: u.country || 'Nigeria',
           phone: u.phone || null

@@ -3,22 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Calendar, User, BookOpen, Download, AlertCircle, Heart } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-
-// Mock data â€“ in production this would fetch from Supabase
-const mockVerifyCertificate = (certNumber: string) => {
-    if (certNumber.startsWith('CERT-')) {
-        return {
-            id: '1',
-            certificateNumber: certNumber,
-            studentName: 'Testimony Adegoke',
-            courseName: 'Postnatal Care Excellence',
-            issuedAt: '2026-02-15',
-            instructorName: 'Dr. Sarah Johnson',
-            verified: true
-        };
-    }
-    return null;
-};
+import { verifyCertificate } from '../core/lms/lms-service';
+import { supabase } from '../lib/supabase';
 
 export const VerifyCertificate: React.FC = () => {
     const { certificateNumber } = useParams<{ certificateNumber: string }>();
@@ -26,14 +12,41 @@ export const VerifyCertificate: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        // Simulate API fetch
-        const timer = setTimeout(() => {
-            if (certificateNumber) {
-                setData(mockVerifyCertificate(certificateNumber));
+        const fetchCertificate = async () => {
+            if (!certificateNumber) {
+                setIsLoading(false);
+                return;
             }
-            setIsLoading(false);
-        }, 1500);
-        return () => clearTimeout(timer);
+            try {
+                const cert = await verifyCertificate(certificateNumber);
+                if (cert) {
+                    // Fetch user details for the certificate
+                    const { data: userData } = await supabase
+                        .from('users')
+                        .select('full_name, name')
+                        .eq('id', cert.user_id)
+                        .single();
+
+                    setData({
+                        id: cert.id,
+                        certificateNumber: cert.certificate_number,
+                        studentName: userData?.full_name || userData?.name || 'Student',
+                        courseName: cert.course?.title || 'Unknown Course',
+                        issuedAt: new Date(cert.issued_at).toLocaleDateString(),
+                        verified: true,
+                    });
+                } else {
+                    setData(null);
+                }
+            } catch (error) {
+                console.error('Error verifying certificate:', error);
+                setData(null);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchCertificate();
     }, [certificateNumber]);
 
     return (

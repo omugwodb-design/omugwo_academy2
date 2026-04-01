@@ -276,7 +276,7 @@ export const throttle = <T extends (...args: any[]) => any>(
 export const requestIdleCallback =
   (typeof window !== 'undefined' && 'requestIdleCallback' in window)
     ? window.requestIdleCallback
-    : (cb: IdleRequestCallback) => setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }) as IdleDeadline, 1);
+    : (cb: IdleRequestCallback) => (setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 } as unknown as IdleDeadline), 1) as unknown as number);
 
 // Cancel idle callback polyfill
 export const cancelIdleCallback =

@@ -66,7 +66,7 @@ export const AppDashboardLayout: React.FC = () => {
               </div>
             </div>
 
-            {/* Video Player Mockup */}
+            {/* Video Player */}
             <div className="relative rounded-3xl overflow-hidden shadow-lg border border-slate-200 mb-12 bg-black aspect-video md:aspect-[21/9]">
               <img src={COURSE_DATA.videoBg} className="w-full h-full object-cover opacity-60" alt="Preview" />
               <div className="absolute inset-0 flex items-center justify-center">

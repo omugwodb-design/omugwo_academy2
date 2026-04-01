@@ -114,7 +114,12 @@ export function useCommunityData() {
 
   const loadPostComments = useCallback(async (postId: string) => {
     try {
-      return await getComments(postId);
+      const comments = await getComments(postId);
+      // Update the post with the loaded comments
+      setPosts(prev => prev.map(p => 
+        p.id === postId ? { ...p, replies: comments } : p
+      ));
+      return comments;
     } catch {
       return [];
     }
@@ -129,7 +134,6 @@ export function useCommunityData() {
       space_id: spaceId,
       user_id: user.id,
       content,
-      is_anonymous: false,
     });
     setPosts(prev => [post, ...prev]);
     return post;
@@ -142,6 +146,11 @@ export function useCommunityData() {
       user_id: user.id,
       content,
     });
+    setPosts(prev => prev.map(p =>
+      p.id === postId
+        ? { ...p, commentsCount: (p.commentsCount || 0) + 1 }
+        : p
+    ));
     return comment;
   }, [user]);
 

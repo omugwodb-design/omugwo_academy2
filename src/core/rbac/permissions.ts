@@ -85,7 +85,7 @@ export const ROLE_PERMISSIONS: Record<SystemRole, Permission[]> = {
     'analytics.dashboard', 'analytics.revenue', 'analytics.users', 'analytics.courses', 'analytics.community', 'analytics.export',
   ],
   admin: [
-    'courses.create', 'courses.edit', 'courses.publish', 'courses.view_analytics',
+    'courses.create', 'courses.edit', 'courses.delete', 'courses.publish', 'courses.view_analytics',
     'users.view', 'users.edit', 'users.manage_roles',
     'community.create_space', 'community.moderate', 'community.ban_user', 'community.pin_post', 'community.delete_content', 'community.manage_events',
     'webinars.create', 'webinars.edit', 'webinars.host', 'webinars.view_analytics',

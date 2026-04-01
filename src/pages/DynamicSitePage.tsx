@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { SiteRenderer } from '../core/sitebuilder/renderer';
+import { SEOMetaTags } from '../components/sitebuilder/SEOMetaTags';
 import { Loader2 } from 'lucide-react';
 
 export const DynamicSitePage: React.FC<{ fallback?: React.ReactNode; pageType?: string }> = ({ fallback, pageType }) => {
@@ -10,6 +11,14 @@ export const DynamicSitePage: React.FC<{ fallback?: React.ReactNode; pageType?: 
     const [pageData, setPageData] = useState<any>(null);
     const [siteConfig, setSiteConfig] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [currentUrl, setCurrentUrl] = useState<string>('');
+
+    useEffect(() => {
+        // Set current URL on client side only
+        if (typeof window !== 'undefined') {
+            setCurrentUrl(window.location.href);
+        }
+    }, []);
 
     useEffect(() => {
         const fetchPage = async () => {
@@ -88,9 +97,22 @@ export const DynamicSitePage: React.FC<{ fallback?: React.ReactNode; pageType?: 
     }
 
     return (
-        <SiteRenderer
-            blocks={pageData.published_blocks || []}
-            globalStyles={siteConfig?.global_styles}
-        />
+        <>
+            <SEOMetaTags
+                title={pageData.seo_title || pageData.title || 'Omugwo Academy'}
+                description={pageData.seo_description || pageData.description || 'Empowering mothers through modern postpartum care education'}
+                image={pageData.seo_image || pageData.thumbnail_url || '/og-image.jpg'}
+                type={pageData.page_type === 'course' ? 'course' : 'website'}
+                noIndex={pageData.no_index || false}
+                canonicalUrl={pageData.canonical_url || currentUrl || undefined}
+                keywords={pageData.keywords || []}
+                publishedAt={pageData.published_at}
+                modifiedAt={pageData.updated_at}
+            />
+            <SiteRenderer
+                blocks={pageData.published_blocks || []}
+                globalStyles={siteConfig?.global_styles}
+            />
+        </>
     );
 };

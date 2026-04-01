@@ -11,6 +11,8 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { VideoPlayer } from '../components/VideoPlayer';
+import { LessonDiscussions } from '../components/LessonDiscussions';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../stores/authStore';
 import { toast } from 'react-hot-toast';
@@ -53,6 +55,9 @@ export const LearningExperience: React.FC = () => {
   const [isSubmittingAssignment, setIsSubmittingAssignment] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<any>(null);
   const [certificate, setCertificate] = useState<any>(null);
+  const [assignmentFiles, setAssignmentFiles] = useState<File[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [uploadedFileUrls, setUploadedFileUrls] = useState<string[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => { if (courseId) fetchCourseData(); }, [courseId, lessonId, user]);
@@ -141,8 +146,53 @@ export const LearningExperience: React.FC = () => {
   const handleSubmitAssignment = async () => {
     if (!user || !assignmentData) return;
     setIsSubmittingAssignment(true);
-    try { const r = await submitAssignment(assignmentData.id, user.id, { content: assignmentText, file_urls: [] }); setSubmissionResult(r); toast.success('Assignment submitted!'); }
+    try { 
+      const r = await submitAssignment(assignmentData.id, user.id, { 
+        content: assignmentText, 
+        file_urls: uploadedFileUrls 
+      }); 
+      setSubmissionResult(r); 
+      toast.success('Assignment submitted!'); 
+      setAssignmentFiles([]);
+      setUploadedFileUrls([]);
+    }
     catch { toast.error('Failed to submit'); } finally { setIsSubmittingAssignment(false); }
+  };
+
+  const handleFileUpload = async (files: FileList) => {
+    if (!user || !courseId || !currentLesson) return;
+    setUploadingFiles(true);
+    const urls: string[] = [];
+    
+    for (const file of Array.from(files)) {
+      try {
+        const filePath = `assignments/${courseId}/${currentLesson.id}/${user.id}/${Date.now()}-${file.name}`;
+        const { error: uploadError } = await supabase.storage
+          .from('submissions')
+          .upload(filePath, file);
+        
+        if (uploadError) throw uploadError;
+        
+        const { data: { publicUrl } } = supabase.storage
+          .from('submissions')
+          .getPublicUrl(filePath);
+        
+        urls.push(publicUrl);
+      } catch (err) {
+        console.error('Upload error:', err);
+        toast.error(`Failed to upload ${file.name}`);
+      }
+    }
+    
+    setUploadedFileUrls(prev => [...prev, ...urls]);
+    setAssignmentFiles(prev => [...prev, ...Array.from(files)]);
+    setUploadingFiles(false);
+    toast.success('Files uploaded successfully');
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setUploadedFileUrls(prev => prev.filter((_, i) => i !== index));
+    setAssignmentFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSaveNotes = async () => {
@@ -218,32 +268,64 @@ export const LearningExperience: React.FC = () => {
           {/*  Video  */}
           {currentLesson.type === 'video' && currentLesson.video_url ? (
             <div className="relative bg-black aspect-video max-h-[70vh]">
-              {currentLesson.video_url.includes('youtube') || currentLesson.video_url.includes('youtu.be') ? (
-                <iframe
-                  src={(() => {
-                    const videoId = currentLesson.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtu\.be\/)([^&\s?]+)/)?.[1];
-                    return videoId ? `https://www.youtube.com/embed/${videoId}?rel=0` : currentLesson.video_url;
-                  })()}
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                  frameBorder="0"
-                  title={currentLesson.title}
-                />
-              ) : currentLesson.video_url.includes('vimeo') ? (
-                <iframe
-                  src={(() => {
-                    const videoId = currentLesson.video_url.match(/vimeo\.com\/(\d+)/)?.[1];
-                    return videoId ? `https://player.vimeo.com/video/${videoId}` : currentLesson.video_url;
-                  })()}
-                  className="w-full h-full"
-                  allow="autoplay; fullscreen; picture-in-picture"
-                  frameBorder="0"
-                  title={currentLesson.title}
-                />
+              {currentLesson.video_url.includes('youtube') || currentLesson.video_url.includes('youtu.be') || currentLesson.video_url.includes('vimeo') ? (
+                // External video embeds (YouTube/Vimeo) - keep iframe for now
+                <>
+                  {currentLesson.video_url.includes('youtube') || currentLesson.video_url.includes('youtu.be') ? (
+                    <iframe
+                      src={(() => {
+                        const videoId = currentLesson.video_url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtu\.be\/)([^&\s?]+)/)?.[1];
+                        return videoId ? `https://www.youtube.com/embed/${videoId}?rel=0` : currentLesson.video_url;
+                      })()}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      frameBorder="0"
+                      title={currentLesson.title}
+                    />
+                  ) : (
+                    <iframe
+                      src={(() => {
+                        const videoId = currentLesson.video_url.match(/vimeo\.com\/(\d+)/)?.[1];
+                        return videoId ? `https://player.vimeo.com/video/${videoId}` : currentLesson.video_url;
+                      })()}
+                      className="w-full h-full"
+                      allow="autoplay; fullscreen; picture-in-picture"
+                      frameBorder="0"
+                      title={currentLesson.title}
+                    />
+                  )}
+                </>
               ) : (
-                <video ref={videoRef} className="w-full h-full" poster={course.thumbnail_url} controls><source src={currentLesson.video_url} type="video/mp4" /></video>
+                // Native video with progress tracking
+                user ? (
+                  <VideoPlayer
+                    videoUrl={currentLesson.video_url}
+                    lessonId={currentLesson.id}
+                    userId={user.id}
+                    courseId={courseId!}
+                    duration={currentLesson.video_duration_seconds}
+                    onProgress={(progress) => {
+                      // Update sticky note timestamp sync
+                      if (videoRef.current) {
+                        videoRef.current.currentTime = progress / 100 * (currentLesson.video_duration_seconds || 0);
+                      }
+                    }}
+                    onComplete={() => {
+                      toast.success('Video completed! 🎉');
+                      if (!isLessonCompleted(currentLesson.id)) {
+                        handleCompleteLesson();
+                      }
+                    }}
+                  />
+                ) : (
+                  <video ref={videoRef} className="w-full h-full" poster={course.thumbnail_url} controls>
+                    <source src={currentLesson.video_url} type="video/mp4" />
+                  </video>
+                )
               )}
-              <button onClick={() => setShowStickyPanel(!showStickyPanel)} className="absolute top-4 right-4 bg-yellow-400/90 hover:bg-yellow-400 text-yellow-900 p-2 rounded-lg shadow-lg z-10"><StickyNote className="w-4 h-4" /></button>
+              <button onClick={() => setShowStickyPanel(!showStickyPanel)} className="absolute top-4 right-4 bg-yellow-400/90 hover:bg-yellow-400 text-yellow-900 p-2 rounded-lg shadow-lg z-10">
+                <StickyNote className="w-4 h-4" />
+              </button>
             </div>
           ) : currentLesson.type === 'pdf' ? (
             /*  PDF  */
@@ -304,7 +386,48 @@ export const LearningExperience: React.FC = () => {
                   {assignmentData?.instructions && <div className="prose prose-invert max-w-none mb-6 text-gray-300 whitespace-pre-line">{assignmentData.instructions}</div>}
                   {assignmentData?.rubric?.length > 0 && <div className="mb-6 bg-gray-800/50 rounded-2xl p-4"><h4 className="text-white font-semibold mb-3">Grading Rubric</h4>{assignmentData.rubric.map((r: any, i: number) => (<div key={i} className="flex justify-between py-2 border-b border-gray-700 last:border-0"><span className="text-gray-300 text-sm">{r.criterion}</span><span className="text-gray-400 text-sm">{r.maxPoints}pts</span></div>))}</div>}
                   <textarea value={assignmentText} onChange={e => setAssignmentText(e.target.value)} placeholder="Write your submission here..." className="w-full h-48 p-4 bg-gray-800 border border-gray-700 rounded-xl text-white placeholder:text-gray-600 focus:border-orange-500 outline-none resize-none mb-4" />
-                  <Button onClick={handleSubmitAssignment} isLoading={isSubmittingAssignment} disabled={!assignmentText.trim()} className="w-full"><Send className="w-4 h-4 mr-2" /> Submit Assignment</Button>
+                  
+                  {/* File Upload */}
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-400 mb-2">Attachments</label>
+                    <div className="flex items-center gap-2">
+                      <label className="flex items-center gap-2 px-4 py-2 bg-gray-800 border border-gray-700 rounded-xl cursor-pointer hover:bg-gray-700 transition">
+                        <Upload className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm text-gray-300">{uploadingFiles ? 'Uploading...' : 'Add Files'}</span>
+                        <input
+                          type="file"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+                          disabled={uploadingFiles}
+                        />
+                      </label>
+                      <span className="text-xs text-gray-500">Max 10MB per file</span>
+                    </div>
+                    
+                    {/* Uploaded Files List */}
+                    {assignmentFiles.length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        {assignmentFiles.map((file, index) => (
+                          <div key={index} className="flex items-center justify-between p-3 bg-gray-800/50 rounded-lg">
+                            <div className="flex items-center gap-2">
+                              <FileText className="w-4 h-4 text-primary-400" />
+                              <span className="text-sm text-gray-300">{file.name}</span>
+                              <span className="text-xs text-gray-500">({(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+                            </div>
+                            <button
+                              onClick={() => handleRemoveFile(index)}
+                              className="p-1 text-gray-500 hover:text-red-400 transition"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  
+                  <Button onClick={handleSubmitAssignment} isLoading={isSubmittingAssignment} disabled={!assignmentText.trim() && uploadedFileUrls.length === 0} className="w-full"><Send className="w-4 h-4 mr-2" /> Submit Assignment</Button>
                 </div>
               )}
             </div></div>
@@ -365,7 +488,15 @@ export const LearningExperience: React.FC = () => {
               <div className="flex justify-end mt-4"><Button onClick={handleSaveNotes} isLoading={isSavingNotes}>Save Notes</Button></div>
             </div>}
 
-            {activeTab === 'discussion' && <div className="text-center py-12"><MessageCircle className="w-12 h-12 text-gray-700 mx-auto mb-4" /><p className="text-gray-400 mb-4">Discussion coming soon</p></div>}
+            {activeTab === 'discussion' && currentLesson && courseId && user && (
+              <LessonDiscussions
+                lessonId={currentLesson.id}
+                userId={user.id}
+                courseId={courseId}
+                isInstructor={user?.role === 'instructor' || user?.role === 'admin'}
+                videoRef={videoRef}
+              />
+            )}
 
             {/* Certificate Banner */}
             {certificate && progressPercent >= 100 && (

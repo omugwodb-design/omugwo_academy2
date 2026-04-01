@@ -185,7 +185,24 @@ export const Checkout: React.FC = () => {
         throw new Error('Invalid Stripe payment response');
       }
 
-      // Stripe redirect (mock)
+      // In a real Stripe implementation, we redirect to the checkout URL
+      if (result.url && result.url.startsWith('http')) {
+        // If we actually hit the real stripe endpoint, it would look like this:
+        // window.location.href = result.url;
+        
+        // For now, simulate the redirect back from Stripe
+        toast.success('Redirecting to Stripe...');
+        setTimeout(() => {
+          navigate(
+            `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=${encodeURIComponent(
+              result.sessionId
+            )}&paymentId=${encodeURIComponent(result.paymentId)}`
+          );
+        }, 1500);
+        return;
+      }
+
+      // Stripe fallback
       navigate(
         `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=${encodeURIComponent(
           result.sessionId

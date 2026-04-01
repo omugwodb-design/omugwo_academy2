@@ -133,7 +133,7 @@ export const unregisterFromWebinar = async (webinarId: string, userId: string) =
 export const getRegistrations = async (webinarId: string) => {
   const { data, error } = await supabase
     .from("webinar_registrations")
-    .select("*, user:profiles(id, full_name, avatar_url, email)")
+    .select("*, user:users(id, full_name, avatar_url, email)")
     .eq("webinar_id", webinarId)
     .order("registered_at", { ascending: false });
   if (error) throw error;
@@ -210,7 +210,7 @@ export const deleteAgendaItem = async (itemId: string) => {
 export const getChatMessages = async (webinarId: string, limit: number = 100) => {
   const { data, error } = await supabase
     .from("webinar_chat")
-    .select("*, user:profiles(id, full_name, avatar_url)")
+    .select("*, user:users(id, full_name, avatar_url)")
     .eq("webinar_id", webinarId)
     .order("created_at", { ascending: true })
     .limit(limit);
@@ -227,7 +227,7 @@ export const sendChatMessage = async (webinarId: string, userId: string, message
       message,
       created_at: new Date().toISOString(),
     })
-    .select("*, user:profiles(id, full_name, avatar_url)")
+    .select("*, user:users(id, full_name, avatar_url)")
     .single();
   if (error) throw error;
   return data;

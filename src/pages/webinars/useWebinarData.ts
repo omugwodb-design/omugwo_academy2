@@ -3,6 +3,7 @@ import { useAuthStore } from '../../stores/authStore';
 import {
   getWebinars, getWebinar, registerForWebinar, unregisterFromWebinar,
   isRegistered, getChatMessages, sendChatMessage, getPolls, votePoll,
+  subscribeToWebinarChat, subscribeToWebinarPolls, subscribeToWebinarPollVotes, subscribeToWebinarStatus
 } from '../../core/webinar/webinar-service';
 
 export function useWebinarData() {
@@ -65,6 +66,26 @@ export function useWebinarData() {
     }
   }, []);
 
+  const subscribeChat = useCallback((webinarId: string, onNewMessage: (msg: any) => void) => {
+    return subscribeToWebinarChat(webinarId, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        onNewMessage(payload.new);
+      }
+    });
+  }, []);
+
+  const subscribePolls = useCallback((webinarId: string, onUpdate: (poll: any) => void) => {
+    return subscribeToWebinarPolls(webinarId, (payload) => {
+      onUpdate(payload.new);
+    });
+  }, []);
+
+  const subscribePollVotes = useCallback((pollId: string, onUpdate: () => void) => {
+    return subscribeToWebinarPollVotes(pollId, () => {
+      onUpdate();
+    });
+  }, []);
+
   const sendChat = useCallback(async (webinarId: string, message: string) => {
     if (!user) throw new Error('Must be logged in');
     return await sendChatMessage(webinarId, user.id, message);
@@ -94,8 +115,11 @@ export function useWebinarData() {
     unregister,
     checkRegistration,
     loadChat,
+    subscribeChat,
     sendChat,
     loadPolls,
+    subscribePolls,
+    subscribePollVotes,
     submitVote,
   };
 }

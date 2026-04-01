@@ -16,6 +16,7 @@ import { BrandLogo } from '../../components/branding/BrandLogo';
 import { useTheme } from '../../core/theme/theme';
 
 import { supabase } from '../../lib/supabase';
+import { formatDistanceToNow } from 'date-fns';
 
 const sidebarItems = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
@@ -68,25 +69,113 @@ export const AdminDashboard: React.FC = () => {
         { label: 'Conversion Rate', value: '4.8%', change: '-0.3%', trend: 'down', icon: TrendingUp },
       ]);
 
-      // 2. Fetch Recent Activity (mocked for now but looking real)
-      // In a real app, you'd join multiple tables or have an activity log
-      setRecentActivity([
-        { type: 'enrollment', user: 'Adaeze O.', action: 'enrolled in', target: 'Omugwo Masterclass', time: '5 min ago' },
-        { type: 'payment', user: 'Chukwuemeka E.', action: 'completed payment for', target: 'Partner Support Training', time: '12 min ago' },
+      // 2. Fetch Recent Activity
+      // We will combine recent enrollments, payments, and certificates to create an activity feed
+      const [
+        { data: recentEnrollments },
+        { data: recentPayments },
+        { data: recentCertificates }
+      ] = await Promise.all([
+        supabase
+          .from('enrollments')
+          .select('created_at, user:users(full_name, name), course:courses(title)')
+          .order('created_at', { ascending: false })
+          .limit(5),
+        supabase
+          .from('payments')
+          .select('created_at, user:users(full_name, name), course:courses(title)')
+          .order('created_at', { ascending: false })
+          .limit(5),
+        supabase
+          .from('certificates')
+          .select('issued_at, user:users(full_name, name), course:courses(title)')
+          .order('issued_at', { ascending: false })
+          .limit(5)
       ]);
 
-      // 3. Fetch Top Courses (simpler query for now)
-      const { data: courseStats } = await supabase
-        .from('courses')
-        .select('title, enrollments(count)')
-        .limit(3);
+      const activities: any[] = [];
+      
+      if (recentEnrollments) {
+        recentEnrollments.forEach(e => {
+          const user = Array.isArray(e.user) ? e.user[0] : e.user;
+          const course = Array.isArray(e.course) ? e.course[0] : e.course;
+          activities.push({
+            type: 'enrollment',
+            user: user?.full_name || user?.name || 'A user',
+            action: 'enrolled in',
+            target: course?.title || 'a course',
+            timestamp: new Date(e.created_at).getTime(),
+            time: formatDistanceToNow(new Date(e.created_at), { addSuffix: true })
+          });
+        });
+      }
 
-      setTopCourses(courseStats?.map(c => ({
-        name: c.title,
-        enrollments: (c.enrollments as any)?.[0]?.count || 0,
-        revenue: `₦${((c.enrollments as any)?.[0]?.count * 49000).toLocaleString()}`, // Estimation or join payments
-        growth: '+12%'
-      })) || []);
+      if (recentPayments) {
+        recentPayments.forEach(p => {
+          const user = Array.isArray(p.user) ? p.user[0] : p.user;
+          const course = Array.isArray(p.course) ? p.course[0] : p.course;
+          activities.push({
+            type: 'payment',
+            user: user?.full_name || user?.name || 'A user',
+            action: 'completed payment for',
+            target: course?.title || 'a course',
+            timestamp: new Date(p.created_at).getTime(),
+            time: formatDistanceToNow(new Date(p.created_at), { addSuffix: true })
+          });
+        });
+      }
+
+      if (recentCertificates) {
+        recentCertificates.forEach(c => {
+          const user = Array.isArray(c.user) ? c.user[0] : c.user;
+          const course = Array.isArray(c.course) ? c.course[0] : c.course;
+          activities.push({
+            type: 'certificate',
+            user: user?.full_name || user?.name || 'A user',
+            action: 'earned certificate for',
+            target: course?.title || 'a course',
+            timestamp: new Date(c.issued_at).getTime(),
+            time: formatDistanceToNow(new Date(c.issued_at), { addSuffix: true })
+          });
+        });
+      }
+
+      activities.sort((a, b) => b.timestamp - a.timestamp);
+      setRecentActivity(activities.slice(0, 5));
+
+      // 3. Fetch Top Courses (real data based on enrollments and payments)
+      const { data: topCoursesData } = await supabase
+        .from('courses')
+        .select(`
+          id,
+          title,
+          price,
+          enrollments(count),
+          payments(amount, status)
+        `)
+        .limit(5);
+
+      if (topCoursesData) {
+        const sortedCourses = topCoursesData.map((c: any) => {
+          const enrollmentsCount = c.enrollments?.[0]?.count || 0;
+          // Only sum completed payments for revenue
+          const validPayments = c.payments?.filter((p: any) => p.status === 'completed') || [];
+          const revenue = validPayments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
+          
+          return {
+            name: c.title,
+            enrollments: enrollmentsCount,
+            revenue: `₦${revenue.toLocaleString()}`,
+            growth: '+12%', // Note: This would require complex historical data to calculate accurately
+            rawRevenue: revenue,
+            rawEnrollments: enrollmentsCount
+          };
+        }).sort((a, b) => b.rawEnrollments - a.rawEnrollments).slice(0, 3);
+
+        setTopCourses(sortedCourses);
+      } else {
+        setTopCourses([]);
+      }
 
     } catch (err) {
       console.error('Error fetching dashboard data:', err);

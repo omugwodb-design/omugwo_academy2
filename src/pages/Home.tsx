@@ -227,7 +227,7 @@ export const Home: React.FC = () => {
               className="text-4xl md:text-6xl lg:text-7xl font-black leading-[1.1] mb-6 text-gray-900 tracking-tight"
             >
               Modern Postnatal Education for{' '}
-              <span className="text-primary-600">African Families</span>
+              <span className="text-primary-600"></span>
             </motion.h1>
 
             <motion.p

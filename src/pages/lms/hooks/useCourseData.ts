@@ -160,6 +160,9 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
       return;
     }
     
+    // Cache previous state for rollback if needed
+    const previousProgress = [...lessonProgress];
+
     // Optimistic UI update
     setLessonProgress(prev => {
       const existing = prev.find(p => p.lesson_id === id);
@@ -179,6 +182,7 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
 
       if (fetchError) {
         console.warn('Could not fetch existing lesson progress:', fetchError);
+        throw fetchError;
       }
 
       if (existing) {
@@ -191,7 +195,7 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
           })
           .eq('id', existing.id);
           
-        if (updateError) console.warn('Could not update lesson progress in db:', updateError);
+        if (updateError) throw updateError;
       } else {
         const { error: insertError } = await supabase
           .from('lesson_progress')
@@ -202,12 +206,13 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
             completed_at: new Date().toISOString(),
           });
           
-        if (insertError) console.warn('Could not insert lesson progress into db:', JSON.stringify(insertError, null, 2));
+        if (insertError) throw insertError;
       }
     } catch (error) {
       console.error('Error marking lesson complete:', error);
-      // We already did an optimistic update, so the UI will still reflect the completion
-      // even if the database update fails due to RLS policies.
+      // Revert optimistic update on failure
+      setLessonProgress(previousProgress);
+      toast.error('Failed to save progress. Please try again.');
     }
   };
 

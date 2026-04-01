@@ -10,6 +10,7 @@ import { BrandLogo } from '../branding/BrandLogo';
 import { useAuthStore } from '../../stores/authStore';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import { NotificationBell } from '../notifications/NotificationBell';
 
 const navItems = [
   {
@@ -150,6 +151,7 @@ export const Header: React.FC = () => {
                 <Link to="/dashboard">
                   <Button variant="ghost" size="sm">Dashboard</Button>
                 </Link>
+                <NotificationBell />
                 {/* User avatar with hover dropdown */}
                 <div className="relative">
                   <button 

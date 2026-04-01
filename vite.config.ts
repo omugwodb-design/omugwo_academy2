@@ -53,6 +53,8 @@ export default defineConfig(({ mode }) => {
   // processes (like simulated API handlers) during dev.
   Object.assign(process.env, env);
 
+  const isProduction = mode === 'production';
+
   return {
     server: {
       port: 3000,
@@ -65,11 +67,68 @@ export default defineConfig(({ mode }) => {
       'process.env.SYSTEME_IO_API_KEY': JSON.stringify(env.SYSTEME_IO_API_KEY),
       'process.env.SYSTEME_IO_WEBHOOK_SECRET': JSON.stringify(env.SYSTEME_IO_WEBHOOK_SECRET),
       'process.env.SYSTEME_IO_SYNC_CRON_SECRET': JSON.stringify(env.SYSTEME_IO_SYNC_CRON_SECRET),
+      __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '1.0.0'),
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(__dirname, './src'),
       },
     },
+    // CDN-Optimized Build Configuration
+    build: isProduction ? {
+      rollupOptions: {
+        output: {
+          // Manual chunking for optimal CDN caching
+          manualChunks: {
+            // Vendor chunks - rarely change, heavily cached
+            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+            'vendor-ui': ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-tabs', '@radix-ui/react-toast'],
+            'vendor-utils': ['zustand', '@tanstack/react-query', 'zod', 'date-fns'],
+            'vendor-supabase': ['@supabase/supabase-js'],
+            'vendor-payments': ['@stripe/stripe-js', '@paystack/inline-js'],
+            'vendor-forms': ['react-hook-form', '@hookform/resolvers'],
+            'vendor-icons': ['lucide-react'],
+          },
+          // Add content hash for cache busting
+          entryFileNames: 'assets/[name]-[hash:8].js',
+          chunkFileNames: 'assets/[name]-[hash:8].js',
+          assetFileNames: (assetInfo) => {
+            const info = assetInfo.name || '';
+            if (/\.(png|jpe?g|gif|svg|webp|ico)$/i.test(info)) {
+              return 'assets/images/[name]-[hash:8][extname]';
+            }
+            if (/\.css$/i.test(info)) {
+              return 'assets/css/[name]-[hash:8][extname]';
+            }
+            if (/\.woff2?$/i.test(info)) {
+              return 'assets/fonts/[name]-[hash:8][extname]';
+            }
+            return 'assets/[name]-[hash:8][extname]';
+          },
+        },
+      },
+      // Optimize chunk size
+      chunkSizeWarningLimit: 500,
+      // Enable brotli compression for better transfer
+      reportCompressedSize: true,
+      // Minification settings
+      minify: 'terser',
+      terserOptions: {
+        compress: {
+          drop_console: true,
+          drop_debugger: true,
+          pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.trace'],
+        },
+        format: {
+          comments: false,
+        },
+      },
+      // Source maps for production debugging
+      sourcemap: true,
+      // CSS optimization
+      cssMinify: true,
+      // Assets inline threshold
+      assetsInlineLimit: 4096, // 4KB
+    } : undefined,
   };
 });

@@ -487,10 +487,10 @@ const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                   </span>
                 </div>
               )}
-              {metadata.usageCount && (
+              {(metadata as TemplateMetadata).usageCount && (
                 <div className="flex items-center gap-1 text-sm text-gray-500">
                   <Users className="w-4 h-4" />
-                  <span>{metadata.usageCount.toLocaleString()} uses</span>
+                  <span>{(metadata as TemplateMetadata).usageCount.toLocaleString()} uses</span>
                 </div>
               )}
             </div>
@@ -569,10 +569,10 @@ export const TemplateDiscovery: React.FC<TemplateDiscoveryProps> = ({
     // Sort
     switch (sortBy) {
       case 'popular':
-        templates.sort((a, b) => (b.metadata.usageCount || 0) - (a.metadata.usageCount || 0));
+        templates.sort((a, b) => ((b.metadata as any).usageCount || 0) - ((a.metadata as any).usageCount || 0));
         break;
       case 'newest':
-        templates.sort((a, b) => (b.metadata.new ? 1 : 0) - (a.metadata.new ? 1 : 0));
+        templates.sort((a, b) => ((b.metadata as any).new ? 1 : 0) - ((a.metadata as any).new ? 1 : 0));
         break;
       case 'name':
         templates.sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
@@ -792,9 +792,9 @@ export const TemplateDiscovery: React.FC<TemplateDiscoveryProps> = ({
               {featuredTemplates.slice(0, 4).map((template) => (
                 <TemplateCard
                   key={template.metadata.id}
-                  template={template}
-                  onView={handleViewTemplate}
-                  onUse={handleUseTemplate}
+                  template={template as any}
+                  onView={handleViewTemplate as any}
+                  onUse={handleUseTemplate as any}
                   viewMode="grid"
                 />
               ))}
@@ -834,9 +834,9 @@ export const TemplateDiscovery: React.FC<TemplateDiscoveryProps> = ({
               {filteredTemplates.map((template) => (
                 <TemplateCard
                   key={template.metadata.id}
-                  template={template}
-                  onView={handleViewTemplate}
-                  onUse={handleUseTemplate}
+                  template={template as any}
+                  onView={handleViewTemplate as any}
+                  onUse={handleUseTemplate as any}
                   viewMode="grid"
                 />
               ))}
@@ -846,9 +846,9 @@ export const TemplateDiscovery: React.FC<TemplateDiscoveryProps> = ({
               {filteredTemplates.map((template) => (
                 <TemplateCard
                   key={template.metadata.id}
-                  template={template}
-                  onView={handleViewTemplate}
-                  onUse={handleUseTemplate}
+                  template={template as any}
+                  onView={handleViewTemplate as any}
+                  onUse={handleUseTemplate as any}
                   viewMode="list"
                 />
               ))}
@@ -859,9 +859,9 @@ export const TemplateDiscovery: React.FC<TemplateDiscoveryProps> = ({
       
       {/* Preview Modal */}
       <TemplatePreviewModal
-        template={previewTemplate}
+        template={previewTemplate as any}
         onClose={() => setPreviewTemplate(null)}
-        onUse={handleUseTemplate}
+        onUse={handleUseTemplate as any}
       />
     </div>
   );
