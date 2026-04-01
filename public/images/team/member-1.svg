@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <rect width="600" height="600" fill="#f3f4f6"/>
+  <circle cx="300" cy="250" r="100" fill="#d1d5db"/>
+  <rect x="200" y="380" width="200" height="20" fill="#9ca3af" rx="10"/>
+  <text x="50%" y="550" dominant-baseline="middle" text-anchor="middle" fill="#6b7280" font-family="Arial, sans-serif" font-size="20" font-weight="bold">
+    REPLACE: Team Member 1 (600x600px)
+  </text>
+</svg>

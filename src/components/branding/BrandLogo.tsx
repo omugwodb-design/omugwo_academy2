@@ -22,7 +22,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   nameClassName,
   stacked = false,
   suffix,
-  forceShowName = true,
+  forceShowName = false,
 }) => {
   const { branding } = useBranding();
   const activeBranding = brandingOverride || branding;

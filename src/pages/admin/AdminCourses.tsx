@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Plus, Search, Filter, MoreVertical, Edit, Trash2, Eye,
-  BookOpen, Users, DollarSign, Clock, CheckCircle, XCircle, LayoutTemplate
+  BookOpen, Users, DollarSign, Clock, CheckCircle, XCircle, LayoutTemplate, Archive
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -12,7 +12,7 @@ import { Input } from '../../components/ui/Input';
 
 import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
-import { deleteCourse } from '../../core/lms/lms-service';
+import { archiveCourse, checkCourseConflicts, deleteCourse } from '../../core/lms/lms-service';
 
 export const AdminCourses: React.FC = () => {
   const [courses, setCourses] = useState<any[]>([]);
@@ -255,23 +255,51 @@ export const AdminCourses: React.FC = () => {
                         </button>
                       </Link>
                       <button
-                        onClick={() => {
-                          if (window.confirm('Are you sure you want to delete this course? This action cannot be undone.')) {
-                            deleteCourse(course.id)
-                              .then(() => {
-                                toast.success('Course deleted successfully');
-                                fetchCourses();
-                              })
-                              .catch(err => {
-                                console.error('Error deleting course:', err);
-                                toast.error('Failed to delete course');
-                              });
+                        onClick={async () => {
+                          if (window.confirm('WARNING: This will permanently delete the course and all associated data (modules, lessons, enrollments). This action cannot be undone.\n\nAre you sure you want to delete this course?')) {
+                            try {
+                              await deleteCourse(course.id);
+                              toast.success('Course deleted permanently');
+                              fetchCourses();
+                            } catch (err) {
+                              console.error('Error deleting course:', err);
+                              toast.error('Failed to delete course');
+                            }
                           }
                         }}
                         className="p-2 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl text-red-500 transition-colors"
-                        title="Delete Course"
+                        title="Delete Permanently"
                       >
                         <Trash2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={async () => {
+                          try {
+                            const { hasConflicts, conflicts } = await checkCourseConflicts(course.id);
+                            let confirmMessage = 'Are you sure you want to archive this course?';
+                            if (hasConflicts) {
+                              confirmMessage = `This course has:\n` +
+                                Object.entries(conflicts)
+                                  .filter(([_, count]) => count > 0)
+                                  .map(([type, count]) => `• ${count} ${type}`)
+                                  .join('\n') +
+                                `\n\nArchiving will unpublish the course but retain all data. Students with enrollments will keep access.\n\nProceed with archiving?`;
+                            }
+                            
+                            if (window.confirm(confirmMessage)) {
+                              const result = await archiveCourse(course.id);
+                              toast.success(result.message);
+                              fetchCourses();
+                            }
+                          } catch (err) {
+                            console.error('Error archiving course:', err);
+                            toast.error('Failed to archive course');
+                          }
+                        }}
+                        className="p-2 bg-orange-50 dark:bg-orange-500/10 hover:bg-orange-100 dark:hover:bg-orange-500/20 rounded-xl text-orange-500 transition-colors"
+                        title="Archive Course"
+                      >
+                        <Archive className="w-4 h-4" />
                       </button>
                     </div>
                   </td>

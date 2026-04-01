@@ -14,7 +14,7 @@ import logger from './lib/logger';
 import {
   Home, About, Courses, CourseDetail, Dashboard, MyCourses,
   Login, Register, ForgotPassword, ResetPassword, PremiumLearningExperience, Community, Webinars,
-  Contact, Blog, Podcast, Cart, Checkout, CheckoutSuccess,
+  Contact, Blog, BlogPost, Podcast, Cart, Checkout, CheckoutSuccess,
   Certificate, VerifyCertificate, PrivacyPolicy, TermsOfService,
   RefundPolicy, Team, Careers, DynamicSitePage, SmartHome
 } from './pages/index';
@@ -24,7 +24,8 @@ import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './pages
 import {
   AdminDashboard, AdminCourses, AdminUsers, AdminPayments,
   AdminWebinars, AdminCommunity, AdminLeads, AdminCertificates,
-  AdminSettings, AdminCourseEditor, AdminCoupons, AdminFunnels, AdminCourseAnalytics, AdminSystemeIntegration
+  AdminSettings, AdminCourseEditor, AdminCoupons, AdminFunnels, AdminCourseAnalytics, AdminSystemeIntegration,
+  AdminBlogs, AdminBlogEditor
 } from './pages/admin/index';
 import { SiteBuilder } from './core/sitebuilder/site-builder';
 import { CommunityApp } from './pages/community/CommunityApp';
@@ -74,6 +75,7 @@ export const App: React.FC = () => {
                   <Route path="/webinars" element={<DynamicSitePage fallback={<Webinars />} pageType="webinars" />} />
                   <Route path="/contact" element={<DynamicSitePage fallback={<Contact />} pageType="contact" />} />
                   <Route path="/blog" element={<Blog />} />
+                  <Route path="/blog/:slug" element={<BlogPost />} />
                   <Route path="/podcast" element={<DynamicSitePage fallback={<Podcast />} pageType="podcast" />} />
                   <Route path="/faq" element={<DynamicSitePage pageType="custom" />} />
                   <Route path="/share-your-story" element={<DynamicSitePage pageType="custom" />} />
@@ -154,7 +156,9 @@ export const App: React.FC = () => {
                       <Route path="funnels" element={<AdminFunnels />} />
                       <Route path="certificates" element={<AdminCertificates />} />
                       <Route path="settings" element={<AdminSettings />} />
-                      <Route path="integrations/systeme" element={<AdminSystemeIntegration />} />
+                      <Route path="blogs" element={<AdminBlogs />} />
+                    <Route path="blogs/new" element={<AdminBlogEditor />} />
+                    <Route path="blogs/:id/edit" element={<AdminBlogEditor />} />
                     </Route>
                   </Route>
 

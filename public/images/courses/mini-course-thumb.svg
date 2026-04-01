@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+  <rect width="800" height="450" fill="#f3e8ff"/>
+  <rect x="50" y="50" width="700" height="350" fill="#d8b4fe" rx="15"/>
+  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#6b21a8" font-family="Arial, sans-serif" font-size="32" font-weight="bold">
+    REPLACE: Mini Course Thumbnail (800x450px)
+  </text>
+</svg>

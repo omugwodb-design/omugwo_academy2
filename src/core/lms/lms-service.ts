@@ -61,6 +61,74 @@ export const deleteCourse = async (courseId: string) => {
   if (error) throw error;
 };
 
+//  Archive course instead of deleting - checks for conflicts 
+export const archiveCourse = async (courseId: string) => {
+  // Check for conflicts
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("*, modules(count), enrollments(count)")
+    .eq("id", courseId)
+    .single();
+  
+  if (courseError) throw courseError;
+  
+  const enrollmentsCount = course.enrollments?.[0]?.count || 0;
+  const modulesCount = course.modules?.[0]?.count || 0;
+  
+  // Archive the course by setting is_archived flag and unpublishing
+  const { error } = await supabase
+    .from("courses")
+    .update({ 
+      is_archived: true, 
+      is_published: false,
+      archived_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", courseId);
+    
+  if (error) throw error;
+  
+  return {
+    archived: true,
+    hasConflicts: enrollmentsCount > 0 || modulesCount > 0,
+    enrollmentsCount,
+    modulesCount,
+    message: enrollmentsCount > 0 
+      ? `Course archived with ${enrollmentsCount} enrolled students. Students retain access.` 
+      : `Course archived successfully.`
+  };
+};
+
+//  Check if course can be safely deleted (no conflicts)
+export const checkCourseConflicts = async (courseId: string) => {
+  const { data, error } = await supabase
+    .from("courses")
+    .select(`
+      *,
+      modules:modules(count),
+      enrollments:enrollments(count),
+      assignments:assignments(count),
+      quizzes:quizzes(count),
+      certificates:certificates(count)
+    `)
+    .eq("id", courseId)
+    .single();
+    
+  if (error) throw error;
+  
+  const conflicts = {
+    modules: data.modules?.[0]?.count || 0,
+    enrollments: data.enrollments?.[0]?.count || 0,
+    assignments: data.assignments?.[0]?.count || 0,
+    quizzes: data.quizzes?.[0]?.count || 0,
+    certificates: data.certificates?.[0]?.count || 0,
+  };
+  
+  const hasConflicts = Object.values(conflicts).some(count => count > 0);
+  
+  return { hasConflicts, conflicts };
+};
+
 //  Module CRUD 
 
 export const getModules = async (courseId: string) => {

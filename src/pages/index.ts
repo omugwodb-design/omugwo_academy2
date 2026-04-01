@@ -13,6 +13,7 @@ export * from './Community';
 export * from './Webinars';
 export * from './Contact';
 export * from './Blog';
+export * from './BlogPost';
 export * from './Podcast';
 export * from './Cart';
 export * from './Checkout';

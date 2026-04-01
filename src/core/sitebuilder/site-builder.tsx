@@ -408,14 +408,25 @@ export const SiteBuilder: React.FC = () => {
 
   const handleSave = async () => {
     const page = getCurrentPage();
-    if (!page) return;
+    if (!page) {
+      toast.error('No page selected to save');
+      return;
+    }
     if (!canEdit) {
       toast.error('You do not have permission to edit pages.');
       return;
     }
 
+    // Safety check: ensure we're saving to the correct page type
+    if (builderMode === 'course' && page.pageType !== 'course_sales') {
+      toast.error('Invalid page type for course builder. Please refresh and try again.');
+      console.error('Attempted to save wrong page type in course builder:', page);
+      return;
+    }
+
     try {
       setIsSaving(true);
+      console.log(`Saving page: ${page.id}, type: ${page.pageType}, title: ${page.title}`);
 
       const dedupedDraftBlocks = normalizeBlocksForPersist(page.draftBlocks || []);
 
@@ -426,11 +437,24 @@ export const SiteBuilder: React.FC = () => {
       if (configErr) throw configErr;
 
       const patch = storeToDbPatch({ ...page, draftBlocks: dedupedDraftBlocks } as any);
+      
+      // Double-check the page ID before saving
+      if (!page.id || page.id === 'home') {
+        toast.error('Invalid page ID. Cannot save.');
+        console.error('Invalid page ID:', page.id);
+        return;
+      }
+
       const { error: pageErr } = await supabase
         .from('site_pages')
         .update(patch as any)
         .eq('id', page.id);
-      if (pageErr) throw pageErr;
+      if (pageErr) {
+        console.error('Save error:', pageErr);
+        throw pageErr;
+      }
+
+      console.log(`Successfully saved page: ${page.id}`);
 
       // Create a version entry for this save
       const newVersion = page.version + 1;

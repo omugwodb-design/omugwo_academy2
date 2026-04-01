@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, BookOpen, Users, DollarSign, MessageSquare,
   Video, Award, Mail, Settings, ChevronRight, TrendingUp,
   TrendingDown, ArrowUpRight, Bell, Search, Menu, X, Workflow,
-  LayoutTemplate, Sun, Moon, Ticket, BarChart3
+  LayoutTemplate, Sun, Moon, Ticket, BarChart3, LogOut, User, ChevronDown, FileText
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -17,10 +17,12 @@ import { useTheme } from '../../core/theme/theme';
 
 import { supabase } from '../../lib/supabase';
 import { formatDistanceToNow } from 'date-fns';
+import { toast } from 'react-hot-toast';
 
 const sidebarItems = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
   { id: 'site-builder', label: 'Site Builder', icon: LayoutTemplate, path: '/admin/site-builder' },
+  { id: 'blogs', label: 'Blog', icon: FileText, path: '/admin/blogs' },
   { id: 'courses', label: 'Course Catalog', icon: BookOpen, path: '/admin/courses' },
   { id: 'course-analytics', label: 'Course Analytics', icon: BarChart3, path: '/admin/analytics/courses' },
   { id: 'users', label: 'Users & Staff', icon: Users, path: '/admin/users' },
@@ -36,15 +38,40 @@ const sidebarItems = [
 
 export const AdminDashboard: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [user, setUser] = useState<any>(null);
   const [stats, setStats] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [topCourses, setTopCourses] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const isOverview = location.pathname === '/admin';
+
+  useEffect(() => {
+    // Fetch current user
+    const fetchUser = async () => {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (authUser) {
+        const { data: profile } = await supabase
+          .from('users')
+          .select('id, full_name, email, name, avatar_url')
+          .eq('id', authUser.id)
+          .single();
+        setUser(profile);
+      }
+    };
+    fetchUser();
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast.success('Signed out successfully');
+    navigate('/login');
+  };
 
   useEffect(() => {
     if (isOverview) {
@@ -231,7 +258,59 @@ export const AdminDashboard: React.FC = () => {
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white dark:ring-gray-950 shadow-sm" />
             </button>
             <div className="h-8 w-px bg-gray-200 dark:bg-gray-800 mx-1"></div>
-            <Avatar name="Admin User" size="sm" />
+            
+            {/* Profile Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                className="flex items-center gap-2 p-1 pr-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                <Avatar name={user?.full_name || user?.name || 'Admin'} size="sm" src={user?.avatar_url} />
+                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+              
+              {profileDropdownOpen && (
+                <>
+                  <div 
+                    className="fixed inset-0 z-40" 
+                    onClick={() => setProfileDropdownOpen(false)}
+                  />
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 py-2 z-50">
+                    <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                      <p className="font-semibold text-gray-900 dark:text-white text-sm">{user?.full_name || user?.name || 'Admin User'}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user?.email || 'admin@omugwo.com'}</p>
+                    </div>
+                    <div className="py-1">
+                      <Link 
+                        to="/dashboard" 
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        onClick={() => setProfileDropdownOpen(false)}
+                      >
+                        <User className="w-4 h-4" />
+                        My Dashboard
+                      </Link>
+                      <Link 
+                        to="/admin/settings" 
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        onClick={() => setProfileDropdownOpen(false)}
+                      >
+                        <Settings className="w-4 h-4" />
+                        Settings
+                      </Link>
+                    </div>
+                    <div className="border-t border-gray-100 dark:border-gray-800 py-1">
+                      <button
+                        onClick={handleSignOut}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </header>

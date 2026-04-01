@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Menu, X, ChevronDown, Heart, BookOpen, Users,
-  GraduationCap, MessageCircle, Calendar, User, LogOut
+  GraduationCap, MessageCircle, Calendar, User, LogOut, Settings
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { BrandLogo } from '../branding/BrandLogo';
@@ -186,6 +186,13 @@ export const Header: React.FC = () => {
                         >
                           <User className="w-4 h-4" /> My Dashboard
                         </Link>
+                        <Link 
+                          to="/admin/settings" 
+                          className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
+                          onClick={() => setActiveDropdown(null)}
+                        >
+                          <Settings className="w-4 h-4" /> Settings
+                        </Link>
                         {(user?.role === 'admin' || user?.role === 'super_admin') && (
                           <Link 
                             to="/admin" 
@@ -256,6 +263,9 @@ export const Header: React.FC = () => {
                     <div className="flex flex-col gap-3">
                       <Link to="/dashboard" className="w-full">
                         <Button variant="secondary" className="w-full">Dashboard</Button>
+                      </Link>
+                      <Link to="/admin/settings" className="w-full">
+                        <Button variant="ghost" className="w-full">Settings</Button>
                       </Link>
                       <div className="px-2 py-2 bg-gray-50 rounded-xl">
                         <p className="text-sm font-semibold text-gray-700">{user?.fullName || 'User'}</p>

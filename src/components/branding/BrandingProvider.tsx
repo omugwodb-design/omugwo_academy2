@@ -34,7 +34,7 @@ const normalizeBranding = (siteConfig: any): BrandingConfig => {
     : {};
 
   const brandName = String(siteConfig?.name || branding.brandName || DEFAULT_BRANDING.brandName).trim() || DEFAULT_BRANDING.brandName;
-  const logoUrl = String(branding.logoUrl || '').trim();
+  const logoUrl = String(branding.logoUrl || '/images/branding/logo-main.png').trim();
   const logoAlt = String(branding.logoAlt || `${brandName} logo`).trim() || `${brandName} logo`;
 
   return {

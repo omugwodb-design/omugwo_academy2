@@ -408,7 +408,23 @@ export const BlocksLesson: React.FC<BlocksLessonProps> = ({ content }) => {
     }
 
     // Flat blocks format
-    const blocks = content.blocks;
+    let blocks = content.blocks;
+    
+    // Fallback: Convert legacy content format (body/prompt) to blocks
+    if (!blocks && (content.body || content.prompt)) {
+        const textContent = content.body || content.prompt || '';
+        blocks = textContent ? [{
+            id: `legacy_${Date.now()}`,
+            type: 'text',
+            props: { 
+                content: textContent, 
+                alignment: 'left', 
+                fontSize: 'base', 
+                color: '' 
+            }
+        }] : [];
+    }
+    
     if (!blocks || !Array.isArray(blocks) || blocks.length === 0) {
         return (
             <div className="w-full bg-white dark:bg-gray-900 rounded-2xl p-8 lg:p-12 border border-gray-200 dark:border-gray-800 text-center text-gray-500">

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+  <rect width="800" height="450" fill="#dbeafe"/>
+  <rect x="50" y="50" width="700" height="350" fill="#93c5fd" rx="15"/>
+  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#1e40af" font-family="Arial, sans-serif" font-size="32" font-weight="bold">
+    REPLACE: Dads Course Thumbnail (800x450px)
+  </text>
+</svg>

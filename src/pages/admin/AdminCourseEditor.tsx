@@ -23,6 +23,7 @@ import { LessonEditor as BlockLessonEditor } from '../../core/lms/lesson-blocks/
 import InteractiveLessonEditor from '../../core/lms/lesson-blocks/components/InteractiveLessonEditor';
 import type { LessonContent } from '../../core/lms/lesson-blocks/types';
 import type { InteractiveLesson } from '../../core/lms/lesson-blocks/scene-types';
+import { supabase } from '../../lib/supabase';
 
 const LESSON_TYPES = [
   { value: 'video', label: 'Video', icon: Video },
@@ -69,6 +70,8 @@ export const AdminCourseEditor: React.FC = () => {
   const [level, setLevel] = useState('Beginner');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [isPublished, setIsPublished] = useState(false);
+  const [instructorId, setInstructorId] = useState<string>('');
+  const [instructors, setInstructors] = useState<{ id: string; full_name: string; email: string }[]>([]);
 
   // Curriculum state
   const [modules, setModules] = useState<any[]>([]);
@@ -87,10 +90,25 @@ export const AdminCourseEditor: React.FC = () => {
 
   // Load course data if editing
   useEffect(() => {
+    fetchInstructors();
     if (courseId) {
       loadCourse(courseId);
     }
   }, [courseId]);
+
+  const fetchInstructors = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, full_name, email')
+        .in('role', ['instructor', 'admin'])
+        .order('full_name', { ascending: true });
+      if (error) throw error;
+      setInstructors(data || []);
+    } catch (err) {
+      console.error('Error fetching instructors:', err);
+    }
+  };
 
   const loadCourse = async (id: string) => {
     setIsLoading(true);
@@ -104,6 +122,7 @@ export const AdminCourseEditor: React.FC = () => {
         setLevel(toTitleCase(course.difficulty_level || 'beginner'));
         setThumbnailUrl(course.thumbnail_url || '');
         setIsPublished(course.is_published || false);
+        setInstructorId(course.instructor_id || '');
       }
       const mods = await getModules(id);
       const parsedMods = mods?.map(m => ({
@@ -134,11 +153,18 @@ export const AdminCourseEditor: React.FC = () => {
     setIsSaving(true);
     try {
       if (isEditing && courseId) {
-        await updateCourse(courseId, { title, description, price: parseFloat(price) || 0, category, difficulty_level: level.toLowerCase(), thumbnail_url: thumbnailUrl });
+        await updateCourse(courseId, { title, description, price: parseFloat(price) || 0, category, difficulty_level: level.toLowerCase(), thumbnail_url: thumbnailUrl, instructor_id: instructorId });
         toast.success('Course updated!');
       } else {
-        const course = await createCourse({ title, description, price: parseFloat(price) || 0, category, difficulty_level: level.toLowerCase(), thumbnail_url: thumbnailUrl });
+        const course = await createCourse({ title, description, price: parseFloat(price) || 0, category, difficulty_level: level.toLowerCase(), thumbnail_url: thumbnailUrl, instructor_id: instructorId || undefined });
         toast.success('Course created!');
+        
+        // Auto-create sales page for the new course
+        await createCourseSalesPage(course.id, title, description, thumbnailUrl, parseFloat(price) || 0);
+        
+        // Add course to website menu
+        await addCourseToMenu(course.id, title, category);
+        
         navigate(`/admin/courses/${course.id}/edit`, { replace: true });
       }
     } catch (err) {
@@ -146,6 +172,139 @@ export const AdminCourseEditor: React.FC = () => {
       toast.error('Failed to save course');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // Auto-create course sales page
+  const createCourseSalesPage = async (courseId: string, courseTitle: string, courseDesc: string, thumbnail: string, coursePrice: number) => {
+    try {
+      // Get site config
+      const { data: config } = await supabase
+        .from('site_config')
+        .select('id')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      if (!config) {
+        console.error('No site config found');
+        return;
+      }
+
+      // Get a course sales template
+      const { COURSE_LAYOUT_TEMPLATES } = await import('../../core/sitebuilder/course-layout-templates');
+      const tpl = COURSE_LAYOUT_TEMPLATES.find((t: any) => t.id === 'course-luxury-layout') || 
+                  COURSE_LAYOUT_TEMPLATES.find((t: any) => t.pageType === 'course_sales');
+
+      // Create the sales page
+      const { data: page, error } = await supabase
+        .from('site_pages')
+        .insert({
+          site_id: config.id,
+          title: `${courseTitle} - Course Details`,
+          slug: `course-${courseId}`,
+          page_type: 'course_sales',
+          sort_order: 0,
+          status: 'DRAFT',
+          draft_blocks: (tpl?.blocks || []) as any,
+          published_blocks: [],
+          is_home_page: false,
+          course_id: courseId,
+          seo_title: `${courseTitle} | Omugwo Academy`,
+          seo_description: courseDesc?.substring(0, 160) || `Learn ${courseTitle} at Omugwo Academy`,
+          seo_image: thumbnail || null,
+        })
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('Error creating sales page:', error);
+        return;
+      }
+
+      toast.success('Course sales page created! You can edit it in the Website Builder.');
+    } catch (err) {
+      console.error('Error creating course sales page:', err);
+    }
+  };
+
+  // Add course to website menu
+  const addCourseToMenu = async (courseId: string, courseTitle: string, courseCategory: string) => {
+    try {
+      // First, try to find existing Courses parent menu
+      const { data: existingMenu, error: menuError } = await supabase
+        .from('site_menu_items')
+        .select('*')
+        .eq('menu_location', 'main')
+        .is('parent_id', null)
+        .order('sort_order', { ascending: true });
+
+      if (menuError) {
+        console.error('Error fetching menu:', menuError);
+        return;
+      }
+
+      // Find courses parent menu
+      let coursesParent = existingMenu?.find((item: any) => 
+        item.label?.toLowerCase().includes('courses') || 
+        item.url === '/courses' ||
+        item.url === '/courses/'
+      );
+
+      // If no courses parent exists, create one
+      if (!coursesParent) {
+        console.log('No Courses menu found, creating one...');
+        const { data: newParent, error: parentError } = await supabase
+          .from('site_menu_items')
+          .insert({
+            menu_location: 'main',
+            parent_id: null,
+            label: 'Courses',
+            url: '/courses',
+            sort_order: (existingMenu?.length || 0),
+            is_external: false,
+          })
+          .select('*')
+          .single();
+
+        if (parentError) {
+          console.error('Error creating courses menu:', parentError);
+          return;
+        }
+        coursesParent = newParent;
+        console.log('Created Courses menu:', coursesParent.id);
+      }
+
+      // Now add the course as a child of the courses menu
+      const { data: existingChildren, error: childrenError } = await supabase
+        .from('site_menu_items')
+        .select('*')
+        .eq('parent_id', coursesParent.id);
+
+      if (childrenError) {
+        console.error('Error fetching menu children:', childrenError);
+      }
+
+      const { error: insertError } = await supabase
+        .from('site_menu_items')
+        .insert({
+          menu_location: 'main',
+          parent_id: coursesParent.id,
+          label: courseTitle,
+          url: `/courses/${courseId}`,
+          sort_order: (existingChildren?.length || 0),
+          is_external: false,
+        });
+
+      if (insertError) {
+        console.error('Error adding course to menu:', insertError);
+        toast.error('Course created but failed to add to menu');
+      } else {
+        console.log('Successfully added course to menu');
+        toast.success('Course added to website menu');
+      }
+    } catch (err) {
+      console.error('Error in addCourseToMenu:', err);
     }
   };
 
@@ -382,6 +541,21 @@ export const AdminCourseEditor: React.FC = () => {
                         <option value="Advanced">Advanced</option>
                       </select>
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Instructor</label>
+                    <select
+                      className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 outline-none"
+                      value={instructorId}
+                      onChange={(e) => setInstructorId(e.target.value)}
+                    >
+                      <option value="">Select Instructor</option>
+                      {instructors.map((inst) => (
+                        <option key={inst.id} value={inst.id}>
+                          {inst.full_name || inst.email}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Course Thumbnail</label>

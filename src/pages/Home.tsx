@@ -227,7 +227,7 @@ export const Home: React.FC = () => {
               className="text-4xl md:text-6xl lg:text-7xl font-black leading-[1.1] mb-6 text-gray-900 tracking-tight"
             >
               Modern Postnatal Education for{' '}
-              <span className="text-primary-600"></span>
+              <span className="text-primary-600">Every Family</span>
             </motion.h1>
 
             <motion.p
@@ -313,11 +313,15 @@ export const Home: React.FC = () => {
               className="relative"
             >
               <div className="absolute -inset-4 bg-primary-100 rounded-[3rem] rotate-3 opacity-50" />
-              <img
-                src="https://images.unsplash.com/photo-1609220136736-443140cffec6?auto=format&fit=crop&q=80&w=800"
-                alt="African mother with baby"
-                className="relative rounded-[2.5rem] shadow-2xl"
-              />
+              <div className="relative rounded-[2.5rem] shadow-2xl overflow-hidden aspect-video md:aspect-[16/10] lg:h-[500px] w-full">
+                <iframe
+                  src="https://www.youtube.com/embed/wqfWgikUeFU"
+                  title="Why Postnatal Care in Africa Needs Modernization"
+                  className="w-full h-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
             </motion.div>
           </div>
         </div>
@@ -455,7 +459,7 @@ export const Home: React.FC = () => {
             >
               <div className="absolute -inset-4 bg-primary-100 rounded-[3rem] -rotate-3 opacity-50" />
               <img
-                src="https://images.unsplash.com/photo-1573496359142-b357a9332bbc?auto=format&fit=crop&q=80&w=800"
+                src="/images/team/founder.jpg"
                 alt="Dr. Megor Ikuenobe"
                 className="relative rounded-[2.5rem] shadow-2xl"
               />
