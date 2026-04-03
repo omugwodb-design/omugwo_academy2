@@ -88,7 +88,7 @@ export const EXACT_REPLICA_TEMPLATES: Template[] = [
 { id: "coaching-mentor-v1", name: "Life Coach & Mentor", description: "Build your personal coaching brand.", thumbnail: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&q=80&w=400", category: "landing", pageType: "about", tags: ["coach", "mentor"], blocks: [{ id: id(), type: "navigation", label: "Header", props: { brandName: "Coach Pro", variant: "light", ctaText: "Book Call" } }, { id: id(), type: "hero", label: "Hero", props: { title: "Unlock Your Full Potential", subtitle: "Break through barriers and achieve your goals.", ctaText: "Book Strategy Session", align: "center", backgroundImage: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&q=80&w=1920", showOverlay: true } }, { id: id(), type: "features", label: "Services", props: { title: "How We Can Work Together" } }, { id: id(), type: "footer", label: "Footer", props: { brandName: "Coach Pro", variant: "light" } }] },
 { id: "event-webinar-v1", name: "Virtual Summit", description: "Maximize registrations for your event.", thumbnail: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&q=80&w=400", category: "webinar", pageType: "webinar_registration", tags: ["event", "webinar"], blocks: [{ id: id(), type: "navigation", label: "Header", props: { brandName: "Tech Summit 2026", variant: "dark", ctaText: "Save Your Seat" } }, { id: id(), type: "hero", label: "Hero", props: { title: "The Future of AI & Tech", subtitle: "Join 10,000+ industry leaders.", ctaText: "Register for Free", variant: "dark", align: "center", backgroundImage: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&q=80&w=1920" } }, { id: id(), type: "team", label: "Speakers", props: { title: "Keynote Speakers" } }, { id: id(), type: "footer", label: "Footer", props: { brandName: "Tech Summit", variant: "dark" } }] },
 {
-    id: "omugwo-login-page", name: "Login Page", description: "Authentication login page", thumbnail: "", category: "auth", pageType: "login", tags: ["auth", "login"],
+    id: "omugwo-login-page", name: "Login Page", description: "Authentication login page", thumbnail: "https://images.unsplash.com/photo-1614064641938-3bbee52942c7?auto=format&fit=crop&q=80&w=400", category: "auth", pageType: "login", tags: ["auth", "login"],
     blocks: [
       { id: id(), type: "navigation", label: "Header", props: NAV },
       { id: id(), type: "content", label: "Login Content", props: { content: "<h1>Login</h1><p>Please use the native authentication form.</p>" } },
@@ -96,7 +96,7 @@ export const EXACT_REPLICA_TEMPLATES: Template[] = [
     ]
 },
 {
-    id: "omugwo-register-page", name: "Register Page", description: "Authentication registration page", thumbnail: "", category: "auth", pageType: "register", tags: ["auth", "register"],
+    id: "omugwo-register-page", name: "Register Page", description: "Authentication registration page", thumbnail: "https://images.unsplash.com/photo-1614064641938-3bbee52942c7?auto=format&fit=crop&q=80&w=400", category: "auth", pageType: "register", tags: ["auth", "register"],
     blocks: [
       { id: id(), type: "navigation", label: "Header", props: NAV },
       { id: id(), type: "content", label: "Register Content", props: { content: "<h1>Register</h1><p>Please use the native registration form.</p>" } },
@@ -104,7 +104,7 @@ export const EXACT_REPLICA_TEMPLATES: Template[] = [
     ]
 },
 {
-    id: "omugwo-forgot-password-page", name: "Forgot Password Page", description: "Authentication forgot password page", thumbnail: "", category: "auth", pageType: "forgot_password", tags: ["auth", "forgot-password"],
+    id: "omugwo-forgot-password-page", name: "Forgot Password Page", description: "Authentication forgot password page", thumbnail: "https://images.unsplash.com/photo-1614064641938-3bbee52942c7?auto=format&fit=crop&q=80&w=400", category: "auth", pageType: "forgot_password", tags: ["auth", "forgot-password"],
     blocks: [
       { id: id(), type: "navigation", label: "Header", props: NAV },
       { id: id(), type: "content", label: "Forgot Password Content", props: { content: "<h1>Forgot Password</h1><p>Please use the native forgot password form.</p>" } },

@@ -24,6 +24,7 @@ interface CartState {
 interface CartActions {
   // Item management
   addItem: (item: Omit<CartItem, 'addedAt' | 'quantity'>) => void;
+  addCourse: (courseId: string) => void;
   removeItem: (courseId: string) => void;
   updateQuantity: (courseId: string, quantity: number) => void;
   clearCart: () => void;
@@ -128,6 +129,14 @@ export const useCartStore = create<CartState & CartActions>()(
           };
           set({ items: [...items, newItem] });
         }
+      },
+
+      addCourse: (courseId) => {
+        get().addItem({
+          courseId,
+          price: 0, // This should be updated on the checkout page or pre-fetched
+          currency: 'NGN',
+        });
       },
 
       removeItem: (courseId) => {

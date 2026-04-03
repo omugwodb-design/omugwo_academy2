@@ -3,7 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Menu, X, ChevronDown, Heart, BookOpen, Users,
-  GraduationCap, MessageCircle, Calendar, User, LogOut, Settings
+  GraduationCap, MessageCircle, Calendar, User, LogOut, Settings,
+  Sparkles, TrendingUp, Crown, Play, ArrowRight
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { BrandLogo } from '../branding/BrandLogo';
@@ -12,17 +13,16 @@ import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 import { NotificationBell } from '../notifications/NotificationBell';
 
-const navItems = [
-  {
-    label: 'Courses',
-    href: '/courses',
-    children: [
-      { label: 'Moms Course', href: '/courses/moms-course', icon: Heart, desc: 'Complete postnatal guide for mothers' },
-      { label: 'Dads Course', href: '/courses/dads-course', icon: Users, desc: 'Essential support training for fathers' },
-      { label: 'Essential Course', href: '/courses/essential-course', icon: BookOpen, desc: 'Core fundamentals for all parents' },
-      { label: 'Free Mini Course', href: '/courses/free-mini-course', icon: GraduationCap, desc: 'Start your journey for free' },
-    ],
-  },
+interface CourseMenuItem {
+  id: string;
+  title: string;
+  thumbnail_url: string | null;
+  price: number;
+  category: string;
+  difficulty_level: string;
+}
+
+const staticNavItems = [
   {
     label: 'Community',
     href: '/community',
@@ -38,9 +38,30 @@ export const Header: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [courses, setCourses] = useState<CourseMenuItem[]>([]);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
+
+  // Fetch courses for mega menu
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('courses')
+          .select('id, title, thumbnail_url, price, category, difficulty_level')
+          .eq('is_published', true)
+          .order('created_at', { ascending: false })
+          .limit(6);
+
+        if (error) throw error;
+        setCourses(data || []);
+      } catch (err) {
+        console.error('Error fetching courses for menu:', err);
+      }
+    };
+    fetchCourses();
+  }, []);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -85,7 +106,128 @@ export const Header: React.FC = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => (
+            {/* Courses Mega Menu */}
+            <div
+              className="relative"
+              onMouseEnter={() => setActiveDropdown('Courses')}
+              onMouseLeave={() => setActiveDropdown(null)}
+            >
+              <Link
+                to="/courses"
+                className={cn(
+                  'flex items-center gap-1 px-4 py-2 text-sm font-semibold rounded-xl transition-all',
+                  location.pathname.startsWith('/courses')
+                    ? 'text-primary-600 bg-primary-50'
+                    : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50'
+                )}
+              >
+                Courses
+                <ChevronDown
+                  className={cn(
+                    'w-4 h-4 transition-transform',
+                    activeDropdown === 'Courses' && 'rotate-180'
+                  )}
+                />
+              </Link>
+
+              {/* Mega Menu Dropdown */}
+              <AnimatePresence>
+                {activeDropdown === 'Courses' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[600px] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden"
+                  >
+                    <div className="p-4 bg-gradient-to-r from-primary-600 to-primary-700 text-white">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="font-bold text-lg flex items-center gap-2">
+                            <Sparkles className="w-5 h-5" />
+                            Explore Our Courses
+                          </h3>
+                          <p className="text-primary-100 text-sm mt-1">Expert-led postnatal education for African families</p>
+                        </div>
+                        <Link
+                          to="/courses"
+                          className="flex items-center gap-1 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors"
+                          onClick={() => setActiveDropdown(null)}
+                        >
+                          View All <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 grid grid-cols-2 gap-3">
+                      {courses.slice(0, 4).map((course) => (
+                        <Link
+                          key={course.id}
+                          to={`/courses/${course.id}`}
+                          className="flex gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"
+                          onClick={() => setActiveDropdown(null)}
+                        >
+                          <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                            {course.thumbnail_url ? (
+                              <img src={course.thumbnail_url} alt={course.title} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                <GraduationCap className="w-6 h-6" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-gray-900 text-sm line-clamp-2 group-hover:text-primary-600 transition-colors">
+                              {course.title}
+                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              {course.price === 0 ? (
+                                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Free</span>
+                              ) : (
+                                <span className="text-xs font-bold text-primary-600">₦{course.price.toLocaleString()}</span>
+                              )}
+                              {course.category && (
+                                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full capitalize">
+                                  {course.category}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                      
+                      {courses.length === 0 && (
+                        <div className="col-span-2 py-8 text-center text-gray-500">
+                          <GraduationCap className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                          <p className="text-sm">No courses available yet</p>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <Link to="/courses?filter=free" className="flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                          <Crown className="w-4 h-4" /> Free Courses
+                        </Link>
+                        <Link to="/courses?filter=popular" className="flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 transition-colors">
+                          <TrendingUp className="w-4 h-4" /> Popular
+                        </Link>
+                      </div>
+                      <Link
+                        to="/courses"
+                        className="text-sm font-semibold text-primary-600 hover:text-primary-700 flex items-center gap-1"
+                        onClick={() => setActiveDropdown(null)}
+                      >
+                        Browse All Courses <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Other Nav Items */}
+            {staticNavItems.map((item) => (
               <div
                 key={item.label}
                 className="relative"
@@ -247,7 +389,32 @@ export const Header: React.FC = () => {
               className="lg:hidden mt-4 pb-4 border-t border-gray-100"
             >
               <nav className="flex flex-col gap-1 pt-4">
-                {navItems.map((item) => (
+                {/* Mobile Courses Link */}
+                <Link
+                  to="/courses"
+                  className="flex items-center justify-between px-4 py-3 text-gray-700 font-semibold rounded-xl hover:bg-gray-50"
+                >
+                  Courses
+                  <ChevronDown className="w-4 h-4" />
+                </Link>
+                
+                {/* Mobile Course List */}
+                <div className="pl-4 space-y-1">
+                  {courses.slice(0, 4).map((course) => (
+                    <Link
+                      key={course.id}
+                      to={`/courses/${course.id}`}
+                      className="flex items-center gap-2 px-4 py-2 text-gray-600 text-sm rounded-lg hover:bg-gray-50"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Play className="w-4 h-4 text-primary-600" />
+                      <span className="truncate">{course.title}</span>
+                    </Link>
+                  ))}
+                </div>
+                
+                {/* Other Mobile Nav Items */}
+                {staticNavItems.map((item) => (
                   <div key={item.label}>
                     <Link
                       to={item.href}

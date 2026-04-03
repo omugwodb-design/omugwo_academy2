@@ -3,13 +3,16 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Heart, Users, BookOpen, Clock, FileText, Star,
-  CheckCircle, ArrowRight, Filter, Search, GraduationCap
+  CheckCircle, ArrowRight, Filter, Search, GraduationCap,
+  Play, Sparkles, TrendingUp, Award, Zap
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
+import { CourseCard } from '../components/ui/CourseCard';
 import { supabase } from '../lib/supabase';
+import { cn } from '../lib/utils';
 
 export const Courses: React.FC = () => {
   const [courses, setCourses] = useState<any[]>([]);
@@ -132,96 +135,23 @@ export const Courses: React.FC = () => {
               <p className="text-gray-500 text-lg">No courses found matching your criteria.</p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredCourses.map((course, index) => (
-                <motion.div
-                  key={course.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <Link to={`/courses/${course.id}`} className="block">
-                    <Card hover padding="none" className="h-full flex flex-col md:flex-row overflow-hidden">
-                      <div className="relative md:w-2/5 flex-shrink-0">
-                        {typeof course.image === 'string' && course.image.trim() ? (
-                          <img
-                            src={course.image}
-                            alt={course.title}
-                            className="w-full h-48 md:h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-48 md:h-full bg-gray-100" />
-                        )}
-                        {course.badge && (
-                          <Badge
-                            className="absolute top-4 left-4"
-                            variant={course.badge === 'Free' ? 'success' : 'default'}
-                          >
-                            {course.badge}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="p-6 flex-1 flex flex-col">
-                        <div className="flex items-center gap-4 mb-3">
-                          <div className="flex items-center gap-1">
-                            <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                            <span className="text-sm font-bold text-gray-900">{course.rating}</span>
-                          </div>
-                        </div>
-
-                        <h3 className="text-xl font-bold mb-2 text-gray-900">{course.title}</h3>
-                        <p className="text-gray-600 text-sm mb-4 flex-1">{course.shortDescription}</p>
-
-                        <div className="flex items-center gap-4 mb-4 text-sm text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-4 h-4" />
-                            {course.duration}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <FileText className="w-4 h-4" />
-                            {course.lessons} lessons
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-3 mb-4">
-                          {course.instructor.avatar ? (
-                            <img
-                              src={course.instructor.avatar}
-                              alt={course.instructor.name}
-                              className="w-8 h-8 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-full bg-gray-200" />
-                          )}
-                          <span className="text-sm text-gray-600">{course.instructor.name}</span>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                          <div>
-                            {course.price === 0 ? (
-                              <span className="text-2xl font-black text-green-600">Free</span>
-                            ) : (
-                              <div className="flex items-center gap-2">
-                                <span className="text-2xl font-black text-primary-600">
-                                  ₦{course.price.toLocaleString()}
-                                </span>
-                                {course.originalPrice && (
-                                  <span className="text-sm text-gray-400 line-through">
-                                    ₦{course.originalPrice.toLocaleString()}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                          <Button size="sm" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                            View Course
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  </Link>
-                </motion.div>
+                <CourseCard 
+                  key={course.id} 
+                  id={course.id}
+                  title={course.title}
+                  description={course.description}
+                  shortDescription={course.shortDescription}
+                  image={course.image}
+                  price={course.price}
+                  category={course.category}
+                  rating={course.rating}
+                  students={course.students}
+                  difficulty_level={course.difficulty_level}
+                  instructor={course.instructor}
+                  index={index}
+                />
               ))}
             </div>
           )}

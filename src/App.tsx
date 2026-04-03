@@ -25,7 +25,7 @@ import {
   AdminDashboard, AdminCourses, AdminUsers, AdminPayments,
   AdminWebinars, AdminCommunity, AdminLeads, AdminCertificates,
   AdminSettings, AdminCourseEditor, AdminCoupons, AdminFunnels, AdminCourseAnalytics, AdminSystemeIntegration,
-  AdminBlogs, AdminBlogEditor
+  AdminBlogs, AdminBlogEditor, AdminContentBuilder
 } from './pages/admin/index';
 import { SiteBuilder } from './core/sitebuilder/site-builder';
 import { CommunityApp } from './pages/community/CommunityApp';
@@ -157,8 +157,9 @@ export const App: React.FC = () => {
                       <Route path="certificates" element={<AdminCertificates />} />
                       <Route path="settings" element={<AdminSettings />} />
                       <Route path="blogs" element={<AdminBlogs />} />
-                    <Route path="blogs/new" element={<AdminBlogEditor />} />
-                    <Route path="blogs/:id/edit" element={<AdminBlogEditor />} />
+                      <Route path="blogs/new" element={<AdminBlogEditor />} />
+                      <Route path="blogs/:id/edit" element={<AdminBlogEditor />} />
+                      <Route path="builder/:mode/:id?" element={<AdminContentBuilder />} />
                     </Route>
                   </Route>
 

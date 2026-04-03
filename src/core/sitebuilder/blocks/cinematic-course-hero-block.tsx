@@ -7,11 +7,17 @@ import { useCartStore } from "../../../stores/cartStore";
 
 export const cinematicCourseHeroBlockSchema: PropSchema[] = [
   { name: "title", label: "Title", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "badgeText", label: "Badge Text", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "ctaText", label: "CTA Button Text", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "price", label: "Price", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "backgroundImage", label: "Background Image", type: "image", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "rating", label: "Rating", type: "text", group: "Stats" },
   { name: "students", label: "Students Count", type: "text", group: "Stats" },
   { name: "duration", label: "Duration", type: "text", group: "Stats" },
@@ -43,7 +49,7 @@ export const CinematicCourseHeroBlock: React.FC<BlockComponentProps> = ({ block,
 
   const searchParams = new URLSearchParams(location.search);
   const builderCourseId = searchParams.get("courseId");
-  const actualCourseId = courseId || builderCourseId || undefined;
+  const actualCourseId = courseId || builderCourseId || block.props?.linkedCourseId || undefined;
 
   const goToCheckout = () => {
     if (actualCourseId) addCourse(actualCourseId);

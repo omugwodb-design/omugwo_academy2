@@ -189,7 +189,25 @@ export const useEditorStore = create<EditorState>((set, get) => {
     },
 
     // Page Actions
-    setPages: (pages) => set({ pages }),
+    setPages: (pages) => {
+      // Initialize history for each page that doesn't have it
+      const { historyMap, historyIndexMap } = get();
+      const newHistoryMap = { ...historyMap };
+      const newHistoryIndexMap = { ...historyIndexMap };
+      
+      pages.forEach((page) => {
+        if (!newHistoryMap[page.id]) {
+          newHistoryMap[page.id] = [page.draftBlocks || []];
+          newHistoryIndexMap[page.id] = 0;
+        }
+      });
+      
+      set({ 
+        pages, 
+        historyMap: newHistoryMap, 
+        historyIndexMap: newHistoryIndexMap 
+      });
+    },
 
     addPage: (title, pageType, slugOverride) => {
       const id = generateId();

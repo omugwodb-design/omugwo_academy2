@@ -8,15 +8,25 @@ import { useCartStore } from "../../../stores/cartStore";
 
 export const interactiveCourseHeroBlockSchema: PropSchema[] = [
   { name: "title", label: "Title", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "titleHighlight", label: "Highlight Word", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "ctaText", label: "CTA Button Text", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "price", label: "Price", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "priceSubtext", label: "Price Subtext", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "badgeText", label: "Badge Text", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "heroImage", label: "Hero Image", type: "image", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "instructorName", label: "Instructor Name", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "instructorRole", label: "Instructor Role", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "stat1Label", label: "Stat 1 Label", type: "text", group: "Stats" },
   { name: "stat1Value", label: "Stat 1 Value", type: "text", group: "Stats" },
   { name: "stat2Label", label: "Stat 2 Label", type: "text", group: "Stats" },
@@ -52,7 +62,7 @@ export const InteractiveCourseHeroBlock: React.FC<BlockComponentProps> = ({ bloc
 
   const searchParams = new URLSearchParams(location.search);
   const builderCourseId = searchParams.get("courseId");
-  const actualCourseId = courseId || builderCourseId || undefined;
+  const actualCourseId = courseId || builderCourseId || block.props?.linkedCourseId || undefined;
 
   const goToCheckout = () => {
     if (actualCourseId) addCourse(actualCourseId);

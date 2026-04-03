@@ -121,6 +121,8 @@ import { ScientificHeroBlock, scientificHeroBlockSchema, ScientificStatsBlock, s
 import { TechHeroBlock, techHeroBlockSchema, TechFeaturesBlock, techFeaturesBlockSchema, TechCtaBlock, techCtaBlockSchema } from "./blocks/tech-course-blocks";
 import { CulturalHeroBlock, culturalHeroBlockSchema, CulturalFeaturesBlock, culturalFeaturesBlockSchema, CulturalCtaBlock, culturalCtaBlockSchema } from "./blocks/cultural-course-blocks";
 import { SalesHeroBlock, salesHeroBlockSchema, SalesBenefitsBlock, salesBenefitsBlockSchema, SalesCtaBlock, salesCtaBlockSchema } from "./blocks/sales-course-blocks";
+import { BrandCinematicHeroBlock, brandCinematicHeroBlockSchema, BrandCinematicBodyBlock, brandCinematicBodyBlockSchema } from "./blocks/brand-cinematic-blocks";
+import { BrandLuxuryHeroBlock, brandLuxuryHeroBlockSchema, BrandLuxuryExperienceBlock, brandLuxuryExperienceBlockSchema, BrandLuxuryCurriculumBlock, brandLuxuryCurriculumBlockSchema, BrandLuxuryInvestmentBlock, brandLuxuryInvestmentBlockSchema } from "./blocks/brand-luxury-blocks";
 
 export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
   //  Hero Blocks 
@@ -433,6 +435,124 @@ export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
       buttonText: "Boutique",
     },
     propSchema: luxuryCourseHeroBlockSchema,
+  }),
+  // Branded Course Blocks (Omugwo Academy brand colors)
+  brand_cinematic_hero: withUniversal({
+    type: "brand_cinematic_hero",
+    label: "Cinematic Hero (Branded)",
+    icon: Play,
+    category: "course",
+    component: BrandCinematicHeroBlock,
+    defaultProps: {
+      title: "The Postpartum Masterclass",
+      subtitle: "A complete, culturally grounded and medically sound roadmap to help you recover, feel supported, and enjoy motherhood.",
+      badgeText: "Masterclass",
+      ctaText: "Enroll Now",
+      price: "₦49,000",
+      backgroundImage: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600",
+      rating: "4.9",
+      students: "8,432",
+      duration: "12 Hours",
+      lessons: "48",
+    },
+    propSchema: brandCinematicHeroBlockSchema,
+  }),
+  brand_cinematic_body: withUniversal({
+    type: "brand_cinematic_body",
+    label: "Cinematic Body (Branded)",
+    icon: BookOpen,
+    category: "course",
+    component: BrandCinematicBodyBlock,
+    defaultProps: {
+      overviewTitle: "The Definitive Guide to Your Recovery",
+      description: "This comprehensive masterclass combines traditional African postpartum wisdom with modern medical expertise.",
+      curriculumTitle: "Curriculum",
+      modules: [],
+      instructorName: "Dr. Megor Ikuenobe",
+      instructorRole: "Founder & Lead Instructor",
+      instructorAvatar: "https://images.unsplash.com/photo-1559839734-2b6ea4e2a3b6?auto=format&fit=crop&q=80&w=200",
+      instructorBio: "Dr. Megor Ikuenobe is a renowned expert in maternal health with over 15 years of experience.",
+      price: "₦49,000",
+      originalPrice: "₦79,000",
+      highlights: [
+        { text: "12 Hours on-demand video" },
+        { text: "48 Lessons" },
+        { text: "Lifetime access" },
+        { text: "Certificate of completion" },
+      ],
+      ctaText: "Enroll Now",
+    },
+    propSchema: brandCinematicBodyBlockSchema,
+  }),
+  brand_luxury_hero: withUniversal({
+    type: "brand_luxury_hero",
+    label: "Luxury Hero (Branded)",
+    icon: Gem,
+    category: "course",
+    component: BrandLuxuryHeroBlock,
+    defaultProps: {
+      collectionTag: "The Signature Collection",
+      title: "The Postpartum",
+      titleItalic: "Masterclass",
+      subtitle: "Curated expertise for the modern mother. A refined approach to healing and wellness.",
+      heroImage: "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
+      brandName: "Omugwo Academy",
+      buttonText: "Boutique",
+    },
+    propSchema: brandLuxuryHeroBlockSchema,
+  }),
+  brand_luxury_experience: withUniversal({
+    type: "brand_luxury_experience",
+    label: "Luxury Experience (Branded)",
+    icon: Sparkles,
+    category: "course",
+    component: BrandLuxuryExperienceBlock,
+    defaultProps: {
+      sectionTitle: "The Experience",
+      quote: "A masterclass that elevates the standard of maternal care.",
+      description: "This comprehensive masterclass combines traditional African postpartum wisdom with modern medical expertise.",
+      instructorName: "Dr. Megor Ikuenobe",
+      instructorRole: "Founder & Lead Instructor",
+      instructorAvatar: "https://images.unsplash.com/photo-1559839734-2b6ea4e2a3b6?auto=format&fit=crop&q=80&w=200",
+      image: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=800",
+    },
+    propSchema: brandLuxuryExperienceBlockSchema,
+  }),
+  brand_luxury_curriculum: withUniversal({
+    type: "brand_luxury_curriculum",
+    label: "Luxury Curriculum (Branded)",
+    icon: BookOpen,
+    category: "course",
+    component: BrandLuxuryCurriculumBlock,
+    defaultProps: {
+      title: "The Curriculum",
+      subtitle: "A carefully curated journey through postpartum wellness.",
+      modules: [],
+    },
+    propSchema: brandLuxuryCurriculumBlockSchema,
+  }),
+  brand_luxury_investment: withUniversal({
+    type: "brand_luxury_investment",
+    label: "Luxury Investment (Branded)",
+    icon: BadgeDollarSign,
+    category: "course",
+    component: BrandLuxuryInvestmentBlock,
+    defaultProps: {
+      title: "The Investment",
+      price: "₦49,000",
+      originalPrice: "₦79,000",
+      highlights: [
+        { text: "Lifetime access to all content" },
+        { text: "48 premium video lessons" },
+        { text: "Downloadable resources" },
+        { text: "Certificate of completion" },
+        { text: "Private community access" },
+      ],
+      ctaText: "Begin Your Journey",
+      guaranteeTitle: "Our Promise",
+      guaranteeText: "If you're not completely satisfied within 30 days, we'll provide a full refund. No questions asked.",
+    },
+    propSchema: brandLuxuryInvestmentBlockSchema,
   }),
   interactive_course_features: withUniversal({
     type: "interactive_course_features",

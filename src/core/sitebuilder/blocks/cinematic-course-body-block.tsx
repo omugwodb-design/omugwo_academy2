@@ -7,8 +7,11 @@ import { useCartStore } from "../../../stores/cartStore";
 
 export const cinematicCourseBodyBlockSchema: PropSchema[] = [
   { name: "overviewTitle", label: "Overview Title", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "description", label: "Description", type: "textarea", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "curriculumTitle", label: "Curriculum Title", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   {
     name: "modules",
     label: "Modules",
@@ -31,7 +34,9 @@ export const cinematicCourseBodyBlockSchema: PropSchema[] = [
   { name: "instructorAvatar", label: "Instructor Avatar", type: "image", group: "Instructor" },
   { name: "instructorBio", label: "Instructor Bio", type: "textarea", group: "Instructor" },
   { name: "price", label: "Price", type: "text", group: "Pricing" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "originalPrice", label: "Original Price", type: "text", group: "Pricing" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   {
     name: "highlights",
     label: "Highlights",
@@ -40,6 +45,7 @@ export const cinematicCourseBodyBlockSchema: PropSchema[] = [
     arrayItemSchema: [{ name: "text", label: "Highlight", type: "text" }],
   },
   { name: "ctaText", label: "CTA Text", type: "text", group: "Pricing" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
 ];
 
 export const CinematicCourseBodyBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {
@@ -50,7 +56,7 @@ export const CinematicCourseBodyBlock: React.FC<BlockComponentProps> = ({ block,
 
   const searchParams = new URLSearchParams(location.search);
   const builderCourseId = searchParams.get("courseId");
-  const actualCourseId = courseId || builderCourseId || undefined;
+  const actualCourseId = courseId || builderCourseId || block.props?.linkedCourseId || undefined;
 
   const goToCheckout = () => {
     if (actualCourseId) addCourse(actualCourseId);

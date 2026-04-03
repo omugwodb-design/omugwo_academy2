@@ -212,7 +212,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
     id: "course-luxury-layout",
     name: "Luxury Course Layout",
     description: "Premium boutique design with gold accents, refined typography, and elegant spacing - EXACT replica of showcase",
-    thumbnail: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&q=80&w=400", // Luxury elegant style
+    thumbnail: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=400", // Luxury elegant style
     category: "course_sales",
     pageType: "course_sales",
     tags: ["luxury", "premium", "boutique", "elegant", "exact-replica"],
@@ -820,5 +820,134 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
         },
       },
     ]
-  }
+  },
+
+  // 9. CINEMATIC LAYOUT (BRANDED)
+  {
+    id: "course-cinematic-layout-branded",
+    name: "Cinematic Course Layout (Branded)",
+    description: "Dark, cinematic Netflix-style design using Omugwo Academy brand colors",
+    thumbnail: "https://images.unsplash.com/photo-1478720568567-971210a2a5b2?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["cinematic", "dark", "netflix", "parallax", "branded"],
+    blocks: [
+      {
+        id: id(),
+        type: "brand_cinematic_hero",
+        label: "Cinematic Course Hero (Branded)",
+        props: {
+          title: "The Postpartum Masterclass",
+          subtitle: "A complete, culturally grounded and medically sound roadmap to help you recover, feel supported, and enjoy motherhood.",
+          badgeText: "Masterclass",
+          ctaText: "Enroll Now",
+          price: "₦49,000",
+          backgroundImage: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600",
+          rating: "4.9",
+          students: "8,432",
+          duration: "12 Hours",
+          lessons: "48",
+        }
+      },
+      {
+        id: id(),
+        type: "brand_cinematic_body",
+        label: "Cinematic Body (Branded)",
+        props: {
+          overviewTitle: "The Definitive Guide to Your Recovery",
+          description: COURSE_DATA.description,
+          curriculumTitle: "Curriculum",
+          modules: COURSE_DATA.modules.map((m) => ({
+            id: m.id,
+            title: m.title,
+            duration: m.duration,
+            lessons: (m.lessons || []).map((t) => ({ text: t })),
+          })),
+          instructorName: COURSE_DATA.instructor.name,
+          instructorRole: COURSE_DATA.instructor.role,
+          instructorAvatar: COURSE_DATA.instructor.avatar,
+          instructorBio: COURSE_DATA.instructor.bio,
+          price: COURSE_DATA.price,
+          originalPrice: COURSE_DATA.originalPrice,
+          highlights: [
+            { text: "12 Hours on-demand video" },
+            { text: "48 Lessons" },
+            { text: "Lifetime access" },
+            { text: "Certificate of completion" },
+            { text: "30-day money-back guarantee" },
+          ],
+          ctaText: "Enroll Now",
+        }
+      }
+    ]
+  },
+
+  // 10. LUXURY LAYOUT (BRANDED)
+  {
+    id: "course-luxury-layout-branded",
+    name: "Luxury Course Layout (Branded)",
+    description: "Premium boutique design using Omugwo Academy's African gold, navy, and cream colors",
+    thumbnail: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["luxury", "premium", "boutique", "elegant", "branded"],
+    blocks: [
+      {
+        id: id(),
+        type: "brand_luxury_hero",
+        label: "Luxury Course Hero (Branded)",
+        props: {
+          collectionTag: "The Signature Collection",
+          title: "The Postpartum",
+          titleItalic: "Masterclass",
+          subtitle: "Curated expertise for the modern mother. A refined approach to healing and wellness.",
+          heroImage: COURSE_DATA.heroImage,
+          brandName: "Omugwo Academy",
+          buttonText: "Boutique",
+        }
+      },
+      {
+        id: id(),
+        type: "brand_luxury_experience",
+        label: "Luxury Experience (Branded)",
+        props: {
+          sectionTitle: "The Experience",
+          quote: "A masterclass that elevates the standard of maternal care.",
+          description: COURSE_DATA.description,
+          instructorName: COURSE_DATA.instructor.name,
+          instructorRole: COURSE_DATA.instructor.role,
+          instructorAvatar: COURSE_DATA.instructor.avatar,
+          image: COURSE_DATA.videoBg,
+        },
+      },
+      {
+        id: id(),
+        type: "brand_luxury_curriculum",
+        label: "Luxury Curriculum (Branded)",
+        props: {
+          eyebrow: "The Curriculum",
+          title: "Program Itinerary",
+          modules: COURSE_DATA.modules.map((m) => ({
+            id: m.id,
+            title: m.title,
+            lessons: (m.lessons || []).map((t) => ({ text: t })),
+          })),
+        },
+      },
+      {
+        id: id(),
+        type: "brand_luxury_investment",
+        label: "Luxury Investment (Branded)",
+        props: {
+          title: "Acquire Access",
+          subtitle: "Lifetime access to the complete masterclass, curated resources, and priority support.",
+          eyebrow: "Investment",
+          price: COURSE_DATA.price,
+          originalPrice: COURSE_DATA.originalPrice,
+          ctaText: "Reserve Your Place",
+        },
+      }
+    ]
+  },
+
 ];

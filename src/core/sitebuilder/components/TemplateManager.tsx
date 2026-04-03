@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { cn } from '../../../lib/utils';
 import { Block, Template, TemplateCategory, PageType } from '../types';
 import { useEditorStore } from '../store/editor-store';
+import { generateGradientThumbnail } from '../template-previews';
 import {
   Save,
   Folder,
@@ -206,12 +207,21 @@ export const useTemplateManager = () => {
   };
 };
 
-// Generate thumbnail from blocks (placeholder)
+// Generate thumbnail from blocks using template preview system
 const generateTemplateThumbnail = (blocks: Block[]): string => {
-  // Return a placeholder for now - in production, this would render blocks to an image
-  const colors = ['#7c3aed', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9'];
-  const randomColor = colors[Math.floor(Math.random() * colors.length)];
-  return `https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&q=80&w=400`;
+  // Create a temporary template object to generate preview
+  const tempTemplate: Template = {
+    id: 'temp',
+    name: 'Template Preview',
+    description: 'Generated preview',
+    thumbnail: '',
+    category: 'course_sales',
+    pageType: 'course_sales',
+    tags: [],
+    blocks
+  };
+  
+  return generateGradientThumbnail(tempTemplate);
 };
 
 // Template Save Modal
@@ -498,11 +508,22 @@ export const CustomTemplatesPanel: React.FC<CustomTemplatesPanelProps> = ({
               >
                 {/* Thumbnail */}
                 <div className="relative h-24 bg-gray-100 dark:bg-gray-800">
-                  <img
-                    src={template.thumbnail}
-                    alt={template.name}
-                    className="w-full h-full object-cover"
-                  />
+                  {template.thumbnail ? (
+                    <img
+                      src={template.thumbnail}
+                      alt={template.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        // Generate fallback thumbnail based on template blocks
+                        const fallbackThumbnail = generateTemplateThumbnail(template.blocks);
+                        (e.target as HTMLImageElement).src = fallbackThumbnail;
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary-100 to-primary-200 dark:from-gray-700 dark:to-gray-800">
+                      <LayoutGrid className="w-8 h-8 text-primary-400 dark:text-gray-500" />
+                    </div>
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                   
                   {/* Favorite indicator */}

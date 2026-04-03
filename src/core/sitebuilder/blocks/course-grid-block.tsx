@@ -6,6 +6,7 @@ import { Clock, Users, Star, BookOpen } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { getResponsiveGridClasses, useDevice } from "../device-context";
 import { AnimationWrapper, animationSchemaFields, getAnimationConfig, sizingSchemaFields } from "./animation-wrapper";
+import { CourseCard } from "../../../components/ui/CourseCard";
 
 export const courseGridBlockSchema: PropSchema[] = [
   {
@@ -171,69 +172,20 @@ export const CourseGridBlock: React.FC<BlockComponentProps> = ({ block, onChange
   };
 
   const renderCard = (course: any, idx: number) => (
-    <div
+    <CourseCard
       key={course.id || idx}
-      className={cn(!selected && 'cursor-pointer')}
-      onClick={() => {
-        if (selected) return;
-        window.location.href = getCourseHref(course, idx);
-      }}
-    >
-      <AnimationWrapper
-        animation={{ ...animConfig, type: "slideUp", delay: idx * 0.1 }}
-        index={idx}
-        className="bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col h-full border border-gray-100 group"
-      >
-        <div className="relative h-48 overflow-hidden">
-          <img src={course.image_url || course.image} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-          {course.badge && (
-            <span className="absolute top-4 left-4 px-3 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-full shadow-sm">
-              {course.badge}
-            </span>
-          )}
-          <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
-        <div className="p-8 flex flex-col flex-1 relative bg-white">
-        <div className="flex items-center gap-2 mb-4">
-          {(course.duration || course.duration_hours) && (
-            <>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 px-2 py-1 rounded">
-                {course.duration || `${course.duration_hours} Hours`}
-              </span>
-              <span className="text-gray-300">•</span>
-            </>
-          )}
-          {course.lessons && (
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 px-2 py-1 rounded">
-              {course.lessons} Lessons
-            </span>
-          )}
-        </div>
-        <h3 className="font-bold text-2xl mb-4 text-gray-900 group-hover:text-primary-600 transition-colors line-clamp-2" contentEditable={selected && mode === "static"} suppressContentEditableWarning onBlur={(e) => updateCourse(idx, "title", e.currentTarget.textContent || "")}>
-          {course.title}
-        </h3>
-        <p className="text-gray-600 text-[15px] mb-8 flex-1 line-clamp-3 leading-relaxed" contentEditable={selected && mode === "static"} suppressContentEditableWarning onBlur={(e) => updateCourse(idx, "description", e.currentTarget.textContent || "")}>
-          {course.description}
-        </p>
-        <div className="flex items-center justify-between mt-auto pt-6 border-t border-gray-100">
-          <span className="font-black text-3xl text-primary-600" contentEditable={selected && mode === "static"} suppressContentEditableWarning onBlur={(e) => updateCourse(idx, "price", e.currentTarget.textContent || "")}>
-            {typeof course.price === 'number' ? `₦${course.price.toLocaleString()}` : course.price}
-          </span>
-          <button
-            className="px-5 py-2.5 bg-gray-100 text-gray-900 text-sm font-bold rounded-xl group-hover:bg-primary-600 group-hover:text-white transition-all shadow-sm"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (selected) return;
-              window.location.href = getCourseHref(course, idx);
-            }}
-          >
-            Learn More
-          </button>
-        </div>
-      </div>
-      </AnimationWrapper>
-    </div>
+      id={course.id || idx}
+      title={course.title}
+      description={course.description}
+      image={course.image_url || course.image}
+      price={typeof course.price === 'string' ? parseInt(course.price.replace(/[^\d]/g, '')) : course.price}
+      category={course.category}
+      rating={course.rating || 4.8}
+      students={course.students || 0}
+      difficulty_level={course.difficulty_level}
+      index={idx}
+      isPreview={selected} // Disable enroll button in builder preview
+    />
   );
 
   return (

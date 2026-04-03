@@ -7,10 +7,15 @@ import { useCartStore } from "../../../stores/cartStore";
 
 export const luxuryCourseHeroBlockSchema: PropSchema[] = [
   { name: "collectionTag", label: "Collection Tag", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "title", label: "Title", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "titleItalic", label: "Title Italic Part", type: "text", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "heroImage", label: "Hero Image", type: "image", group: "Content" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "brandName", label: "Brand Name", type: "text", group: "Header" },
   { name: "buttonText", label: "Button Text", type: "text", group: "Header" },
 ];
@@ -37,7 +42,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
 
   const searchParams = new URLSearchParams(location.search);
   const builderCourseId = searchParams.get("courseId");
-  const actualCourseId = courseId || builderCourseId || undefined;
+  const actualCourseId = courseId || builderCourseId || block.props?.linkedCourseId || undefined;
 
   const goToCheckout = () => {
     if (actualCourseId) addCourse(actualCourseId);

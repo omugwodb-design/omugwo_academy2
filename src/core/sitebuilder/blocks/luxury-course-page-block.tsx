@@ -16,7 +16,7 @@ export const LuxuryCoursePageBlock: React.FC<BlockComponentProps> = ({ block, on
 
   const searchParams = new URLSearchParams(location.search);
   const builderCourseId = searchParams.get("courseId");
-  const actualCourseId = courseId || builderCourseId || undefined;
+  const actualCourseId = courseId || builderCourseId || block.props?.linkedCourseId || undefined;
 
   const goToCheckout = () => {
     if (actualCourseId) addCourse(actualCourseId);

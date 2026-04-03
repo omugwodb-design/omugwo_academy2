@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -9,7 +9,10 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Avatar } from '../components/ui/Avatar';
+import { CourseCard } from '../components/ui/CourseCard';
 import { ShareStoryForm } from '../components/story/ShareStoryForm';
+import { supabase } from '../lib/supabase';
+import { SiteRenderer } from '../core/sitebuilder/renderer';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -20,40 +23,6 @@ const fadeInUp = {
 const staggerContainer = {
   animate: { transition: { staggerChildren: 0.1 } }
 };
-
-const courses = [
-  {
-    id: 'moms-course',
-    title: "The Omugwo Masterclass for Moms",
-    description: "Complete postnatal guide covering body recovery, mental health, cultural balance, marriage & intimacy, and infant care.",
-    image: "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=800",
-    duration: "12 Hours",
-    lessons: 48,
-    price: 49000,
-    badge: "Most Popular",
-    icon: Heart,
-  },
-  {
-    id: 'dads-course',
-    title: "Partner Support Training",
-    description: "Essential knowledge for fathers and partners to provide meaningful support during the postnatal period.",
-    image: "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=800",
-    duration: "6 Hours",
-    lessons: 24,
-    price: 29000,
-    icon: Users,
-  },
-  {
-    id: 'essential',
-    title: "Essential Postnatal Care",
-    description: "Core fundamentals every parent needs to know for a healthy postpartum journey.",
-    image: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&q=80&w=800",
-    duration: "8 Hours",
-    lessons: 32,
-    price: 39000,
-    icon: BookOpen,
-  },
-];
 
 const testimonials = [
   {
@@ -123,19 +92,20 @@ const faqs = [
   },
 ];
 
-import { supabase } from '../lib/supabase';
-import { SiteRenderer } from '../core/sitebuilder/renderer';
-
 export const Home: React.FC = () => {
   const [openFaq, setOpenFaq] = React.useState<number | null>(null);
   const [dynamicPage, setDynamicPage] = React.useState<any>(null);
   const [siteConfig, setSiteConfig] = React.useState<any>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [courses, setCourses] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     const fetchHomeData = async () => {
       try {
+        // Fetch site config
         const { data: config } = await supabase.from('site_config').select('*').single();
+        
+        // Fetch published homepage from site builder
         const { data: page } = await supabase
           .from('site_pages')
           .select('*')
@@ -143,8 +113,17 @@ export const Home: React.FC = () => {
           .eq('status', 'PUBLISHED')
           .maybeSingle();
 
+        // Fetch published courses for the courses section
+        const { data: coursesData } = await supabase
+          .from('courses')
+          .select('*')
+          .eq('is_published', true)
+          .order('created_at', { ascending: false })
+          .limit(6);
+
         if (config) setSiteConfig(config);
         if (page) setDynamicPage(page);
+        if (coursesData) setCourses(coursesData);
       } catch (err) {
         console.error('Error fetching home data:', err);
       } finally {
@@ -390,51 +369,28 @@ export const Home: React.FC = () => {
           </motion.div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {courses.map((course, index) => (
-              <motion.div
-                key={course.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Link to={`/courses/${course.id}`} className="block">
-                  <Card hover padding="none" className="h-full flex flex-col">
-                    <div className="relative">
-                      <img
-                        src={course.image}
-                        alt={course.title}
-                        className="w-full h-48 object-cover"
-                      />
-                      {course.badge && (
-                        <Badge className="absolute top-4 left-4" variant="success">
-                          {course.badge}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="p-6 flex-1 flex flex-col">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                          {course.duration}
-                        </span>
-                        <span className="text-gray-300">•</span>
-                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                          {course.lessons} Lessons
-                        </span>
-                      </div>
-                      <h3 className="text-xl font-bold mb-3 text-gray-900">{course.title}</h3>
-                      <p className="text-gray-600 text-sm mb-6 flex-1">{course.description}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl font-black text-primary-600">
-                          ₦{course.price.toLocaleString()}
-                        </span>
-                        <Button size="sm">Learn More</Button>
-                      </div>
-                    </div>
-                  </Card>
-                </Link>
-              </motion.div>
-            ))}
+            {courses.length === 0 ? (
+              <div className="col-span-3 text-center py-12 text-gray-500">
+                <p>No courses available at the moment. Check back soon!</p>
+              </div>
+            ) : (
+              courses.map((course, index) => (
+                <CourseCard
+                  key={course.id}
+                  id={course.id}
+                  title={course.title}
+                  description={course.description || course.short_description}
+                  image={course.thumbnail_url || course.image}
+                  price={course.price}
+                  index={index}
+                  rating={course.rating || 4.8}
+                  students={course.students_count || 0}
+                  category={course.category}
+                  difficulty_level={course.difficulty_level}
+                  instructor={{ name: course.instructor_name || "Omugwo Academy" }}
+                />
+              ))
+            )}
           </div>
 
           <div className="text-center mt-12">

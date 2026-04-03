@@ -39,6 +39,13 @@ export type BlockType =
   | "cinematic_course_page"
   | "minimalist_course_page"
   | "luxury_course_page"
+  // Branded Course Blocks (Omugwo Academy brand colors)
+  | "brand_cinematic_hero"
+  | "brand_cinematic_body"
+  | "brand_luxury_hero"
+  | "brand_luxury_experience"
+  | "brand_luxury_curriculum"
+  | "brand_luxury_investment"
   // Platform-Specific Course Blocks
   | "udemy_hero"
   | "coursera_hero"
