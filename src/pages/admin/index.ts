@@ -14,3 +14,4 @@ export * from './AdminPayments';
 export * from './AdminCourseAnalytics';
 export * from './AdminBlogs';
 export * from './AdminBlogEditor';
+export * from './AdminContentBuilder';
