@@ -24,6 +24,7 @@ import InteractiveLessonEditor from '../../core/lms/lesson-blocks/components/Int
 import type { LessonContent } from '../../core/lms/lesson-blocks/types';
 import type { InteractiveLesson } from '../../core/lms/lesson-blocks/scene-types';
 import { supabase } from '../../lib/supabase';
+import { COURSE_LAYOUT_TEMPLATES } from '../../core/sitebuilder/course-layout-templates';
 
 const LESSON_TYPES = [
   { value: 'video', label: 'Video', icon: Video },
@@ -214,7 +215,6 @@ export const AdminCourseEditor: React.FC = () => {
       }
 
       // Get a course sales template
-      const { COURSE_LAYOUT_TEMPLATES } = await import('../../core/sitebuilder/course-layout-templates');
       const tpl = COURSE_LAYOUT_TEMPLATES.find((t: any) => t.id === 'course-luxury-layout') || 
                   COURSE_LAYOUT_TEMPLATES.find((t: any) => t.pageType === 'course_sales');
 

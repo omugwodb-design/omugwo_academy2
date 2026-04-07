@@ -16,10 +16,8 @@ import {
   Login, Register, ForgotPassword, ResetPassword, PremiumLearningExperience, Community, Webinars,
   Contact, Blog, BlogPost, Podcast, Cart, Checkout, CheckoutSuccess,
   Certificate, VerifyCertificate, PrivacyPolicy, TermsOfService,
-  RefundPolicy, Team, Careers, DynamicSitePage, SmartHome
+  RefundPolicy, Team, Careers, DynamicSitePage, SmartHome, CompleteAccount, InvitePage
 } from './pages/index';
-import { CompleteAccount } from './pages/CompleteAccount';
-import { InvitePage } from './pages/InvitePage';
 import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './pages/courses/index';
 import {
   AdminDashboard, AdminCourses, AdminUsers, AdminPayments,

@@ -27,4 +27,6 @@ export * from './Team';
 export * from './Careers';
 export * from './DynamicSitePage';
 export * from './SmartHome';
+export * from './CompleteAccount';
+export * from './InvitePage';
 export * from './lms/PremiumLearningExperience';

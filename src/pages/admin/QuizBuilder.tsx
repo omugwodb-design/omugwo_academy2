@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { toast } from 'react-hot-toast';
+import { supabase } from '../../lib/supabase';
 import {
   getQuiz, createQuiz, addQuizQuestion, updateQuizQuestion, deleteQuizQuestion,
 } from '../../core/lms/lms-service';
@@ -261,7 +262,7 @@ export const QuizBuilder: React.FC<QuizBuilderProps> = ({ lessonId, lessonTitle,
       const qId = await ensureQuiz();
 
       // Update quiz settings
-      const { error: settingsErr } = await (await import('../../lib/supabase')).supabase
+      const { error: settingsErr } = await supabase
         .from('quizzes').update({
           title: quizTitle, passing_score: passingScore,
           time_limit_minutes: timeLimit || null, max_attempts: maxAttempts,
