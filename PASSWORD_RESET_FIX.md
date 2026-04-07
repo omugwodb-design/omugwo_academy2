@@ -40,7 +40,7 @@ const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
 });
 ```
 
-This is already correct in your code.
+This is already correct in your code..
 
 ### 4. Test the Flow
 
