@@ -129,6 +129,8 @@ export const ContentBuilder: React.FC<ContentBuilderProps> = ({
     selectBlock,
     reorderBlocks,
     loadContent,
+    setMode,
+    setContent,
     settings,
     showBlockMenu,
     showTemplates,
@@ -166,16 +168,19 @@ export const ContentBuilder: React.FC<ContentBuilderProps> = ({
     setActiveId(null);
   };
 
-  // Load content on mount
+  // Sync mode and load content on mount
   useEffect(() => {
     const init = async () => {
+      setMode(mode);
+      setContent({ contentType });
+      
       if (contentId) {
         await loadContent(contentId);
       }
       setIsReady(true);
     };
     init();
-  }, [contentId, loadContent]);
+  }, [contentId, loadContent, mode, contentType, setMode, setContent]);
 
   if (!isReady) {
     return (

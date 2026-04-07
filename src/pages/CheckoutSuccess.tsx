@@ -127,7 +127,7 @@ export const CheckoutSuccess: React.FC = () => {
                                 Start Learning Now
                             </Button>
                         </Link>
-                        <Link to="/my-courses" className="w-full">
+                        <Link to="/dashboard" className="w-full">
                             <Button size="lg" variant="outline" className="w-full" leftIcon={<Download className="w-5 h-5" />}>
                                 View My Courses
                             </Button>

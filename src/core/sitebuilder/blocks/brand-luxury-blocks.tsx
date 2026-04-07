@@ -144,7 +144,6 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
             <h1 className="text-5xl md:text-7xl font-light tracking-tight mb-4 text-white">
               {renderTitle()}
             </h1>
-            </h1>
 
             {/* Subtitle */}
             <p 

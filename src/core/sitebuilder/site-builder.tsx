@@ -138,6 +138,26 @@ export const SiteBuilder: React.FC = () => {
   }, [location.search]);
 
   useEffect(() => {
+    // Parse URL params first to determine mode before loading
+    const { type, courseId: qCourseId, builderMode: qMode, entityId } = parseSearch(location.search);
+    
+    // Determine the effective mode and courseId from URL
+    let effectiveMode: BuilderMode = 'website';
+    let effectiveCourseId: string | null = null;
+    
+    if (qMode) {
+      effectiveMode = qMode;
+      effectiveCourseId = qMode === 'course' ? (entityId || qCourseId || null) : null;
+    } else if (type === 'course_sales') {
+      effectiveMode = 'course';
+      effectiveCourseId = qCourseId || null;
+    }
+    
+    // Update state to match URL params
+    setBuilderMode(effectiveMode);
+    setStoreBuilderMode(effectiveMode);
+    setCourseId(effectiveCourseId);
+    
     const load = async () => {
       try {
         setIsLoading(true);
@@ -176,23 +196,23 @@ export const SiteBuilder: React.FC = () => {
 
         let pageRows: any[] = [];
 
-        if (builderMode === 'course') {
-          if (!courseId) {
+        if (effectiveMode === 'course') {
+          if (!effectiveCourseId) {
             setPages([]);
             return;
           }
 
           // Validate that courseId is a valid UUID format
           const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-          if (!uuidRegex.test(courseId)) {
-            console.error('Invalid courseId format:', courseId);
+          if (!uuidRegex.test(effectiveCourseId)) {
+            console.error('Invalid courseId format:', effectiveCourseId);
             setPages([]);
             return;
           }
 
           const { data, error } = await baseQuery
             .eq('page_type', 'course_sales')
-            .eq('course_id', courseId);
+            .eq('course_id', effectiveCourseId);
           if (error) throw error;
           pageRows = data || [];
 
@@ -203,19 +223,34 @@ export const SiteBuilder: React.FC = () => {
               TEMPLATES.find((t) => t.id === 'course-sales-premium') ||
               TEMPLATES.find((t) => t.pageType === 'course_sales');
 
+            // Ensure the course exists before attempting to create its sales page
+            const { data: courseExists, error: courseCheckErr } = await supabase
+              .from('courses')
+              .select('id')
+              .eq('id', effectiveCourseId)
+              .maybeSingle();
+
+            if (courseCheckErr) throw courseCheckErr;
+            if (!courseExists) {
+              console.error('Course not found:', effectiveCourseId);
+              toast.error('The specified course was not found.');
+              setPages([]);
+              return;
+            }
+
             const { data: createdPage, error: createPageErr } = await supabase
               .from('site_pages')
               .insert({
                 site_id: resolvedSiteId as any,
                 title: 'Course Sales Page',
-                slug: `course-${courseId}`,
+                slug: `course-${effectiveCourseId}`,
                 page_type: 'course_sales',
                 sort_order: 0,
                 status: 'DRAFT',
                 draft_blocks: (tpl?.blocks || []) as any,
                 published_blocks: [],
                 is_home_page: false,
-                course_id: courseId,
+                course_id: effectiveCourseId,
               })
               .select('*')
               .single();

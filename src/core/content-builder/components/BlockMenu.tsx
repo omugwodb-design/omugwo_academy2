@@ -8,7 +8,10 @@ import {
   CheckSquare, Play, Clock, Users, Star,
   FormInput, Bell, Zap, Award, BookOpen,
   BarChart, Mail, Fingerprint, Timer,
-  Container, Palette, ChevronDown
+  Container, Palette, ChevronDown,
+  Map as MapIcon,
+  Layout as LayoutIcon,
+  ArrowRight
 } from 'lucide-react';
 import type { UnifiedBlockType } from '../types/blocks';
 
@@ -54,6 +57,8 @@ const BLOCK_CATEGORIES: BlockCategory[] = [
       { type: 'container', label: 'Container', icon: Box, description: 'Group content together' },
       { type: 'columns', label: 'Columns', icon: Columns, description: 'Multi-column layout' },
       { type: 'grid', label: 'Grid', icon: Grid3X3, description: 'Grid-based layout' },
+      { type: 'bento_grid', label: 'Bento Grid', icon: Grid3X3, description: 'Modern grid layout', isNew: true },
+      { type: 'map', label: 'Location Map', icon: MapIcon, description: 'Interactive map', isNew: true },
     ],
   },
   {
@@ -73,13 +78,13 @@ const BLOCK_CATEGORIES: BlockCategory[] = [
     label: 'Marketing',
     icon: Zap,
     blocks: [
-      { type: 'hero', label: 'Hero', icon: LayoutTemplate, description: 'Large banner section', isNew: true },
+      { type: 'hero', label: 'Hero', icon: LayoutIcon, description: 'Large banner section', isNew: true },
       { type: 'features', label: 'Features', icon: Star, description: 'Feature highlights grid' },
       { type: 'testimonials', label: 'Testimonials', icon: Users, description: 'Customer testimonials' },
       { type: 'pricing', label: 'Pricing', icon: BarChart, description: 'Pricing tables' },
-      { type: 'cta', label: 'Call to Action', icon: MousePointer, description: 'Conversion-focused section' },
+      { type: 'comparison', label: 'Comparison', icon: Columns, description: 'Feature comparison', isNew: true },
+      { type: 'cta', label: 'Call to Action', icon: ArrowRight, description: 'Conversion-focused section' },
       { type: 'lead_form', label: 'Lead Form', icon: FormInput, description: 'Capture leads' },
-      { type: 'countdown', label: 'Countdown', icon: Timer, description: 'Countdown timers' },
       { type: 'social_proof', label: 'Social Proof', icon: Users, description: 'Trust indicators' },
     ],
   },
@@ -90,8 +95,19 @@ const BLOCK_CATEGORIES: BlockCategory[] = [
     blocks: [
       { type: 'quiz', label: 'Quiz', icon: CheckSquare, description: 'Knowledge checks' },
       { type: 'poll', label: 'Poll', icon: BarChart, description: 'Opinion polls' },
-      { type: 'tabs', label: 'Tabs', icon: LayoutTemplate, description: 'Tabbed content' },
+      { type: 'tabs', label: 'Tabs', icon: LayoutIcon, description: 'Tabbed content' },
       { type: 'accordion', label: 'Accordion', icon: ChevronDown, description: 'Collapsible sections' },
+      { type: 'timeline', label: 'Timeline', icon: Clock, description: 'Interactive visual timeline', isNew: true },
+    ],
+  },
+  {
+    id: 'blog-specific',
+    label: 'Blog Elements',
+    icon: FileText,
+    blocks: [
+      { type: 'author_box', label: 'Author Box', icon: Users, description: 'Author bio and avatar' },
+      { type: 'related_posts', label: 'Related Posts', icon: LayoutIcon, description: 'Related content grid' },
+      { type: 'newsletter_signup', label: 'Newsletter', icon: Mail, description: 'Signup form' },
     ],
   },
 ];
@@ -100,7 +116,7 @@ export const BlockMenu: React.FC<BlockMenuProps> = ({ className = '' }) => {
   const { addBlock, toggleBlockMenu } = useBuilder();
   const { isBlockAvailable } = useBuilderContext();
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [expandedCategories, setExpandedCategories] = React.useState<string[]>(['basic']);
+  const [expandedCategories, setExpandedCategories] = React.useState<string[]>(['basic', 'blog-specific']);
 
   const handleAddBlock = (type: UnifiedBlockType) => {
     addBlock(type);
@@ -143,7 +159,7 @@ export const BlockMenu: React.FC<BlockMenuProps> = ({ className = '' }) => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.currentTarget.value)}
+            onChange={(e) => setSearchQuery(e.currentTarget.value)}
             placeholder="Search blocks..."
             className="w-full pl-9 pr-4 py-2 bg-gray-100 dark:bg-gray-800 border-0 rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
           />

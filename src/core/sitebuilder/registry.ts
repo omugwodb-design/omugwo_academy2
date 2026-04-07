@@ -94,7 +94,12 @@ import { WebinarGridBlock } from "./blocks/webinar-grid-block";
 import { ContactFormBlock } from "./blocks/contact-form-block";
 import { ContactInfoBlock } from "./blocks/contact-info-block";
 import { webinarGridBlockSchema, contactFormBlockSchema, contactInfoBlockSchema } from "./blocks/webinar-grid-block-schema";
+import { TimelineBlock, timelineBlockSchema } from "./blocks/timeline-block";
+import { BentoGridBlock, bentoGridBlockSchema } from "./blocks/bento-grid-block";
+import { ComparisonBlock, comparisonBlockSchema } from "./blocks/comparison-block";
+import { MapBlock, mapBlockSchema } from "./blocks/map-block";
 import { InteractiveCourseHeroBlock, interactiveCourseHeroBlockSchema } from "./blocks/interactive-course-hero-block";
+
 import { CinematicCourseHeroBlock, cinematicCourseHeroBlockSchema } from "./blocks/cinematic-course-hero-block";
 import { MinimalistCourseHeroBlock, minimalistCourseHeroBlockSchema } from "./blocks/minimalist-course-hero-block";
 import { LuxuryCourseHeroBlock, luxuryCourseHeroBlockSchema } from "./blocks/luxury-course-hero-block";
@@ -1341,6 +1346,55 @@ export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
     },
     propSchema: footerBlockSchema,
   },
+
+  timeline: withUniversal({
+    type: "timeline",
+    label: "Timeline Roadmap",
+    icon: GitBranch,
+    category: "marketing",
+    component: TimelineBlock,
+    defaultProps: {
+      title: "The Journey",
+      subtitle: "Step-by-step guidance through every phase.",
+    },
+    propSchema: timelineBlockSchema,
+  }),
+  bento_grid: withUniversal({
+    type: "bento_grid",
+    label: "Bento Feature Grid",
+    icon: LayoutGrid,
+    category: "marketing",
+    component: BentoGridBlock,
+    defaultProps: {
+      title: "Premium Features",
+      subtitle: "Designed for excellence.",
+    },
+    propSchema: bentoGridBlockSchema,
+  }),
+  comparison: withUniversal({
+    type: "comparison",
+    label: "Comparison Table",
+    icon: SplitSquareHorizontal,
+    category: "marketing",
+    component: ComparisonBlock,
+    defaultProps: {
+      title: "Choose Your Plan",
+      subtitle: "Find the perfect fit for your needs.",
+    },
+    propSchema: comparisonBlockSchema,
+  }),
+  map: withUniversal({
+    type: "map",
+    label: "Location Map",
+    icon: MapPinned,
+    category: "structural",
+    component: MapBlock,
+    defaultProps: {
+      title: "Our Location",
+      subtitle: "Where to find us.",
+    },
+    propSchema: mapBlockSchema,
+  }),
 };
 
 // Grouped blocks for sidebar display
@@ -1350,8 +1404,8 @@ export const BLOCK_CATEGORIES = [
   { id: "webinar", label: "Webinar Blocks", blocks: ["webinar_registration", "webinar_grid"] },
   { id: "community", label: "Community", blocks: ["community_discussions"] },
   { id: "social_proof", label: "Social Proof", blocks: ["testimonials", "logo_cloud"] },
-  { id: "marketing", label: "Marketing", blocks: ["features", "cta", "faq", "stats", "newsletter", "content", "blog_posts", "team", "video", "countdown", "gallery", "campaign_story"] },
-  { id: "structural", label: "Structure", blocks: ["navigation", "footer", "contact", "contact_form", "contact_info"] },
+  { id: "marketing", label: "Marketing", blocks: ["features", "cta", "faq", "stats", "newsletter", "content", "blog_posts", "team", "video", "countdown", "gallery", "campaign_story", "timeline", "bento_grid", "comparison"] },
+  { id: "structural", label: "Structure", blocks: ["navigation", "footer", "contact", "contact_form", "contact_info", "map"] },
 ];
 
 // Get blocks by category

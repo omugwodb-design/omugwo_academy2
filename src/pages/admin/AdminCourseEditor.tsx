@@ -71,6 +71,10 @@ export const AdminCourseEditor: React.FC = () => {
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [isPublished, setIsPublished] = useState(false);
   const [instructorId, setInstructorId] = useState<string>('');
+  const [rating, setRating] = useState('4.8');
+  const [ratingCount, setRatingCount] = useState('12');
+  const [studentCount, setStudentCount] = useState('0');
+  const [tags, setTags] = useState('');
   const [instructors, setInstructors] = useState<{ id: string; full_name: string; email: string }[]>([]);
 
   // Curriculum state
@@ -123,6 +127,10 @@ export const AdminCourseEditor: React.FC = () => {
         setThumbnailUrl(course.thumbnail_url || '');
         setIsPublished(course.is_published || false);
         setInstructorId(course.instructor_id || '');
+        setRating(course.rating ? String(course.rating) : '4.8');
+        setRatingCount(course.rating_count ? String(course.rating_count) : '12');
+        setStudentCount(course.student_count ? String(course.student_count) : '0');
+        setTags(course.tags || '');
       }
       const mods = await getModules(id);
       const parsedMods = mods?.map(m => ({
@@ -152,11 +160,25 @@ export const AdminCourseEditor: React.FC = () => {
     }
     setIsSaving(true);
     try {
+      const courseData = { 
+        title, 
+        description, 
+        price: parseFloat(price) || 0, 
+        category, 
+        difficulty_level: level.toLowerCase(), 
+        thumbnail_url: thumbnailUrl, 
+        instructor_id: instructorId || undefined,
+        rating: parseFloat(rating) || 4.8,
+        rating_count: parseInt(ratingCount) || 0,
+        student_count: parseInt(studentCount) || 0,
+        tags: tags
+      };
+
       if (isEditing && courseId) {
-        await updateCourse(courseId, { title, description, price: parseFloat(price) || 0, category, difficulty_level: level.toLowerCase(), thumbnail_url: thumbnailUrl, instructor_id: instructorId });
+        await updateCourse(courseId, courseData);
         toast.success('Course updated!');
       } else {
-        const course = await createCourse({ title, description, price: parseFloat(price) || 0, category, difficulty_level: level.toLowerCase(), thumbnail_url: thumbnailUrl, instructor_id: instructorId || undefined });
+        const course = await createCourse(courseData);
         toast.success('Course created!');
         
         // Auto-create sales page for the new course
@@ -568,16 +590,41 @@ export const AdminCourseEditor: React.FC = () => {
                       className="h-48"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Tags (comma-separated)</label>
+                    <Input 
+                      placeholder="e.g. Wellness, Recovery, Business" 
+                      value={tags} 
+                      onChange={(e: any) => setTags(e.target.value)} 
+                    />
+                  </div>
                 </div>
               </Card>
             </div>
 
             <div className="space-y-6">
               <Card className="p-6">
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Pricing</h2>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Price (NGN)</label>
-                  <Input type="number" placeholder="49000" value={price} onChange={(e) => setPrice(e.target.value)} />
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Pricing & Stats</h2>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Price (NGN)</label>
+                    <Input type="number" placeholder="49000" value={price} onChange={(e) => setPrice(e.currentTarget.value)} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Rating (0-5)</label>
+                      <Input type="number" step="0.1" min="0" max="5" value={rating} onChange={(e) => setRating(e.currentTarget.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Rating Count</label>
+                      <Input type="number" value={ratingCount} onChange={(e) => setRatingCount(e.currentTarget.value)} />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Student Count Overwrite</label>
+                    <Input type="number" value={studentCount} onChange={(e) => setStudentCount(e.currentTarget.value)} />
+                    <p className="text-[10px] text-gray-400">Force display this many students (0 uses real enrollment count)</p>
+                  </div>
                 </div>
               </Card>
 

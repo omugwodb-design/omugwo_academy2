@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, ChangeEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -40,6 +40,17 @@ export const Checkout: React.FC = () => {
   const [discount, setDiscount] = useState(0);
 
   const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
+
+  // Auto-fill form from auth when user is logged in
+  useEffect(() => {
+    if (user && isAuthenticated) {
+      setFormData(prev => ({
+        ...prev,
+        email: user.email || prev.email,
+        fullName: user.fullName || prev.fullName,
+      }));
+    }
+  }, [user, isAuthenticated]);
 
   useEffect(() => {
     if (courseId) {
@@ -118,7 +129,9 @@ export const Checkout: React.FC = () => {
   };
 
   const handlePayment = async () => {
-    if (!isAuthenticated || !user) {
+    // For paid orders, require authentication
+    // For free orders (100% coupon), allow guest checkout
+    if (finalPrice > 0 && (!isAuthenticated || !user)) {
       navigate(`/login?next=/checkout`);
       return;
     }
@@ -132,6 +145,60 @@ export const Checkout: React.FC = () => {
     try {
       if (courses.length === 0) {
         toast.error('Your cart is empty');
+        return;
+      }
+
+      // Check if order is free (100% coupon applied)
+      if (finalPrice === 0) {
+        // For free orders, use auth user ID if available, otherwise create guest user with UUID
+        const userId = user?.id || crypto.randomUUID();
+        const isGuestCheckout = !user;
+        
+        // Skip payment flow for free orders
+        const { data: result, error: enrollError } = await supabase
+          .rpc('create_free_enrollment', {
+            _user_id: userId,
+            _course_id: courses[0].id,
+            _status: 'active',
+            _user_email: formData.email,
+            _user_name: formData.fullName
+          });
+
+        if (enrollError) {
+          console.error('Enrollment error details:', enrollError);
+          throw new Error('Failed to create enrollment');
+        }
+
+        const enrollmentResult = result as { enrollment_id: string; user_id: string; is_guest: boolean; email: string } | null;
+
+        // Record coupon usage if applied
+        if (appliedCoupon) {
+          await supabase.from('coupon_usages').insert({
+            coupon_id: appliedCoupon.id,
+            user_id: userId,
+            course_ids: courses.map((c) => c.id),
+            discount_amount: discount,
+          });
+
+          // Increment coupon usage count
+          await supabase
+            .from('coupons')
+            .update({ uses_total: (appliedCoupon.uses_total || 0) + 1 })
+            .eq('id', appliedCoupon.id);
+        }
+
+        // For guest checkouts, redirect to complete account page
+        if (enrollmentResult?.is_guest) {
+          navigate(
+            `/complete-account?email=${encodeURIComponent(formData.email)}&name=${encodeURIComponent(formData.fullName)}&enrollmentId=${encodeURIComponent(enrollmentResult.enrollment_id)}&courseId=${encodeURIComponent(courses[0].id)}`
+          );
+          return;
+        }
+
+        // Navigate to success page for logged-in users
+        navigate(
+          `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=FREE_ORDER&refId=${encodeURIComponent(enrollmentResult?.enrollment_id || '')}`
+        );
         return;
       }
 
@@ -238,7 +305,7 @@ export const Checkout: React.FC = () => {
                     label="Full Name"
                     placeholder="Enter your full name"
                     value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    onChange={(e: any) => setFormData({ ...formData, fullName: e.target.value })}
                     required
                   />
                   <Input
@@ -246,7 +313,7 @@ export const Checkout: React.FC = () => {
                     type="email"
                     placeholder="you@example.com"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    onChange={(e: any) => setFormData({ ...formData, email: e.target.value })}
                     required
                   />
                   <Input
@@ -254,7 +321,7 @@ export const Checkout: React.FC = () => {
                     type="tel"
                     placeholder="+234 xxx xxx xxxx"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    onChange={(e: any) => setFormData({ ...formData, phone: e.target.value })}
                   />
                 </div>
               </Card>
@@ -325,7 +392,7 @@ export const Checkout: React.FC = () => {
                   <Input
                     placeholder="Enter coupon code"
                     value={formData.couponCode}
-                    onChange={(e) => setFormData({ ...formData, couponCode: e.target.value })}
+                    onChange={(e: any) => setFormData({ ...formData, couponCode: e.target.value })}
                     disabled={couponApplied}
                   />
                   <Button

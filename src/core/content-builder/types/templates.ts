@@ -2,30 +2,9 @@
  * Content Templates - Pre-built templates for all builder modes
  */
 
-import type { UnifiedBlock } from '../types/blocks';
-import { createBlock } from '../types/blockRegistry';
-
-// Template Categories
-export type TemplateCategory = 
-  | 'blog' 
-  | 'landing' 
-  | 'sales' 
-  | 'course' 
-  | 'email' 
-  | 'funnel'
-  | 'website';
-
-// Template Interface
-export interface ContentTemplate {
-  id: string;
-  name: string;
-  description: string;
-  category: TemplateCategory;
-  thumbnail?: string;
-  isPremium: boolean;
-  tags: string[];
-  blocks: UnifiedBlock[];
-}
+import type { UnifiedBlock, ContentTemplate, BuilderMode } from './blocks';
+import { createBlock } from './blockRegistry';
+import { ALL_BLOG_TEMPLATES_EXTENDED } from './blog-templates-extended';
 
 // Helper to create template blocks
 const createTemplateBlocks = (blockConfigs: Array<{ type: any; content?: any; styles?: any }>): UnifiedBlock[] => {
@@ -37,11 +16,13 @@ const createTemplateBlocks = (blockConfigs: Array<{ type: any; content?: any; st
 
 // Blog Templates
 export const BLOG_TEMPLATES: ContentTemplate[] = [
+  ...ALL_BLOG_TEMPLATES_EXTENDED,
   {
     id: 'blog-standard',
     name: 'Standard Blog Post',
     description: 'Clean, readable blog post layout',
     category: 'blog',
+    mode: 'blog',
     isPremium: false,
     tags: ['blog', 'article', 'standard'],
     blocks: createTemplateBlocks([
@@ -61,6 +42,7 @@ export const BLOG_TEMPLATES: ContentTemplate[] = [
     name: 'Listicle',
     description: 'Numbered list article format',
     category: 'blog',
+    mode: 'blog',
     isPremium: false,
     tags: ['blog', 'list', 'listicle'],
     blocks: createTemplateBlocks([
@@ -79,6 +61,7 @@ export const BLOG_TEMPLATES: ContentTemplate[] = [
     name: 'How-To Guide',
     description: 'Step-by-step tutorial format',
     category: 'blog',
+    mode: 'blog',
     isPremium: false,
     tags: ['blog', 'tutorial', 'how-to'],
     blocks: createTemplateBlocks([
@@ -95,6 +78,7 @@ export const BLOG_TEMPLATES: ContentTemplate[] = [
   },
 ];
 
+
 // Landing Page Templates
 export const LANDING_TEMPLATES: ContentTemplate[] = [
   {
@@ -102,6 +86,7 @@ export const LANDING_TEMPLATES: ContentTemplate[] = [
     name: 'Lead Capture',
     description: 'Simple landing page to capture leads',
     category: 'landing',
+    mode: 'landing',
     isPremium: false,
     tags: ['landing', 'lead', 'optin'],
     blocks: createTemplateBlocks([
@@ -131,6 +116,7 @@ export const LANDING_TEMPLATES: ContentTemplate[] = [
     name: 'Product Landing',
     description: 'Showcase a product with features and benefits',
     category: 'landing',
+    mode: 'landing',
     isPremium: false,
     tags: ['landing', 'product', 'sales'],
     blocks: createTemplateBlocks([
@@ -154,6 +140,7 @@ export const LANDING_TEMPLATES: ContentTemplate[] = [
     name: 'Webinar Registration',
     description: 'Promote and register attendees for webinars',
     category: 'landing',
+    mode: 'landing',
     isPremium: false,
     tags: ['landing', 'webinar', 'event'],
     blocks: createTemplateBlocks([
@@ -187,6 +174,7 @@ export const SALES_TEMPLATES: ContentTemplate[] = [
     name: 'Long-Form Sales Page',
     description: 'Comprehensive sales page with all sections',
     category: 'sales',
+    mode: 'landing',
     isPremium: true,
     tags: ['sales', 'long-form', 'comprehensive'],
     blocks: createTemplateBlocks([
@@ -215,6 +203,7 @@ export const SALES_TEMPLATES: ContentTemplate[] = [
     name: 'Minimal Sales Page',
     description: 'Clean, focused sales page',
     category: 'sales',
+    mode: 'landing',
     isPremium: false,
     tags: ['sales', 'minimal', 'clean'],
     blocks: createTemplateBlocks([
@@ -240,6 +229,7 @@ export const COURSE_TEMPLATES: ContentTemplate[] = [
     name: 'Standard Lesson',
     description: 'Text-based lesson with media support',
     category: 'course',
+    mode: 'course',
     isPremium: false,
     tags: ['course', 'lesson', 'standard'],
     blocks: createTemplateBlocks([
@@ -258,6 +248,7 @@ export const COURSE_TEMPLATES: ContentTemplate[] = [
     name: 'Interactive Lesson',
     description: 'Lesson with interactive elements',
     category: 'course',
+    mode: 'course',
     isPremium: true,
     tags: ['course', 'lesson', 'interactive'],
     blocks: createTemplateBlocks([
@@ -277,6 +268,7 @@ export const EMAIL_TEMPLATES: ContentTemplate[] = [
     name: 'Newsletter',
     description: 'Regular newsletter format',
     category: 'email',
+    mode: 'email',
     isPremium: false,
     tags: ['email', 'newsletter', 'regular'],
     blocks: createTemplateBlocks([
@@ -294,6 +286,7 @@ export const EMAIL_TEMPLATES: ContentTemplate[] = [
     name: 'Welcome Email',
     description: 'Onboarding welcome email',
     category: 'email',
+    mode: 'email',
     isPremium: false,
     tags: ['email', 'welcome', 'onboarding'],
     blocks: createTemplateBlocks([
@@ -311,6 +304,7 @@ export const EMAIL_TEMPLATES: ContentTemplate[] = [
     name: 'Promotional Email',
     description: 'Sales and promotional email',
     category: 'email',
+    mode: 'email',
     isPremium: false,
     tags: ['email', 'promo', 'sales'],
     blocks: createTemplateBlocks([
@@ -331,6 +325,7 @@ export const WEBSITE_TEMPLATES: ContentTemplate[] = [
     name: 'Homepage',
     description: 'Company homepage layout',
     category: 'website',
+    mode: 'website',
     isPremium: false,
     tags: ['website', 'homepage', 'landing'],
     blocks: createTemplateBlocks([
@@ -345,6 +340,7 @@ export const WEBSITE_TEMPLATES: ContentTemplate[] = [
     name: 'About Page',
     description: 'Company about page',
     category: 'website',
+    mode: 'website',
     isPremium: false,
     tags: ['website', 'about', 'company'],
     blocks: createTemplateBlocks([
@@ -360,6 +356,7 @@ export const WEBSITE_TEMPLATES: ContentTemplate[] = [
     name: 'Contact Page',
     description: 'Contact information page',
     category: 'website',
+    mode: 'website',
     isPremium: false,
     tags: ['website', 'contact', 'form'],
     blocks: createTemplateBlocks([
@@ -381,14 +378,14 @@ export const ALL_TEMPLATES: ContentTemplate[] = [
 ];
 
 // Get templates by category
-export const getTemplatesByCategory = (category: TemplateCategory): ContentTemplate[] => {
+export const getTemplatesByCategory = (category: string): ContentTemplate[] => {
   return ALL_TEMPLATES.filter(t => t.category === category);
 };
 
 // Get templates by tags
 export const getTemplatesByTags = (tags: string[]): ContentTemplate[] => {
   return ALL_TEMPLATES.filter(t => 
-    tags.some(tag => t.tags.includes(tag))
+    tags.some(tag => (t.tags || []).includes(tag))
   );
 };
 
@@ -403,6 +400,6 @@ export const searchTemplates = (query: string): ContentTemplate[] => {
   return ALL_TEMPLATES.filter(t => 
     t.name.toLowerCase().includes(lowerQuery) ||
     t.description.toLowerCase().includes(lowerQuery) ||
-    t.tags.some(tag => tag.toLowerCase().includes(lowerQuery))
+    (t.tags || []).some(tag => tag.toLowerCase().includes(lowerQuery))
   );
 };

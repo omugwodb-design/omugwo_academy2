@@ -56,8 +56,9 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       backgroundColor: '#111827',
       textAlign: 'center',
     },
-    allowedModes: ['website', 'landing', 'funnel'],
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
     isMultiItem: false,
+
     hasChildren: false,
     editableInline: false,
     properties: [
@@ -80,8 +81,9 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       ...defaultLayoutStyles,
       padding: { top: 64, bottom: 64, left: 24, right: 24 },
     },
-    allowedModes: ['website', 'landing', 'funnel'],
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
     isMultiItem: true,
+
     maxItems: 6,
     hasChildren: false,
     editableInline: false,
@@ -102,8 +104,9 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       padding: { top: 64, bottom: 64, left: 24, right: 24 },
       backgroundColor: '#f9fafb',
     },
-    allowedModes: ['website', 'landing', 'funnel'],
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
     isMultiItem: true,
+
     maxItems: 6,
     hasChildren: false,
     editableInline: false,
@@ -123,8 +126,9 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       ...defaultLayoutStyles,
       padding: { top: 64, bottom: 64, left: 24, right: 24 },
     },
-    allowedModes: ['website', 'landing', 'funnel'],
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
     isMultiItem: true,
+
     maxItems: 4,
     hasChildren: false,
     editableInline: false,
@@ -150,8 +154,9 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       backgroundColor: '#eff6ff',
       textAlign: 'center',
     },
-    allowedModes: ['website', 'landing', 'funnel'],
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
     isMultiItem: false,
+
     hasChildren: false,
     editableInline: false,
     properties: [
@@ -603,7 +608,8 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
     icon: 'tabs',
     defaultContent: {},
     defaultStyles: {},
-    allowedModes: ['course'],
+    allowedModes: ['course', 'blog'],
+
     isMultiItem: true,
     maxItems: 6,
     hasChildren: true,
@@ -619,7 +625,8 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
     icon: 'chevron',
     defaultContent: {},
     defaultStyles: {},
-    allowedModes: ['course'],
+    allowedModes: ['course', 'blog'],
+
     isMultiItem: true,
     maxItems: 10,
     hasChildren: true,
@@ -686,13 +693,17 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
     icon: 'clock',
     defaultContent: {},
     defaultStyles: {},
-    allowedModes: ['course'],
+    allowedModes: ['course', 'blog'],
     isMultiItem: true,
     maxItems: 20,
     hasChildren: false,
     editableInline: false,
-    properties: [],
+    properties: [
+      { name: 'title', type: 'text', label: 'Title', default: 'Timeline' },
+      { name: 'subtitle', type: 'text', label: 'Subtitle' },
+    ],
   },
+
 
   step_flow: {
     type: 'step_flow',
@@ -724,6 +735,78 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
     editableInline: false,
     properties: [],
   },
+
+  bento_grid: {
+    type: 'bento_grid',
+    category: 'layout',
+    label: 'Bento Grid',
+    description: 'Modern Bento-style feature grid',
+    icon: 'grid',
+    defaultContent: {
+      title: 'Premium Features',
+      subtitle: 'Experience excellence in every detail',
+    },
+    defaultStyles: {
+      padding: { top: 64, bottom: 64, left: 24, right: 24 },
+    },
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
+    isMultiItem: true,
+    maxItems: 12,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'title', type: 'text', label: 'Title' },
+      { name: 'subtitle', type: 'text', label: 'Subtitle' },
+    ],
+  },
+
+  comparison: {
+    type: 'comparison',
+    category: 'marketing',
+    label: 'Comparison Table',
+    description: 'Detailed feature or product comparison',
+    icon: 'columns',
+    defaultContent: {
+      title: 'Compare Plans',
+      subtitle: 'Choose the best option for your needs',
+    },
+    defaultStyles: {
+      padding: { top: 64, bottom: 64, left: 24, right: 24 },
+    },
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
+    isMultiItem: true,
+    maxItems: 4,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'title', type: 'text', label: 'Title' },
+      { name: 'subtitle', type: 'text', label: 'Subtitle' },
+    ],
+  },
+
+  map: {
+    type: 'map',
+    category: 'layout',
+    label: 'Location Map',
+    description: 'Interactive Google Maps location',
+    icon: 'map',
+    defaultContent: {
+      title: 'Our Location',
+      address: 'Lagos, Nigeria',
+    },
+    defaultStyles: {
+      padding: { top: 48, bottom: 48, left: 24, right: 24 },
+    },
+    allowedModes: ['website', 'blog', 'landing', 'funnel'],
+    isMultiItem: false,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'title', type: 'text', label: 'Title' },
+      { name: 'address', type: 'text', label: 'Address' },
+    ],
+  },
+
 
   interactive_quiz: {
     type: 'interactive_quiz',

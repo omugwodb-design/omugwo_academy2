@@ -32,6 +32,9 @@ const sidebarItems = [
   { id: 'webinars', label: 'Webinars', icon: Video, path: '/admin/webinars' },
   { id: 'certificates', label: 'Certificates', icon: Award, path: '/admin/certificates' },
   { id: 'leads', label: 'Leads & Funnels', icon: Mail, path: '/admin/leads' },
+  { id: 'funnels', label: 'Sales Funnels', icon: TrendingUp, path: '/admin/funnels' },
+  { id: 'funnel-analytics', label: 'Funnel Analytics', icon: BarChart3, path: '/admin/analytics/funnels' },
+  { id: 'emails', label: 'Email Marketing', icon: Mail, path: '/admin/emails' },
   { id: 'systeme', label: 'Systeme.io', icon: Workflow, path: '/admin/integrations/systeme' },
   { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' },
 ];

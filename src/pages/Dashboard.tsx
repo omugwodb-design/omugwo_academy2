@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BookOpen, Play, Users, Award, Clock, ArrowRight,
@@ -46,6 +46,7 @@ import { useNavigate } from 'react-router-dom';
 export const Dashboard: React.FC = () => {
   const { user } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [enrolledCourses, setEnrolledCourses] = React.useState<any[]>([]);
   const [dashboardStats, setDashboardStats] = React.useState({
     coursesEnrolled: 0,
@@ -69,7 +70,7 @@ export const Dashboard: React.FC = () => {
       if (!user?.id) return;
       setIsLoading(true);
       try {
-        // Fetch enrollments
+        // Fetch enrollments with user_id as text
         const { data: enrollments, error } = await supabase
           .from('enrollments')
           .select('*, course:courses(*)')
@@ -77,13 +78,13 @@ export const Dashboard: React.FC = () => {
 
         if (error) throw error;
 
-        // Fetch lesson progress
+        // Fetch lesson progress with user_id as text
         const { data: progress } = await supabase
           .from('lesson_progress')
-          .select('id, lesson_id, is_completed, watch_time_seconds, completed_at, lessons(title)')
+          .select('lesson_id, is_completed, watch_time_seconds, completed_at')
           .eq('user_id', user.id);
 
-        // Fetch badges
+        // Fetch badges with user_id as text
         const { data: userBadges } = await supabase
           .from('user_badges')
           .select('*, badge:badges(*)')
@@ -108,12 +109,13 @@ export const Dashboard: React.FC = () => {
           const course = enr.course;
           if (!course) return null;
 
+          // Fetch modules and lessons for this course to calculate counts
           const { data: modules } = await supabase
             .from('modules')
             .select('id, lessons(id)')
             .eq('course_id', course.id);
 
-          const totalLessons = modules?.reduce((acc, mod) => acc + (mod.lessons?.length || 0), 0) || 0;
+          const totalLessonsCount = modules?.reduce((acc, mod) => acc + (mod.lessons?.length || 0), 0) || 0;
 
           let completedCount = 0;
           if (modules && progress) {
@@ -121,15 +123,16 @@ export const Dashboard: React.FC = () => {
             completedCount = progress.filter(p => p.is_completed && lessonIds.includes(p.lesson_id)).length;
           }
 
-          const progressPct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+          // Use the database-calculated progress directly for 100% alignment
+          const progressPct = enr.progress || 0;
 
           return {
             id: course.id,
             title: course.title,
             progress: progressPct,
-            nextLesson: "Continue Learning",
+            nextLesson: progressPct >= 100 ? "Review Course" : "Continue Learning",
             image: course.thumbnail_url || "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=400",
-            totalLessons,
+            totalLessons: totalLessonsCount,
             completedLessons: completedCount,
             slug: course.slug
           };
@@ -137,24 +140,38 @@ export const Dashboard: React.FC = () => {
 
         setEnrolledCourses(coursesWithProgress.filter(Boolean));
 
-        // Format achievements
+        // Format achievements - Merge DB badges with hardcoded ones
+        const dbBadgeNames = new Set(userBadges?.map(ub => (ub.badge as any)?.name) || []);
+        
         const formattedAchievements = [
-          { name: "First Steps", description: "Complete your first lesson", earned: lessonsDone > 0 },
-          { name: "Week 1 Champion", description: "Complete 7 lessons", earned: lessonsDone >= 7 },
-          { name: "Course Graduate", description: "Complete a full course", earned: coursesWithProgress.some(c => c && c.progress === 100) },
+          { 
+            name: "First Steps", 
+            description: "Complete your first lesson", 
+            earned: lessonsDone > 0 || dbBadgeNames.has("First Steps") 
+          },
+          { 
+            name: "Week 1 Champion", 
+            description: "Complete 10 lessons", 
+            earned: lessonsDone >= 10 || dbBadgeNames.has("Fast Learner") 
+          },
+          { 
+            name: "Course Graduate", 
+            description: "Complete a full course", 
+            earned: coursesWithProgress.some(c => c && c.progress >= 100) || dbBadgeNames.has("Course Closer") 
+          },
         ];
-        // Add badges from db
-        if (userBadges) {
-          userBadges.forEach(ub => {
-            if (ub.badge) {
-              formattedAchievements.push({
-                name: ub.badge.name,
-                description: ub.badge.description || "Earned badge",
-                earned: true
-              });
-            }
-          });
-        }
+
+        // Add any extra badges from the database that aren't in the standard list
+        (userBadges || []).forEach(ub => {
+          const b = (ub as any).badge;
+          if (b && !["First Steps", "Fast Learner", "Course Closer"].includes(b.name)) {
+            formattedAchievements.push({
+              name: b.name,
+              description: b.description || "Earned badge",
+              earned: true
+            });
+          }
+        });
         setDynamicAchievements(formattedAchievements);
 
         // Fetch recent events
@@ -185,7 +202,7 @@ export const Dashboard: React.FC = () => {
           completedProgress.slice(0, 3).forEach(p => {
             activities.push({
               action: "Completed lesson",
-              item: (Array.isArray(p.lessons) ? p.lessons[0]?.title : (p.lessons as any)?.title) || 'A lesson',
+              item: 'A course lesson',
               time: new Date(p.completed_at).toLocaleDateString(),
               timestamp: new Date(p.completed_at).getTime()
             });
@@ -212,7 +229,7 @@ export const Dashboard: React.FC = () => {
     };
 
     fetchDashboardData();
-  }, [user?.id]);
+  }, [user?.id, location.pathname]);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 pt-20 pb-12 transition-colors duration-300">
@@ -255,7 +272,7 @@ export const Dashboard: React.FC = () => {
                   <Play className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                   Continue Learning
                 </h2>
-                <Link to="/my-courses" className="text-primary-600 dark:text-primary-400 text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
+                <Link to="/dashboard" className="text-primary-600 dark:text-primary-400 text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
                   View All &rarr;
                 </Link>
               </div>
@@ -268,7 +285,7 @@ export const Dashboard: React.FC = () => {
                   </div>
                 ) : enrolledCourses.length > 0 ? (
                   enrolledCourses.map((course) => (
-                    <Link key={course.id} to={`/courses/${course.slug || course.id}/learn`} className="block">
+                    <Link key={course.id} to={`/learn/${course.id}`} className="block">
                       <Card hover className="p-0 overflow-hidden bg-white/70 dark:bg-gray-900/50 backdrop-blur-md border border-gray-100 dark:border-gray-800/60 shadow-sm transition-all duration-300 hover:shadow-xl hover:border-gray-200 dark:hover:border-gray-700/60 group">
                         <div className="flex flex-col sm:flex-row">
                           <div className="relative w-full sm:w-48 h-36">

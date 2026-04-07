@@ -38,6 +38,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     '/courses/',
   ];
   
+  // App routes that should show Header (but not Footer)
+  const appRoutesWithHeader = [
+    '/dashboard',
+    '/my-courses',
+    '/learn/',
+    '/certificates/',
+  ];
+  
   // Check if current path is a public route
   const isPublicRoute = publicRoutes.some(route => {
     // Root route should only match exactly '/', not all paths
@@ -52,22 +60,35 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     return path === route || path === route + '/' || path.startsWith(route + '/');
   });
   
+  // Check if current path is an app route that should show header
+  const isAppRouteWithHeader = appRoutesWithHeader.some(route => {
+    if (route.endsWith('/')) {
+      return path.startsWith(route);
+    }
+    return path === route || path.startsWith(route + '/');
+  });
+  
   // Also check for hardcoded course pages
   const isCoursePage = path.startsWith('/courses/') && !path.includes('/learn/') && !path.includes('/preview/');
   
   // Site builder should never show global Header/Footer
   const isSiteBuilder = path.startsWith('/admin/site-builder');
   
-  // Show chrome only on public routes (not site builder, not protected app routes)
-  const showChrome = (isPublicRoute || isCoursePage) && !isSiteBuilder;
+  // Admin routes should not show the public header
+  const isAdminRoute = path.startsWith('/admin') && !isSiteBuilder;
+  
+  // Show header on public routes or app routes (but not admin/site-builder)
+  const showHeader = (isPublicRoute || isCoursePage || isAppRouteWithHeader) && !isSiteBuilder && !isAdminRoute;
+  // Show footer only on public routes (not app routes)
+  const showFooter = (isPublicRoute || isCoursePage) && !isSiteBuilder && !isAdminRoute;
 
   return (
     <div className="min-h-screen flex flex-col">
-      {showChrome && <Header />}
+      {showHeader && <Header />}
       <main className="flex-1">
         {children || <Outlet />}
       </main>
-      {showChrome && <Footer />}
+      {showFooter && <Footer />}
     </div>
   );
 };

@@ -2,6 +2,9 @@ import { Block, Template } from "./types";
 import { BLOCK_DEFINITIONS } from "./registry";
 import { COURSE_SALES_TEMPLATES } from "./course-sales-templates";
 import { COURSE_LAYOUT_TEMPLATES } from "./course-layout-templates";
+import { LAYOUT_TEMPLATES_EXTENDED } from "./layout-templates-extended";
+import { BLOG_TEMPLATES_EXTENDED } from "./blog-templates-extended";
+
 
 const id = () => Math.random().toString(36).substr(2, 9);
 
@@ -155,5 +158,7 @@ export const EXACT_REPLICA_TEMPLATES: Template[] = [
 export const TEMPLATES: Template[] = [
     ...EXACT_REPLICA_TEMPLATES,
     ...COURSE_SALES_TEMPLATES,
-    ...COURSE_LAYOUT_TEMPLATES
+    ...COURSE_LAYOUT_TEMPLATES,
+    ...LAYOUT_TEMPLATES_EXTENDED,
+    ...BLOG_TEMPLATES_EXTENDED
 ];

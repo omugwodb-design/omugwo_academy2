@@ -15,3 +15,5 @@ export * from './AdminCourseAnalytics';
 export * from './AdminBlogs';
 export * from './AdminBlogEditor';
 export * from './AdminContentBuilder';
+export * from './AdminEmails';
+export * from './AdminFunnelAnalytics';

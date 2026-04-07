@@ -318,17 +318,18 @@ export const HeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, sele
                   />
                 </span>
               )}
-              <InlineText
-                element="h1"
-                className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]"
-                value={title || ""}
-                onChange={(val) => handleChange("title", val)}
-                selected={selected}
-              />
-              {titleHighlight && (
-                <div className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]">
-                  {renderTitle()}
-                </div>
+              {selected ? (
+                <InlineText
+                  element="h1"
+                  className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]"
+                  value={title || ""}
+                  onChange={(val) => handleChange("title", val)}
+                  selected={selected}
+                />
+              ) : (
+                <h1 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]">
+                  {titleHighlight ? renderTitle() : title || ""}
+                </h1>
               )}
               <InlineText
                 element="p"
@@ -413,17 +414,18 @@ export const HeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, sele
               {badgeText}
             </span>
           )}
-          <InlineText
-            element="h1"
-            className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]"
-            value={title || ""}
-            onChange={(val) => handleChange("title", val)}
-            selected={selected}
-          />
-          {titleHighlight && (
-            <div className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]">
-              {renderTitle()}
-            </div>
+          {selected ? (
+            <InlineText
+              element="h1"
+              className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]"
+              value={title || ""}
+              onChange={(val) => handleChange("title", val)}
+              selected={selected}
+            />
+          ) : (
+            <h1 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-gray-900 leading-[1.1]">
+              {titleHighlight ? renderTitle() : title || ""}
+            </h1>
           )}
           <InlineText
             element="p"
@@ -481,17 +483,18 @@ export const HeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, sele
         )}
         {renderOverlay()}
         <AnimationWrapper animation={animConfig} className={cn("relative z-10 mx-auto px-4 md:px-8", containerSize)}>
-          <InlineText
-            element="h1"
-            className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-white leading-[1.1]"
-            value={title || ""}
-            onChange={(val) => handleChange("title", val)}
-            selected={selected}
-          />
-          {titleHighlight && (
-            <div className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-white leading-[1.1]">
-              {renderTitle()}
-            </div>
+          {selected ? (
+            <InlineText
+              element="h1"
+              className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-white leading-[1.1]"
+              value={title || ""}
+              onChange={(val) => handleChange("title", val)}
+              selected={selected}
+            />
+          ) : (
+            <h1 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tight mb-6 text-white leading-[1.1]">
+              {titleHighlight ? renderTitle() : title || ""}
+            </h1>
           )}
           <InlineText
             element="p"
@@ -572,27 +575,28 @@ export const HeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, sele
           </span>
         )}
 
-        <InlineText
-          element="h1"
-          className={cn(
-            "text-4xl md:text-6xl font-black tracking-tight mb-6",
-            contentAlign === "center" && "text-center",
-            contentAlign === "right" && "text-right",
-            isDark ? "text-white" : "text-gray-900"
-          )}
-          value={title || ""}
-          onChange={(val) => handleChange("title", val)}
-          selected={selected}
-        />
-        {titleHighlight && (
-          <div className={cn(
+        {selected ? (
+          <InlineText
+            element="h1"
+            className={cn(
+              "text-4xl md:text-6xl font-black tracking-tight mb-6",
+              contentAlign === "center" && "text-center",
+              contentAlign === "right" && "text-right",
+              isDark ? "text-white" : "text-gray-900"
+            )}
+            value={title || ""}
+            onChange={(val) => handleChange("title", val)}
+            selected={selected}
+          />
+        ) : (
+          <h1 className={cn(
             "text-4xl md:text-6xl font-black tracking-tight mb-6",
             contentAlign === "center" && "text-center",
             contentAlign === "right" && "text-right",
             isDark ? "text-white" : "text-gray-900"
           )}>
-            {renderTitle()}
-          </div>
+            {titleHighlight ? renderTitle() : title || ""}
+          </h1>
         )}
 
         <InlineText

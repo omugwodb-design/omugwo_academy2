@@ -60,6 +60,10 @@ export type UnifiedBlockType =
   | 'step_flow'
   | 'progress_tracker'
   | 'interactive_quiz'
+  | 'bento_grid'
+  | 'comparison'
+  | 'map'
+
   
   // Marketing Blocks
   | 'lead_form'
@@ -98,8 +102,10 @@ export const BLOCKS_BY_MODE: Record<BuilderMode, UnifiedBlockType[]> = {
     'interactive_quiz', 'button', 'countdown', 'divider', 'spacer'
   ],
   blog: [
+    'hero', 'features', 'testimonials', 'pricing', 'cta', 'grid', 'columns', 'divider', 'spacer', 'container',
     'heading', 'paragraph', 'image', 'video', 'gallery', 'quote', 'list', 'table', 'code', 'embed', 'file', 'audio',
-    'button', 'author_box', 'related_posts', 'newsletter_signup', 'divider', 'spacer', 'countdown'
+    'button', 'author_box', 'related_posts', 'newsletter_signup', 'divider', 'spacer', 'countdown',
+    'timeline', 'tabs', 'accordion', 'bento_grid', 'comparison', 'map', 'social_proof', 'trust_badges'
   ],
   landing: [
     'hero', 'features', 'testimonials', 'pricing', 'cta', 'grid', 'columns', 'divider', 'spacer',
@@ -388,6 +394,8 @@ export interface ContentTemplate {
   category: string;
   thumbnail?: string;
   mode: BuilderMode;
+  isPremium: boolean;
+  isFeatured?: boolean;
   blocks: UnifiedBlock[];
   globalStyles?: Partial<BlockStyles>;
   isSystem?: boolean;

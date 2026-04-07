@@ -43,8 +43,11 @@ export const Courses: React.FC = () => {
         return {
           ...course,
           image: thumbnail ? thumbnail : fallbackImage,
-          rating: 4.8, // Fallback for now
-          students: 0, // Fallback for now
+          rating: course.rating || 4.8,
+          rating_count: course.rating_count || 0,
+          students: course.student_count || 0,
+          student_count: course.student_count || 0,
+          tags: course.tags || '',
           icon: GraduationCap,
           lessons: 0,
           instructor,

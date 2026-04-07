@@ -1,4 +1,10 @@
 import React from 'react';
+import { 
+  GripVertical, Trash2, Copy, Plus, Type, FileText, Image, Video, 
+  MousePointer, Quote, List, Minus, Layout, Star, Users, BarChart, 
+  ArrowRight, Shield, Globe, Clock, CheckSquare, ChevronDown, 
+  Map as MapIcon 
+} from 'lucide-react';
 import type { UnifiedBlock, BlockStyles } from '../types/blocks';
 
 interface BlockRendererProps {
@@ -256,6 +262,221 @@ const SpacerBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   return <div style={{ height }} className="w-full" />;
 };
 
+// Table Block Component
+const TableBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { headers = [], rows = [] } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="overflow-x-auto my-6">
+      <table className="w-full border-collapse border border-gray-200 dark:border-gray-700">
+        <thead>
+          <tr className="bg-gray-50 dark:bg-gray-800">
+            {headers.map((header: string, i: number) => (
+              <th key={i} className="border border-gray-200 dark:border-gray-700 px-4 py-2 text-left font-bold">{header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row: string[], i: number) => (
+            <tr key={i} className={i % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50/50 dark:bg-gray-800/50'}>
+              {row.map((cell: string, j: number) => (
+                <td key={j} className="border border-gray-200 dark:border-gray-700 px-4 py-2">{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+// Code Block Component
+const CodeBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { code = '', language = 'javascript' } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="my-6 rounded-lg overflow-hidden">
+      <div className="bg-gray-800 text-gray-400 px-4 py-1 text-xs font-mono flex justify-between items-center">
+        <span>{language}</span>
+      </div>
+      <pre className="bg-gray-900 text-gray-100 p-4 overflow-x-auto font-mono text-sm leading-relaxed">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+};
+
+// Embed Block Component
+const EmbedBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { embedCode = '' } = block.content;
+  return <div className="my-6" dangerouslySetInnerHTML={{ __html: embedCode }} />;
+};
+
+// Author Box Block Component
+const AuthorBoxBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { name = 'Author Name', bio = '', avatar = '' } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="flex items-center gap-6 p-8 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700 my-12">
+      {avatar && (
+        <img src={avatar} alt={name} className="w-20 h-20 rounded-full object-cover" />
+      )}
+      <div>
+        <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{name}</h4>
+        <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{bio}</p>
+      </div>
+    </div>
+  );
+};
+
+// Related Posts Block Component
+const RelatedPostsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { heading = 'Related Posts', count = 3 } = block.content;
+  return (
+    <div className="my-12">
+      <h3 className="text-2xl font-bold mb-6">{heading}</h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[...Array(count)].map((_, i) => (
+          <div key={i} className="group cursor-pointer">
+            <div className="aspect-video bg-gray-100 rounded-xl mb-3 overflow-hidden">
+              <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-100 group-hover:scale-105 transition-transform duration-500" />
+            </div>
+            <h4 className="font-bold text-gray-900 group-hover:text-primary-600 transition-colors line-clamp-2">The future of maternal health in the digital age</h4>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Newsletter Signup Block Component
+const NewsletterSignupBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { heading = 'Subscribe', subheading = '', buttonText = 'Subscribe' } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="p-10 bg-indigo-600 rounded-3xl text-white text-center my-12">
+      <h3 className="text-3xl font-bold mb-3">{heading}</h3>
+      {subheading && <p className="text-indigo-100 mb-8 max-w-lg mx-auto">{subheading}</p>}
+      <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+        <input 
+          type="email" 
+          placeholder="Enter your email" 
+          className="flex-1 px-4 py-3 rounded-xl text-gray-900 outline-none focus:ring-2 focus:ring-indigo-400"
+        />
+        <button className="px-6 py-3 bg-white text-indigo-600 font-bold rounded-xl hover:bg-indigo-50 transition-colors">
+          {buttonText}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Timeline Block Component
+const TimelineBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = 'Timeline', subtitle = '' } = block.content;
+  const items = (block as any).timelineItems || [
+    { id: '1', date: 'Step 1', title: 'Begin Your Journey', description: 'Description for step 1' },
+    { id: '2', date: 'Step 2', title: 'Deep Dive', description: 'Description for step 2' }
+  ];
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="py-12">
+      {title && <h3 className="text-2xl font-bold mb-2">{title}</h3>}
+      {subtitle && <p className="text-gray-500 mb-8">{subtitle}</p>}
+      <div className="space-y-8 relative before:absolute before:inset-0 before:left-8 before:w-0.5 before:bg-gray-200 dark:before:bg-gray-700">
+        {items.map((item: any, i: number) => (
+          <div key={item.id} className="relative pl-16">
+            <div className="absolute left-6 top-1.5 w-4 h-4 bg-primary-600 rounded-full border-4 border-white dark:border-gray-900" />
+            <div className="text-sm font-bold text-primary-600 mb-1">{item.date}</div>
+            <h4 className="text-lg font-bold mb-1">{item.title}</h4>
+            <p className="text-gray-600 dark:text-gray-400">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Bento Grid Block Component
+const BentoGridBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = '', subtitle = '' } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="py-12">
+      {title && <h3 className="text-3xl font-bold text-center mb-2">{title}</h3>}
+      {subtitle && <p className="text-center text-gray-500 mb-12">{subtitle}</p>}
+      <div className="grid grid-cols-4 grid-rows-2 gap-4 h-[500px]">
+        <div className="col-span-2 row-span-2 bg-gray-100 rounded-3xl p-8 flex flex-col justify-end">
+          <h4 className="text-2xl font-bold mb-2">Primary Feature</h4>
+          <p className="text-gray-600">The core of our platform experience.</p>
+        </div>
+        <div className="col-span-2 row-span-1 bg-primary-600 text-white rounded-3xl p-8">
+          <h4 className="text-xl font-bold mb-2">Modern Learning</h4>
+        </div>
+        <div className="col-span-1 row-span-1 bg-amber-100 rounded-3xl p-6">
+          <h4 className="font-bold">24/7 Support</h4>
+        </div>
+        <div className="col-span-1 row-span-1 bg-emerald-100 rounded-3xl p-6">
+          <h4 className="font-bold">Global Village</h4>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Comparison Block Component
+const ComparisonBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = '', subtitle = '' } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="py-12">
+      {title && <h3 className="text-3xl font-bold text-center mb-2">{title}</h3>}
+      {subtitle && <p className="text-center text-gray-500 mb-12">{subtitle}</p>}
+      <div className="grid grid-cols-3 gap-0 border border-gray-200 rounded-2xl overflow-hidden shadow-xl">
+        <div className="bg-gray-50 p-6 flex items-center font-bold">Feature</div>
+        <div className="bg-white p-6 text-center font-bold">Basic</div>
+        <div className="bg-indigo-50 p-6 text-center font-bold">Premium</div>
+        
+        <div className="bg-gray-50/50 p-4 border-t border-gray-200">Video Content</div>
+        <div className="bg-white p-4 text-center border-t border-gray-200 text-emerald-500">âœ“</div>
+        <div className="bg-indigo-50/50 p-4 text-center border-t border-gray-200 text-emerald-500">âœ“</div>
+        
+        <div className="bg-gray-50/50 p-4 border-t border-gray-200">Personal Coaching</div>
+        <div className="bg-white p-4 text-center border-t border-gray-200 text-red-400">âœ•</div>
+        <div className="bg-indigo-50/50 p-4 text-center border-t border-gray-200 text-emerald-500">âœ“</div>
+      </div>
+    </div>
+  );
+};
+
+// Map Block Component
+const MapBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = '', address = 'Lagos, Nigeria' } = block.content;
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="py-8">
+      {title && <h3 className="text-2xl font-bold mb-4">{title}</h3>}
+      <div className="aspect-video bg-gray-100 rounded-3xl overflow-hidden relative border border-gray-200">
+        <div className="absolute inset-0 flex items-center justify-center text-gray-400">
+          <div className="text-center">
+            <p className="font-bold text-lg text-gray-600 mb-1">{address}</p>
+            <p className="text-sm">[Interactive Google Map Embedded Here]</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
 // Hero Block Component
 const HeroBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   const { 
@@ -369,8 +590,76 @@ const TestimonialsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   );
 };
 
+// Tabs Block Component
+const TabsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = 'Table of Contents' } = block.content;
+  const items = (block as any).items || [
+    { id: '1', title: 'Chapter 1' },
+    { id: '2', title: 'Chapter 2' }
+  ];
+  const [activeTab, setActiveTab] = React.useState(0);
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="my-10">
+      {title && <h3 className="text-xl font-bold mb-4">{title}</h3>}
+      <div className="flex border-b border-gray-100 dark:border-gray-800 mb-6 overflow-x-auto">
+        {items.map((item: any, i: number) => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(i)}
+            className={`px-6 py-3 text-sm font-bold transition-all border-b-2 whitespace-nowrap ${activeTab === i ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+          >
+            {item.title}
+          </button>
+        ))}
+      </div>
+      <div className="p-6 bg-gray-50/50 dark:bg-gray-800/30 rounded-2xl min-h-[100px]">
+        {/* Children would normally go here in a real nested implementation */}
+        <p className="text-gray-500 italic">Tab content for {items[activeTab]?.title} goes here...</p>
+      </div>
+    </div>
+  );
+};
+
+// Accordion Block Component
+const AccordionBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = 'Frequently Asked Questions' } = block.content;
+  const items = (block as any).items || [
+    { id: '1', title: 'What is the recovery period?', content: 'Usually 6 to 8 weeks.' },
+    { id: '2', title: 'Can I exercise immediately?', content: 'Consult your doctor first.' }
+  ];
+  const [openIndex, setOpenIndex] = React.useState<number | null>(0);
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="my-10">
+      {title && <h3 className="text-2xl font-bold mb-6">{title}</h3>}
+      <div className="space-y-3">
+        {items.map((item: any, i: number) => (
+          <div key={item.id} className="border border-gray-100 dark:border-gray-700 rounded-2xl overflow-hidden shadow-sm">
+            <button
+              onClick={() => setOpenIndex(openIndex === i ? null : i)}
+              className="w-full flex items-center justify-between p-5 text-left font-bold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            >
+              <span>{item.title}</span>
+              <ChevronDown className={`w-5 h-5 transition-transform ${openIndex === i ? 'rotate-180' : ''}`} />
+            </button>
+            {openIndex === i && (
+              <div className="p-5 pt-0 text-gray-600 dark:text-gray-400 border-t border-gray-50 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50">
+                {item.content}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // Pricing Block Component
 const PricingBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+
   const items = (block as any).items || [
     { id: '1', fields: { name: 'Basic', price: '$9', period: '/mo', features: ['Feature 1', 'Feature 2'], buttonText: 'Get Started', highlighted: false } },
     { id: '2', fields: { name: 'Pro', price: '$29', period: '/mo', features: ['All Basic', 'Feature 3', 'Feature 4'], buttonText: 'Get Started', highlighted: true } },
@@ -502,8 +791,29 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         return <DividerBlock block={block} />;
       case 'spacer':
         return <SpacerBlock block={block} />;
+      case 'table':
+        return <TableBlock block={block} />;
+      case 'code':
+        return <CodeBlock block={block} />;
+      case 'embed':
+        return <EmbedBlock block={block} />;
+      case 'author_box':
+        return <AuthorBoxBlock block={block} />;
+      case 'related_posts':
+        return <RelatedPostsBlock block={block} />;
+      case 'newsletter_signup':
+        return <NewsletterSignupBlock block={block} />;
+      case 'timeline':
+        return <TimelineBlock block={block} />;
+      case 'bento_grid':
+        return <BentoGridBlock block={block} />;
+      case 'comparison':
+        return <ComparisonBlock block={block} />;
+      case 'map':
+        return <MapBlock block={block} />;
       case 'hero':
         return <HeroBlock block={block} />;
+
       case 'features':
         return <FeaturesBlock block={block} />;
       case 'testimonials':
@@ -512,7 +822,14 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         return <PricingBlock block={block} />;
       case 'cta':
         return <CTABlock block={block} />;
+      case 'poll':
+        return <div className="p-8 bg-gray-50 rounded-xl text-center">Interactive Poll Block</div>;
+      case 'tabs':
+        return <TabsBlock block={block} />;
+      case 'accordion':
+        return <AccordionBlock block={block} />;
       case 'container':
+
       case 'columns':
       case 'grid':
         return <ContainerBlock block={block} isPreview={isPreview} />;

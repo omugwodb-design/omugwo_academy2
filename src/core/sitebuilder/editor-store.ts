@@ -432,6 +432,40 @@ export const useEditorStore = create<EditorState>((set, get) => {
     },
 
     applyTemplate: (blocks) => {
+      const { builderMode, pages, currentPageId } = get();
+      
+      // In course mode, ensure we're applying to a course_sales page
+      if (builderMode === 'course') {
+        const coursePage = pages.find(p => p.pageType === 'course_sales');
+        if (coursePage && coursePage.id !== currentPageId) {
+          // Switch to the course page first
+          set({ currentPageId: coursePage.id, selectedBlockId: null });
+          // Now push history for the course page
+          const { historyMap, historyIndexMap } = get();
+          const currentHistory = historyMap[coursePage.id] || [[]];
+          const currentIndex = historyIndexMap[coursePage.id] || 0;
+          const trimmed = currentHistory.slice(0, currentIndex + 1);
+          trimmed.push(blocks);
+          if (trimmed.length > MAX_HISTORY) {
+            trimmed.shift();
+          }
+          set({
+            historyMap: { ...historyMap, [coursePage.id]: trimmed },
+            historyIndexMap: {
+              ...historyIndexMap,
+              [coursePage.id]: trimmed.length - 1,
+            },
+          });
+          set((state) => ({
+            pages: state.pages.map((p) =>
+              p.id === coursePage.id ? { ...p, draftBlocks: blocks } : p
+            ),
+            isDirty: true,
+          }));
+          return;
+        }
+      }
+      
       pushHistory(blocks);
       set({ selectedBlockId: null });
     },

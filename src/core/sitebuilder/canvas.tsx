@@ -92,9 +92,7 @@ const BlockContainer = ({ block, children }: { block: Block; children: React.Rea
       )}
       style={style}
     >
-      <div className={cn("mx-auto", props.maxWidth || "max-w-screen-xl")}>
-        {children}
-      </div>
+      {children}
     </div>
   );
 };

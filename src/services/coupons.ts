@@ -29,8 +29,16 @@ export const couponsService = {
     if (!coupon.is_active) return { valid: false, reason: 'Coupon is inactive' };
 
     const now = new Date();
-    if (coupon.starts_at && new Date(coupon.starts_at) > now) return { valid: false, reason: 'Coupon not active yet' };
-    if (coupon.expires_at && new Date(coupon.expires_at) < now) return { valid: false, reason: 'Coupon expired' };
+    // Normalize dates to UTC for comparison to avoid timezone issues
+    const couponStartsAt = coupon.starts_at ? new Date(coupon.starts_at) : null;
+    const couponExpiresAt = coupon.expires_at ? new Date(coupon.expires_at) : null;
+    
+    if (couponStartsAt && couponStartsAt.getTime() > now.getTime()) {
+      return { valid: false, reason: 'Coupon not active yet' };
+    }
+    if (couponExpiresAt && couponExpiresAt.getTime() < now.getTime()) {
+      return { valid: false, reason: 'Coupon expired' };
+    }
 
     if (coupon.max_uses_total != null && coupon.uses_total >= coupon.max_uses_total) {
       return { valid: false, reason: 'Coupon usage limit reached' };

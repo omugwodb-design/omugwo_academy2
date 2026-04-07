@@ -106,6 +106,7 @@ interface BuilderActions {
   
   // Template Actions
   applyTemplate: (template: ContentTemplate) => void;
+  insertTemplate: (template: ContentTemplate, index?: number) => void;
   setTemplates: (templates: ContentTemplate[]) => void;
   
   // UI Actions
@@ -511,6 +512,23 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
         id: generateId(),
       }));
       state.globalStyles = template.globalStyles || {};
+      state.hasUnsavedChanges = true;
+      get().saveToHistory();
+    }),
+    
+    insertTemplate: (template, index) => set((state) => {
+      const newBlocks = template.blocks.map(b => ({
+        ...JSON.parse(JSON.stringify(b)),
+        id: generateId(),
+      }));
+      
+      const insertIndex = index !== undefined ? index : state.blocks.length;
+      state.blocks.splice(insertIndex, 0, ...newBlocks);
+      
+      if (template.globalStyles) {
+        state.globalStyles = { ...state.globalStyles, ...template.globalStyles };
+      }
+      
       state.hasUnsavedChanges = true;
       get().saveToHistory();
     }),

@@ -18,14 +18,14 @@ import {
   Certificate, VerifyCertificate, PrivacyPolicy, TermsOfService,
   RefundPolicy, Team, Careers, DynamicSitePage, SmartHome
 } from './pages/index';
-
+import { CompleteAccount } from './pages/CompleteAccount';
 import { InvitePage } from './pages/InvitePage';
 import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './pages/courses/index';
 import {
   AdminDashboard, AdminCourses, AdminUsers, AdminPayments,
   AdminWebinars, AdminCommunity, AdminLeads, AdminCertificates,
   AdminSettings, AdminCourseEditor, AdminCoupons, AdminFunnels, AdminCourseAnalytics, AdminSystemeIntegration,
-  AdminBlogs, AdminBlogEditor, AdminContentBuilder
+  AdminBlogs, AdminBlogEditor, AdminContentBuilder, AdminEmails, AdminFunnelAnalytics
 } from './pages/admin/index';
 import { SiteBuilder } from './core/sitebuilder/site-builder';
 import { CommunityApp } from './pages/community/CommunityApp';
@@ -131,6 +131,7 @@ export const App: React.FC = () => {
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/checkout/:courseId" element={<Checkout />} />
                   <Route path="/checkout/success" element={<CheckoutSuccess />} />
+                  <Route path="/complete-account" element={<CompleteAccount />} />
 
                   {/* ââââ Learning experience ââââ */}
                   <Route element={<ProtectedRoute allowedRoles={['student', 'instructor', 'admin', 'super_admin']} />}>
@@ -153,8 +154,10 @@ export const App: React.FC = () => {
                       <Route path="webinars/new" element={<AdminWebinars />} />
                       <Route path="leads" element={<AdminLeads />} />
                       <Route path="analytics/courses" element={<AdminCourseAnalytics />} />
+                      <Route path="analytics/funnels" element={<AdminFunnelAnalytics />} />
                       <Route path="funnels" element={<AdminFunnels />} />
                       <Route path="certificates" element={<AdminCertificates />} />
+                      <Route path="emails" element={<AdminEmails />} />
                       <Route path="settings" element={<AdminSettings />} />
                       <Route path="blogs" element={<AdminBlogs />} />
                       <Route path="blogs/new" element={<AdminBlogEditor />} />

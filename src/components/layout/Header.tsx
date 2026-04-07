@@ -134,99 +134,115 @@ export const Header: React.FC = () => {
               <AnimatePresence>
                 {activeDropdown === 'Courses' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[600px] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden"
+                    initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 12, scale: 0.98 }}
+                    transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[720px] bg-white/98 backdrop-blur-xl rounded-[2rem] shadow-[0_32px_120px_-20px_rgba(0,0,0,0.12)] border border-gray-100 overflow-hidden z-50 flex"
                   >
-                    <div className="p-4 bg-gradient-to-r from-primary-600 to-primary-700 text-white">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="font-bold text-lg flex items-center gap-2">
-                            <Sparkles className="w-5 h-5" />
-                            Explore Our Courses
-                          </h3>
-                          <p className="text-primary-100 text-sm mt-1">Expert-led postnatal education for African families</p>
-                        </div>
-                        <Link
-                          to="/courses"
-                          className="flex items-center gap-1 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors"
-                          onClick={() => setActiveDropdown(null)}
-                        >
-                          View All <ArrowRight className="w-4 h-4" />
-                        </Link>
-                      </div>
-                    </div>
-                    
-                    <div className="p-4 grid grid-cols-2 gap-3">
-                      {courses.slice(0, 4).map((course) => (
-                        <Link
-                          key={course.id}
-                          to={`/courses/${course.id}`}
-                          className="flex gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"
-                          onClick={() => setActiveDropdown(null)}
-                        >
-                          <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                            {course.thumbnail_url ? (
-                              <img src={course.thumbnail_url} alt={course.title} className="w-full h-full object-cover" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                <GraduationCap className="w-6 h-6" />
+                    {/* Left Sidebar: Categories */}
+                    <div className="w-[280px] bg-gray-50/50 border-r border-gray-100 p-6 flex flex-col gap-6">
+                      <div>
+                        <h4 className="text-[10px] font-black text-primary-600 uppercase tracking-[0.2em] mb-4 opacity-70">Learning Paths</h4>
+                        <div className="space-y-0.5">
+                          {[
+                            { label: 'Postnatal Wellness', icon: Heart, color: 'text-rose-500', bg: 'bg-rose-50/50' },
+                            { label: 'The Business of Care', icon: TrendingUp, color: 'text-blue-500', bg: 'bg-blue-50/50' },
+                            { label: 'Tradition & Culture', icon: Sparkles, color: 'text-amber-500', bg: 'bg-amber-50/50' },
+                            { label: 'Certifications', icon: Crown, color: 'text-purple-500', bg: 'bg-purple-50/50' },
+                          ].map((cat) => (
+                            <button 
+                              key={cat.label}
+                              className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white hover:shadow-sm transition-all group text-left"
+                            >
+                              <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-colors", cat.bg)}>
+                                <cat.icon className={cn("w-4 h-4", cat.color)} />
                               </div>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-gray-900 text-sm line-clamp-2 group-hover:text-primary-600 transition-colors">
-                              {course.title}
-                            </p>
-                            <div className="flex items-center gap-2 mt-1">
-                              {course.price === 0 ? (
-                                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Free</span>
-                              ) : (
-                                <span className="text-xs font-bold text-primary-600">₦{course.price.toLocaleString()}</span>
-                              )}
-                              {course.category && (
-                                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full capitalize">
-                                  {course.category}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </Link>
-                      ))}
-                      
-                      {courses.length === 0 && (
-                        <div className="col-span-2 py-8 text-center text-gray-500">
-                          <GraduationCap className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                          <p className="text-sm">No courses available yet</p>
+                              <span className="text-xs font-bold text-gray-600 group-hover:text-primary-600 transition-colors uppercase tracking-tight">{cat.label}</span>
+                            </button>
+                          ))}
                         </div>
-                      )}
+                      </div>
+
+                      <div className="mt-auto">
+                        <div className="p-5 rounded-2xl bg-gray-900 text-white relative overflow-hidden group/featured">
+                          <div className="absolute top-0 right-0 w-24 h-24 bg-primary-500/20 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
+                          <h4 className="text-[9px] font-black text-primary-400 uppercase tracking-widest mb-1">Live Training</h4>
+                          <p className="font-bold text-xs mb-3 leading-tight text-gray-100">Mastering Traditional Recovery</p>
+                          <button className="flex items-center gap-1.5 text-[10px] font-black bg-white text-gray-900 px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors">
+                            JOIN <Play className="w-2.5 h-2.5 fill-current" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                     
-                    <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <Link to="/courses?filter=free" className="flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 transition-colors">
-                          <Crown className="w-4 h-4" /> Free Courses
-                        </Link>
-                        <Link to="/courses?filter=popular" className="flex items-center gap-1 text-sm text-gray-600 hover:text-primary-600 transition-colors">
-                          <TrendingUp className="w-4 h-4" /> Popular
+                    {/* Right Content: Compact Grid */}
+                    <div className="flex-1 p-6 flex flex-col">
+                      <div className="flex items-center justify-between mb-5">
+                        <h3 className="text-sm font-black text-gray-900 uppercase tracking-widest opacity-80">Featured Courses</h3>
+                        <Link to="/courses" className="text-[11px] font-black text-primary-600 hover:text-primary-700 flex items-center gap-1 group/all uppercase tracking-wider">
+                          All Courses <ArrowRight className="w-3 h-3 group-hover/all:translate-x-0.5 transition-transform" />
                         </Link>
                       </div>
-                      <Link
-                        to="/courses"
-                        className="text-sm font-semibold text-primary-600 hover:text-primary-700 flex items-center gap-1"
-                        onClick={() => setActiveDropdown(null)}
-                      >
-                        Browse All Courses <ArrowRight className="w-4 h-4" />
-                      </Link>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        {courses.length > 0 ? (
+                          courses.slice(0, 4).map((course) => (
+                            <Link
+                              key={course.id}
+                              to={`/courses/${course.id}`}
+                              className="group flex gap-3 p-2.5 rounded-2xl border border-gray-50 hover:border-primary-100 hover:bg-primary-50/30 transition-all duration-300"
+                              onClick={() => setActiveDropdown(null)}
+                            >
+                              <div className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+                                {course.thumbnail_url ? (
+                                  <img src={course.thumbnail_url} alt={course.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                                ) : (
+                                  <div className="w-full h-full bg-gray-50 flex items-center justify-center">
+                                    <GraduationCap className="w-6 h-6 text-gray-300" />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex flex-col justify-center min-w-0">
+                                <h4 className="font-bold text-gray-900 text-[11px] leading-tight line-clamp-2 group-hover:text-primary-600 transition-colors mb-1 uppercase tracking-tight">
+                                  {course.title}
+                                </h4>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] font-black text-primary-600 font-sans">
+                                    {course.price > 0 ? `₦${course.price.toLocaleString()}` : 'FREE'}
+                                  </span>
+                                </div>
+                              </div>
+                            </Link>
+                          ))
+                        ) : (
+                          <div className="col-span-2 py-10 text-center">
+                            <p className="text-gray-400 text-[11px] font-bold uppercase tracking-widest">New Content Coming Soon</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Footer */}
+                      <div className="mt-auto pt-5 border-t border-gray-100 flex items-center justify-between">
+                         <div className="flex items-center gap-3">
+                            <div className="flex -space-x-1.5">
+                              {[1,2,3].map(i => (
+                                <img key={i} src={`https://i.pravatar.cc/100?u=${i}`} className="w-5 h-5 rounded-full border-2 border-white" alt="" />
+                              ))}
+                            </div>
+                            <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">2.4k+ Learning</span>
+                         </div>
+                         <Link to="/courses?filter=popular" className="text-[10px] font-black text-gray-400 hover:text-primary-600 transition-colors uppercase tracking-widest">Most Popular</Link>
+                      </div>
                     </div>
                   </motion.div>
                 )}
+
               </AnimatePresence>
-            </div>
+              </div>
 
             {/* Other Nav Items */}
+
             {staticNavItems.map((item) => (
               <div
                 key={item.label}
