@@ -23,7 +23,7 @@ Go to your Supabase Dashboard:
 
 In Supabase SQL Editor, run:
 ```sql
--- Update site config with correct site URL
+-- Update site config with correct site URL.
 UPDATE public.site_config 
 SET site_url = 'http://localhost:3000' 
 WHERE site_id = 'default';
