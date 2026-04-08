@@ -18,7 +18,10 @@ export const minimalistCourseCurriculumBlockSchema: PropSchema[] = [
         name: "lessons",
         label: "Lessons",
         type: "array",
-        arrayItemSchema: [{ name: "text", label: "Lesson", type: "text" }],
+        arrayItemSchema: [
+          { name: "title", label: "Lesson Title", type: "text" },
+          { name: "duration", label: "Duration", type: "text" }
+        ],
       },
     ],
   },
@@ -34,10 +37,10 @@ export const MinimalistCourseCurriculumBlock: React.FC<BlockComponentProps> = ({
         title: "Module 1: Body Recovery",
         duration: "2h 15m",
         lessons: [
-          { text: "Introduction to Postpartum Recovery" },
-          { text: "Understanding Your Body's Changes" },
-          { text: "Safe Exercise Guidelines" },
-          { text: "Nutrition for Recovery" },
+          { title: "Introduction to Postpartum Recovery", duration: "" },
+          { title: "Understanding Your Body's Changes", duration: "" },
+          { title: "Safe Exercise Guidelines", duration: "" },
+          { title: "Nutrition for Recovery", duration: "" },
         ],
       },
       {
@@ -45,9 +48,9 @@ export const MinimalistCourseCurriculumBlock: React.FC<BlockComponentProps> = ({
         title: "Module 2: Mental Health",
         duration: "1h 45m",
         lessons: [
-          { text: "Recognizing Baby Blues vs PPD" },
-          { text: "Building Your Support System" },
-          { text: "Self-Care Strategies" },
+          { title: "Recognizing Baby Blues vs PPD", duration: "" },
+          { title: "Building Your Support System", duration: "" },
+          { title: "Self-Care Strategies", duration: "" },
         ],
       },
     ],
@@ -130,15 +133,15 @@ export const MinimalistCourseCurriculumBlock: React.FC<BlockComponentProps> = ({
                             if (idx !== i) return m;
                             const nextLessons = (m.lessons || []).map((l: any, lj: number) => {
                               if (lj !== j) return l;
-                              if (typeof l === "string") return e.currentTarget.textContent || "";
-                              return { ...l, text: e.currentTarget.textContent || "" };
+                              if (typeof l === "string") return { title: e.currentTarget.textContent || "", duration: "" };
+                              return { ...l, title: e.currentTarget.textContent || "" };
                             });
                             return { ...m, lessons: nextLessons };
                           });
                           handleChange("modules", next);
                         }}
                       >
-                        {typeof lesson === "string" ? lesson : lesson?.text}
+                        {typeof lesson === "string" ? lesson : lesson?.title}
                       </span>
                     </div>
                   ))}

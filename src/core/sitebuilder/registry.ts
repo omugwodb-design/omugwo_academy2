@@ -510,7 +510,7 @@ export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
     type: "brand_luxury_experience",
     label: "Luxury Experience (Branded)",
     icon: Sparkles,
-    category: "course",
+    category: "luxury_internal", // Hidden from sidebar - included in branded luxury template
     component: BrandLuxuryExperienceBlock,
     defaultProps: {
       sectionTitle: "The Experience",
@@ -608,7 +608,7 @@ export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
     type: "luxury_course_experience",
     label: "Luxury Course Experience",
     icon: Gem,
-    category: "course",
+    category: "luxury_internal", // Hidden from sidebar - included in luxury_course_page
     component: LuxuryCourseExperienceBlock,
     defaultProps: {},
     propSchema: luxuryCourseExperienceBlockSchema,
@@ -662,7 +662,7 @@ export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
     type: "luxury_course_page",
     label: "Luxury Course Page (Exact)",
     icon: Award,
-    category: "course",
+    category: "luxury_internal", // Hidden from sidebar - use individual blocks instead
     component: LuxuryCoursePageBlock,
     defaultProps: {},
     propSchema: luxuryCoursePageBlockSchema,
@@ -1400,7 +1400,7 @@ export const BLOCK_DEFINITIONS: Record<string, BlockDefinition> = {
 // Grouped blocks for sidebar display
 export const BLOCK_CATEGORIES = [
   { id: "hero", label: "Hero Sections", blocks: ["hero", "hero_split"] },
-  { id: "course", label: "Course Blocks", blocks: ["course_grid", "pricing_table", "pricing", "interactive_course_hero", "interactive_course_features", "interactive_course_modules", "cinematic_course_hero", "cinematic_course_body", "minimalist_course_hero", "minimalist_course_philosophy", "minimalist_course_curriculum", "luxury_course_hero", "luxury_course_experience", "luxury_course_curriculum", "luxury_course_investment", "interactive_course_page", "cinematic_course_page", "minimalist_course_page", "luxury_course_page", "playful_hero", "playful_features", "playful_cta", "scientific_hero", "scientific_stats", "scientific_content", "scientific_cta", "tech_hero", "tech_features", "tech_cta", "cultural_hero", "cultural_features", "cultural_cta", "sales_hero", "sales_benefits", "sales_cta"] },
+  { id: "course", label: "Course Blocks", blocks: ["course_grid", "pricing_table", "pricing", "interactive_course_hero", "interactive_course_features", "interactive_course_modules", "cinematic_course_hero", "cinematic_course_body", "minimalist_course_hero", "minimalist_course_philosophy", "minimalist_course_curriculum", "luxury_course_hero", "luxury_course_curriculum", "luxury_course_investment", "interactive_course_page", "cinematic_course_page", "minimalist_course_page", "playful_hero", "playful_features", "playful_cta", "scientific_hero", "scientific_stats", "scientific_content", "scientific_cta", "tech_hero", "tech_features", "tech_cta", "cultural_hero", "cultural_features", "cultural_cta", "sales_hero", "sales_benefits", "sales_cta"] },
   { id: "webinar", label: "Webinar Blocks", blocks: ["webinar_registration", "webinar_grid"] },
   { id: "community", label: "Community", blocks: ["community_discussions"] },
   { id: "social_proof", label: "Social Proof", blocks: ["testimonials", "logo_cloud"] },

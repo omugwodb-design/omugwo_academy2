@@ -38,7 +38,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
             className="text-3xl font-light uppercase tracking-[0.2em] mb-8"
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("sectionTitle", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("sectionTitle", (e.currentTarget as any).textContent || "")}
           >
             {sectionTitle}
           </h2>
@@ -51,7 +51,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
               className="text-4xl italic font-light leading-tight"
               contentEditable={selected}
               suppressContentEditableWarning
-              onBlur={(e) => handleChange("quote", e.currentTarget.textContent || "")}
+              onBlur={(e) => handleChange("quote", (e.currentTarget as any).textContent || "")}
             >
               "{quote}"
             </h3>
@@ -59,7 +59,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
               className="font-sans font-light text-[#555] leading-relaxed text-lg"
               contentEditable={selected}
               suppressContentEditableWarning
-              onBlur={(e) => handleChange("description", e.currentTarget.textContent || "")}
+              onBlur={(e) => handleChange("description", (e.currentTarget as any).textContent || "")}
             >
               {description}
             </p>
@@ -70,7 +70,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
                   className="font-sans font-medium uppercase tracking-widest text-sm"
                   contentEditable={selected}
                   suppressContentEditableWarning
-                  onBlur={(e) => handleChange("instructorName", e.currentTarget.textContent || "")}
+                  onBlur={(e) => handleChange("instructorName", (e.currentTarget as any).textContent || "")}
                 >
                   {instructorName}
                 </p>
@@ -78,7 +78,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
                   className="font-sans font-light text-xs text-[#888] tracking-wider"
                   contentEditable={selected}
                   suppressContentEditableWarning
-                  onBlur={(e) => handleChange("instructorRole", e.currentTarget.textContent || "")}
+                  onBlur={(e) => handleChange("instructorRole", (e.currentTarget as any).textContent || "")}
                 >
                   {instructorRole}
                 </p>

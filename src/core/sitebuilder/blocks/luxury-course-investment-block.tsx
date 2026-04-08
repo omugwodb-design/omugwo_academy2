@@ -6,15 +6,10 @@ import { useCartStore } from "../../../stores/cartStore";
 
 export const luxuryCourseInvestmentBlockSchema: PropSchema[] = [
   { name: "title", label: "Title", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "eyebrow", label: "Eyebrow", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "price", label: "Price", type: "text", group: "Pricing" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "originalPrice", label: "Original Price", type: "text", group: "Pricing" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "ctaText", label: "CTA Text", type: "text", group: "Pricing" },
   { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
 ];
@@ -54,7 +49,7 @@ export const LuxuryCourseInvestmentBlock: React.FC<BlockComponentProps> = ({ blo
         className="text-4xl font-light mb-6"
         contentEditable={selected}
         suppressContentEditableWarning
-        onBlur={(e) => handleChange("title", e.currentTarget.textContent || "")}
+        onBlur={(e) => handleChange("title", (e.currentTarget as any).textContent || "")}
       >
         {title}
       </h2>
@@ -62,7 +57,7 @@ export const LuxuryCourseInvestmentBlock: React.FC<BlockComponentProps> = ({ blo
         className="font-sans font-light text-[#555] mb-12"
         contentEditable={selected}
         suppressContentEditableWarning
-        onBlur={(e) => handleChange("subtitle", e.currentTarget.textContent || "")}
+        onBlur={(e) => handleChange("subtitle", (e.currentTarget as any).textContent || "")}
       >
         {subtitle}
       </p>
@@ -73,7 +68,7 @@ export const LuxuryCourseInvestmentBlock: React.FC<BlockComponentProps> = ({ blo
             className="font-sans text-xs tracking-[0.2em] text-[#D4AF37] uppercase"
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("eyebrow", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("eyebrow", (e.currentTarget as any).textContent || "")}
           >
             {eyebrow}
           </span>
@@ -84,7 +79,7 @@ export const LuxuryCourseInvestmentBlock: React.FC<BlockComponentProps> = ({ blo
             className="text-xl text-[#888] line-through font-sans font-light"
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("originalPrice", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("originalPrice", (e.currentTarget as any).textContent || "")}
           >
             {originalPrice}
           </span>
@@ -92,7 +87,7 @@ export const LuxuryCourseInvestmentBlock: React.FC<BlockComponentProps> = ({ blo
             className="text-5xl font-light"
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("price", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("price", (e.currentTarget as any).textContent || "")}
           >
             {price}
           </span>
@@ -111,7 +106,7 @@ export const LuxuryCourseInvestmentBlock: React.FC<BlockComponentProps> = ({ blo
           <span
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("ctaText", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("ctaText", (e.currentTarget as any).textContent || "")}
           >
             {ctaText}
           </span>

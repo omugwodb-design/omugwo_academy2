@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { Play, Star, Check, ChevronDown, Gem, Award, ArrowRight, Quote } from "lucide-react";
 import { BlockComponentProps, PropSchema } from "../types";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -42,6 +42,9 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
     buttonText = "Boutique",
   } = block.props;
 
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, [0, 500], [0, 150]);
+
   const handleChange = (key: string, value: any) => {
     onChange(block.id, { ...block.props, [key]: value });
   };
@@ -80,12 +83,12 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
     <div className="bg-[#F4F1DE] text-[#2C2C2C] font-serif selection:bg-[#9333ea]/30">
 
       {/* Refined Navigation */}
-      <nav className="relative z-50 px-8 py-6 flex justify-between items-center bg-[#3D405B] text-white">
+      <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-[#3D405B]/50 to-transparent text-white">
         <div
           className="tracking-[0.3em] text-sm uppercase"
           contentEditable={selected}
           suppressContentEditableWarning
-          onBlur={(e) => handleChange("brandName", e.currentTarget.textContent || "")}
+          onBlur={(e) => handleChange("brandName", (e.currentTarget as any).textContent || "")}
         >
           {brandName}
         </div>
@@ -102,7 +105,7 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
           <span
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("buttonText", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("buttonText", (e.currentTarget as any).textContent || "")}
           >
             {buttonText}
           </span>
@@ -110,15 +113,16 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
       </nav>
 
       {/* Hero: Luxury Magazine Style */}
-      <div className="relative overflow-hidden flex items-center py-24 md:py-32">
-        <div className="absolute inset-0 z-0">
+      <div className="relative h-screen overflow-hidden flex items-center">
+        <motion.div style={{ y }} className="absolute inset-0 z-0">
           <img
             src={heroImage}
             alt="Luxury Motherhood"
             className="w-full h-full object-cover object-top"
           />
-          <div className="absolute inset-0 bg-[#3D405B]/30 mix-blend-multiply" />
-        </div>
+          <div className="absolute inset-0 bg-[#3D405B]/40 mix-blend-multiply" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#F4F1DE]" />
+        </motion.div>
 
         <div className="relative z-10 w-full px-8 md:px-16 text-center">
           <motion.div
@@ -127,18 +131,14 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
             transition={{ duration: 1.2, ease: "easeOut" }}
           >
             {/* Collection Tag */}
-            <div className="flex items-center justify-center gap-4 mb-6">
-              <div className="h-px w-12 bg-[#F2CC8F]" />
-              <span 
-                className="text-xs tracking-[0.3em] uppercase text-[#F2CC8F]"
-                contentEditable={selected}
-                suppressContentEditableWarning
-                onBlur={(e) => handleChange("collectionTag", e.currentTarget.textContent || "")}
-              >
-                {collectionTag}
-              </span>
-              <div className="h-px w-12 bg-[#F2CC8F]" />
-            </div>
+            <h2
+              className="text-[#F2CC8F] tracking-[0.4em] text-xs uppercase mb-8 font-sans"
+              contentEditable={selected}
+              suppressContentEditableWarning
+              onBlur={(e) => handleChange("collectionTag", (e.currentTarget as any).textContent || "")}
+            >
+              {collectionTag}
+            </h2>
 
             {/* Title */}
             <h1 className="text-5xl md:text-7xl font-light tracking-tight mb-4 text-white">
@@ -147,10 +147,10 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
 
             {/* Subtitle */}
             <p 
-              className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto mb-10 font-sans leading-relaxed"
+              className="text-white/90 font-sans font-light tracking-wide max-w-xl mx-auto text-lg md:text-xl drop-shadow"
               contentEditable={selected}
               suppressContentEditableWarning
-              onBlur={(e) => handleChange("subtitle", e.currentTarget.textContent || "")}
+              onBlur={(e) => handleChange("subtitle", (e.currentTarget as any).textContent || "")}
             >
               {subtitle}
             </p>
@@ -200,74 +200,68 @@ export const BrandLuxuryExperienceBlock: React.FC<BlockComponentProps> = ({ bloc
   };
 
   return (
-    <section className="py-24 px-8 md:px-16 bg-[#F4F1DE]">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
-          {/* Image Side */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="relative"
+    <section className="bg-[#F4F1DE] text-[#2C2C2C] font-serif">
+      <div className="max-w-6xl mx-auto px-8 py-32">
+        <div className="text-center mb-24">
+          <Gem className="w-8 h-8 mx-auto text-[#F2CC8F] mb-6" />
+          <h2
+            className="text-3xl font-light uppercase tracking-[0.2em] mb-8"
+            contentEditable={selected}
+            suppressContentEditableWarning
+            onBlur={(e) => handleChange("sectionTitle", (e.currentTarget as any).textContent || "")}
           >
-            <div className="absolute -inset-4 border border-[#F2CC8F]/40 rounded-sm" />
-            <img
-              src={image}
-              alt="The Experience"
-              className="w-full aspect-[4/5] object-cover rounded-sm"
-            />
-            <div className="absolute bottom-8 left-8 right-8 p-6 bg-white/90 backdrop-blur-sm">
-              <Quote className="w-8 h-8 text-[#9333ea] mb-2" />
-              <p 
-                className="text-lg italic text-[#2C2C2C]"
-                contentEditable={selected}
-                suppressContentEditableWarning
-                onBlur={(e) => handleChange("quote", e.currentTarget.textContent || "")}
-              >
-                "{quote}"
-              </p>
-            </div>
-          </motion.div>
+            {sectionTitle}
+          </h2>
+          <div className="w-px h-16 bg-[#F2CC8F] mx-auto" />
+        </div>
 
-          {/* Content Side */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <div className="flex items-center gap-4 mb-6">
-              <Gem className="w-5 h-5 text-[#9333ea]" />
-              <h2 
-                className="text-3xl font-light tracking-wide text-[#3D405B]"
-                contentEditable={selected}
-                suppressContentEditableWarning
-                onBlur={(e) => handleChange("sectionTitle", e.currentTarget.textContent || "")}
-              >
-                {sectionTitle}
-              </h2>
-            </div>
-
-            <p 
-              className="text-lg text-gray-600 font-sans leading-relaxed mb-8"
+        <div className="grid md:grid-cols-2 gap-20 items-center">
+          <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="space-y-8">
+            <h3
+              className="text-4xl italic font-light leading-tight"
               contentEditable={selected}
               suppressContentEditableWarning
-              onBlur={(e) => handleChange("description", e.currentTarget.textContent || "")}
+              onBlur={(e) => handleChange("quote", (e.currentTarget as any).textContent?.replace(/^"|"$/g, "") || "")}
+            >
+              "{quote}"
+            </h3>
+            <p
+              className="font-sans font-light text-[#555] leading-relaxed text-lg"
+              contentEditable={selected}
+              suppressContentEditableWarning
+              onBlur={(e) => handleChange("description", (e.currentTarget as any).textContent || "")}
             >
               {description}
             </p>
-
-            {/* Instructor */}
-            <div className="flex items-center gap-4 pt-8 border-t border-gray-200">
-              <img 
-                src={instructorAvatar} 
-                alt={instructorName}
-                className="w-14 h-14 rounded-full object-cover border-2 border-[#9333ea]"
-              />
+            <div className="flex items-center gap-6 pt-8 border-t border-gray-200">
+              <img src={instructorAvatar} alt="Expert" className="w-16 h-16 rounded-full object-cover grayscale" />
               <div>
-                <p className="font-medium">{instructorName}</p>
-                <p className="text-sm text-gray-500">{instructorRole}</p>
+                <p
+                  className="font-sans font-medium uppercase tracking-widest text-sm"
+                  contentEditable={selected}
+                  suppressContentEditableWarning
+                  onBlur={(e) => handleChange("instructorName", (e.currentTarget as any).textContent || "")}
+                >
+                  {instructorName}
+                </p>
+                <p
+                  className="font-sans font-light text-xs text-[#888] tracking-wider"
+                  contentEditable={selected}
+                  suppressContentEditableWarning
+                  onBlur={(e) => handleChange("instructorRole", (e.currentTarget as any).textContent || "")}
+                >
+                  {instructorRole}
+                </p>
               </div>
             </div>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="relative">
+            <div className="absolute inset-0 border border-[#F2CC8F] translate-x-4 -translate-y-4" />
+            <img src={image} alt="Experience" className="relative z-10 w-full aspect-[3/4] object-cover" />
+            <button className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-24 h-24 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:scale-110 transition-transform cursor-pointer">
+              <Play className="w-8 h-8 text-[#3D405B] font-light" />
+            </button>
           </motion.div>
         </div>
       </div>
@@ -286,7 +280,8 @@ export const brandLuxuryCurriculumBlockSchema: PropSchema[] = [
     { name: "title", label: "Title", type: "text" },
     { name: "duration", label: "Duration", type: "text" },
     { name: "lessons", label: "Lessons", type: "array", arrayItemSchema: [
-      { name: "text", label: "Lesson", type: "text" }
+      { name: "title", label: "Lesson Title", type: "text" },
+      { name: "duration", label: "Duration", type: "text" }
     ]},
   ], group: "Curriculum" },
   { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
@@ -294,8 +289,8 @@ export const brandLuxuryCurriculumBlockSchema: PropSchema[] = [
 
 export const BrandLuxuryCurriculumBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {
   const {
-    title = "The Curriculum",
-    subtitle = "A carefully curated journey through postpartum wellness.",
+    eyebrow = "The Curriculum",
+    title = "Program Itinerary",
     modules = [],
   } = block.props;
 
@@ -303,67 +298,75 @@ export const BrandLuxuryCurriculumBlock: React.FC<BlockComponentProps> = ({ bloc
     onChange(block.id, { ...block.props, [key]: value });
   };
 
-  const [expandedModule, setExpandedModule] = React.useState<string | null>(null);
-
   return (
-    <section className="py-24 px-8 md:px-16 bg-[#3D405B] text-white">
+    <section className="py-24 px-8 md:px-16 bg-[#3D405B] text-white font-serif">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 
-            className="text-3xl md:text-4xl font-light tracking-wide mb-4 text-[#F2CC8F]"
+        <div className="text-center mb-20">
+          <h2
+            className="text-xs font-sans font-light uppercase tracking-[0.4em] text-[#F2CC8F] mb-4"
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("title", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("eyebrow", (e.currentTarget as any).textContent || "")}
+          >
+            {eyebrow}
+          </h2>
+          <h3
+            className="text-4xl italic font-light"
+            contentEditable={selected}
+            suppressContentEditableWarning
+            onBlur={(e) => handleChange("title", (e.currentTarget as any).textContent || "")}
           >
             {title}
-          </h2>
-          <p 
-            className="text-white/70 font-sans"
-            contentEditable={selected}
-            suppressContentEditableWarning
-            onBlur={(e) => handleChange("subtitle", e.currentTarget.textContent || "")}
-          >
-            {subtitle}
-          </p>
+          </h3>
         </div>
 
-        <div className="space-y-4">
-          {modules.map((module: any, idx: number) => (
-            <motion.div
-              key={module.id || idx}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              className="border border-white/10 rounded-sm overflow-hidden"
-            >
-              <button
-                className="w-full px-6 py-5 flex items-center justify-between hover:bg-white/5 transition-colors"
-                onClick={() => setExpandedModule(expandedModule === module.id ? null : module.id)}
+        <div className="space-y-16">
+          {(modules || []).map((mod: any, i: number) => (
+            <div key={mod.id || i} className="relative pl-12 border-l border-white/20 pb-8">
+              <div className="absolute left-0 top-0 -translate-x-1/2 w-3 h-3 rounded-full border border-[#F2CC8F] bg-[#3D405B]" />
+              <span className="font-sans text-xs tracking-[0.2em] text-[#F2CC8F] block mb-2">PART 0{i + 1}</span>
+              <h4
+                className="text-3xl font-light mb-6"
+                contentEditable={selected}
+                suppressContentEditableWarning
+                onBlur={(e) => {
+                  const next = (modules || []).map((m: any, idx: number) =>
+                    idx === i ? { ...m, title: (e.currentTarget as any).textContent || "" } : m
+                  );
+                  handleChange("modules", next);
+                }}
               >
-                <div className="flex items-center gap-4">
-                  <span className="w-10 h-10 rounded-full bg-[#9333ea] text-white flex items-center justify-center text-sm font-bold">
-                    {idx + 1}
-                  </span>
-                  <span className="font-light tracking-wide">{module.title}</span>
-                </div>
-                <div className="flex items-center gap-4 text-sm text-white/50">
-                  <span>{module.duration}</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedModule === module.id ? 'rotate-180' : ''}`} />
-                </div>
-              </button>
-              
-              {expandedModule === module.id && module.lessons && (
-                <div className="px-6 pb-5 pt-2 space-y-2 bg-white/5">
-                  {module.lessons.map((lesson: any, lidx: number) => (
-                    <div key={lidx} className="flex items-center gap-3 text-sm text-white/70 py-2 font-sans">
-                      <Play className="w-3 h-3 text-[#F2CC8F]" />
-                      {lesson.text}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
+                {String(mod.title).split(": ")[1] || mod.title}
+              </h4>
+              <ul className="space-y-4">
+                {(mod.lessons || []).map((lesson: any, j: number) => (
+                  <li
+                    key={j}
+                    className="flex items-center justify-between font-sans font-light text-sm text-[#CCC] border-b border-white/10 pb-4"
+                  >
+                    <span
+                      contentEditable={selected}
+                      suppressContentEditableWarning
+                      onBlur={(e) => {
+                        const next = (modules || []).map((m: any, idx: number) => {
+                          if (idx !== i) return m;
+                          const nextLessons = (m.lessons || []).map((l: any, lj: number) => {
+                            if (lj !== j) return l;
+                            if (typeof l === "string") return { title: (e.currentTarget as any).textContent || "", duration: "" };
+                            return { ...l, title: (e.currentTarget as any).textContent || "" };
+                          });
+                          return { ...m, lessons: nextLessons };
+                        });
+                        handleChange("modules", next);
+                      }}
+                    >
+                      {typeof lesson === "string" ? lesson : lesson?.title}
+                    </span>
+                    <span className="italic text-[#888]">Included</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
       </div>
@@ -389,19 +392,12 @@ export const brandLuxuryInvestmentBlockSchema: PropSchema[] = [
 
 export const BrandLuxuryInvestmentBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {
   const {
-    title = "The Investment",
+    eyebrow = "Investment",
+    title = "Acquire Access",
+    subtitle = "Lifetime access to the complete masterclass, curated resources, and priority support.",
     price = "₦49,000",
     originalPrice = "₦79,000",
-    highlights = [
-      { text: "Lifetime access to all content" },
-      { text: "48 premium video lessons" },
-      { text: "Downloadable resources" },
-      { text: "Certificate of completion" },
-      { text: "Private community access" },
-    ],
-    ctaText = "Begin Your Journey",
-    guaranteeTitle = "Our Promise",
-    guaranteeText = "If you're not completely satisfied within 30 days, we'll provide a full refund. No questions asked.",
+    ctaText = "Reserve Your Place",
   } = block.props;
 
   const handleChange = (key: string, value: any) => {
@@ -424,84 +420,57 @@ export const BrandLuxuryInvestmentBlock: React.FC<BlockComponentProps> = ({ bloc
   };
 
   return (
-    <section className="py-24 px-8 md:px-16 bg-[#F4F1DE]">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 
-            className="text-3xl md:text-4xl font-light tracking-wide text-[#3D405B] mb-4"
-            contentEditable={selected}
-            suppressContentEditableWarning
-            onBlur={(e) => handleChange("title", e.currentTarget.textContent || "")}
-          >
-            {title}
-          </h2>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="bg-white border border-[#F2CC8F]/30 rounded-sm p-10 shadow-xl"
+    <section className="py-32 px-8 bg-[#F4F1DE] font-serif">
+      <div className="max-w-2xl mx-auto text-center">
+        <Award className="w-8 h-8 mx-auto text-[#F2CC8F] mb-8" />
+        <h2
+          className="text-4xl font-light mb-6 text-[#3D405B]"
+          contentEditable={selected}
+          suppressContentEditableWarning
+          onBlur={(e) => handleChange("title", (e.currentTarget as any).textContent || "")}
         >
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
-            {/* Price */}
-            <div>
-              <span className="text-sm text-gray-500 uppercase tracking-wider">One-time payment</span>
-              <div className="flex items-baseline gap-3 mt-2">
-                <span 
-                  className="text-4xl font-light text-[#9333ea]"
-                  contentEditable={selected}
-                  suppressContentEditableWarning
-                  onBlur={(e) => handleChange("price", e.currentTarget.textContent || "")}
-                >
-                  {price}
-                </span>
-                {originalPrice && (
-                  <span className="text-lg text-gray-400 line-through">{originalPrice}</span>
-                )}
-              </div>
-            </div>
+          {title}
+        </h2>
+        <p
+          className="font-sans font-light text-[#555] mb-12"
+          contentEditable={selected}
+          suppressContentEditableWarning
+          onBlur={(e) => handleChange("subtitle", (e.currentTarget as any).textContent || "")}
+        >
+          {subtitle}
+        </p>
 
-            {/* Highlights */}
-            <div className="flex-1 md:max-w-md">
-              <ul className="space-y-3">
-                {highlights.map((h: any, idx: number) => (
-                  <li key={idx} className="flex items-center gap-3 text-sm text-gray-600 font-sans">
-                    <Check className="w-4 h-4 text-[#9333ea]" />
-                    {h.text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* CTA */}
-          <div className="mt-10 pt-8 border-t border-gray-100">
-            <button
-              onClick={goToCheckout}
-              disabled={selected}
-              className={`w-full py-5 bg-[#9333ea] text-white text-sm uppercase tracking-[0.2em] rounded-sm hover:bg-[#7c3aed] transition-colors ${selected ? 'cursor-not-allowed opacity-70' : ''}`}
+        <div className="border border-[#F2CC8F]/30 p-12 bg-white relative shadow-sm">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4">
+            <span
+              className="font-sans text-xs tracking-[0.2em] text-[#F2CC8F] uppercase"
+              contentEditable={selected}
+              suppressContentEditableWarning
+              onBlur={(e) => handleChange("eyebrow", (e.currentTarget as any).textContent || "")}
             >
-              {ctaText}
-            </button>
+              {eyebrow}
+            </span>
           </div>
-        </motion.div>
 
-        {/* Guarantee */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mt-8 text-center"
-        >
-          <div className="inline-flex items-center gap-2 text-[#9333ea] mb-2">
-            <Award className="w-5 h-5" />
-            <span className="text-sm uppercase tracking-wider">{guaranteeTitle}</span>
+          <div className="flex justify-center items-baseline gap-4 mb-8">
+            <span className="text-xl text-[#888] line-through font-sans font-light">{originalPrice}</span>
+            <span
+              className="text-5xl font-light text-[#3D405B]"
+              contentEditable={selected}
+              suppressContentEditableWarning
+              onBlur={(e) => handleChange("price", (e.currentTarget as any).textContent || "")}
+            >
+              {price}
+            </span>
           </div>
-          <p className="text-sm text-gray-500 font-sans max-w-md mx-auto">
-            {guaranteeText}
-          </p>
-        </motion.div>
+
+          <button
+            onClick={goToCheckout}
+            className="w-full bg-[#3D405B] text-white font-sans font-light tracking-[0.2em] uppercase py-5 text-sm hover:bg-black transition-colors"
+          >
+            {ctaText}
+          </button>
+        </div>
       </div>
     </section>
   );

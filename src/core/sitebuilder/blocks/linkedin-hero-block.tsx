@@ -47,7 +47,9 @@ export const LinkedinHeroBlock: React.FC<BlockComponentProps> = ({ block, onChan
     containerSize = "max-w-7xl",
   } = block.props;
 
-  const skillsList = skills.split(",").map(s => s.trim());
+  const skillsList = Array.isArray(skills) 
+    ? skills 
+    : (typeof skills === 'string' ? skills.split(",").map(s => s.trim()) : []);
 
   return (
     <AnimationWrapper animation={block.props.animation} className={cn("relative", selected && "ring-2 ring-primary-500")}>

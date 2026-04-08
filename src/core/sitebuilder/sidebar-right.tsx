@@ -412,6 +412,145 @@ const PropertyField: React.FC<{
   }
 };
 
+//  Nested Array Field (for arrays inside arrays, e.g., lessons inside modules)
+const NestedArrayField: React.FC<{
+  schema: PropSchema;
+  value: any[];
+  onChange: (value: any[]) => void;
+}> = ({ schema, value, onChange }) => {
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+
+  const addItem = () => {
+    const newItem: Record<string, any> = {};
+    schema.arrayItemSchema?.forEach((s) => {
+      newItem[s.name] = s.default || "";
+    });
+    onChange([...value, newItem]);
+    setExpandedIndex(value.length);
+  };
+
+  const removeItem = (idx: number) => {
+    onChange(value.filter((_, i) => i !== idx));
+    if (expandedIndex === idx) setExpandedIndex(null);
+  };
+
+  const updateItem = (idx: number, key: string, val: any) => {
+    const newValue = [...value];
+    newValue[idx] = { ...newValue[idx], [key]: val };
+    onChange(newValue);
+  };
+
+  return (
+    <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden mt-2">
+      <div className="flex items-center justify-between px-2 py-1.5 bg-gray-100 dark:bg-gray-800">
+        <label className="text-[10px] font-medium text-gray-600 dark:text-gray-300">
+          {schema.label} ({value.length})
+        </label>
+        <button
+          onClick={addItem}
+          className="p-0.5 hover:bg-gray-200 dark:hover:bg-gray-700 rounded text-gray-500 dark:text-gray-400"
+        >
+          <Plus className="w-3 h-3" />
+        </button>
+      </div>
+      <div className="max-h-48 overflow-y-auto">
+        {value.map((item, idx) => (
+          <div
+            key={idx}
+            className="border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+          >
+            <div
+              className="flex items-center justify-between px-2 py-1.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900"
+              onClick={() => setExpandedIndex(expandedIndex === idx ? null : idx)}
+            >
+              <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">
+                {item.title || item.name || `Item ${idx + 1}`}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeItem(idx);
+                  }}
+                  className="p-0.5 hover:bg-red-50 rounded text-gray-400 hover:text-red-500"
+                >
+                  <Trash2 className="w-2.5 h-2.5" />
+                </button>
+                <ChevronDown
+                  className={cn(
+                    "w-2.5 h-2.5 text-gray-400 transition-transform",
+                    expandedIndex !== idx && "-rotate-90"
+                  )}
+                />
+              </div>
+            </div>
+            {expandedIndex === idx && schema.arrayItemSchema && (
+              <div className="px-2 py-1.5 space-y-1.5 bg-gray-50/50 dark:bg-gray-900/50">
+                {schema.arrayItemSchema.map((fieldSchema) => {
+                  const fieldValue = item[fieldSchema.name];
+                  if (fieldSchema.type === "select") {
+                    return (
+                      <div key={fieldSchema.name}>
+                        <label className="text-[9px] font-medium text-gray-500 block mb-0.5">
+                          {fieldSchema.label}
+                        </label>
+                        <select
+                          value={fieldValue || ""}
+                          onChange={(e) => updateItem(idx, fieldSchema.name, e.target.value)}
+                          className="w-full px-1.5 py-1 text-[10px] border border-gray-200 dark:border-gray-700 rounded bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+                        >
+                          {fieldSchema.options?.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  }
+                  if (fieldSchema.type === "textarea") {
+                    return (
+                      <div key={fieldSchema.name}>
+                        <label className="text-[9px] font-medium text-gray-500 block mb-0.5">
+                          {fieldSchema.label}
+                        </label>
+                        <textarea
+                          value={fieldValue || ""}
+                          onChange={(e) => updateItem(idx, fieldSchema.name, e.target.value)}
+                          rows={1}
+                          className="w-full px-1.5 py-1 text-[10px] border border-gray-200 dark:border-gray-700 rounded resize-none bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+                        />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={fieldSchema.name}>
+                      <label className="text-[9px] font-medium text-gray-500 block mb-0.5">
+                        {fieldSchema.label}
+                      </label>
+                      <input
+                        type="text"
+                        value={fieldValue || ""}
+                        onChange={(e) => updateItem(idx, fieldSchema.name, e.target.value)}
+                        className="w-full px-1.5 py-1 text-[10px] border border-gray-200 dark:border-gray-700 rounded bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ))}
+        {value.length === 0 && (
+          <div className="px-2 py-3 text-center text-[10px] text-gray-400">
+            No items. Click + to add.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 //  Array Field 
 const ArrayField: React.FC<{
   schema: PropSchema;
@@ -423,7 +562,11 @@ const ArrayField: React.FC<{
   const addItem = () => {
     const newItem: Record<string, any> = {};
     schema.arrayItemSchema?.forEach((s) => {
-      newItem[s.name] = s.default || "";
+      if (s.type === "array") {
+        newItem[s.name] = s.default || [];
+      } else {
+        newItem[s.name] = s.default || "";
+      }
     });
     onChange([...value, newItem]);
     setExpandedIndex(value.length);
@@ -596,6 +739,17 @@ const ArrayField: React.FC<{
                           className="h-20"
                         />
                       </div>
+                    );
+                  }
+                  // Handle nested arrays (e.g., lessons inside modules)
+                  if (fieldSchema.type === "array" && fieldSchema.arrayItemSchema) {
+                    return (
+                      <NestedArrayField
+                        key={fieldSchema.name}
+                        schema={fieldSchema}
+                        value={fieldValue || []}
+                        onChange={(val) => updateItem(idx, fieldSchema.name, val)}
+                      />
                     );
                   }
                   return (

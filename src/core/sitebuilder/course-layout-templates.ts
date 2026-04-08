@@ -88,7 +88,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
             id: m.id,
             title: m.title,
             duration: m.duration,
-            lessons: (m.lessons || []).map((t) => ({ text: t })),
+            lessons: (m.lessons || []).map((t) => ({ title: t, duration: "" })),
           })),
         },
       }
@@ -134,7 +134,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
             id: m.id,
             title: m.title,
             duration: m.duration,
-            lessons: (m.lessons || []).map((t) => ({ text: t })),
+            lessons: (m.lessons || []).map((t) => ({ title: t, duration: "" })),
           })),
           instructorName: COURSE_DATA.instructor.name,
           instructorRole: COURSE_DATA.instructor.role,
@@ -200,7 +200,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
             id: m.id,
             title: m.title,
             duration: m.duration,
-            lessons: (m.lessons || []).map((t) => ({ text: t })),
+            lessons: (m.lessons || []).map((t) => ({ title: t, duration: "" })),
           })),
         }
       }
@@ -255,7 +255,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
           modules: COURSE_DATA.modules.map((m) => ({
             id: m.id,
             title: m.title,
-            lessons: (m.lessons || []).map((t) => ({ text: t })),
+            lessons: (m.lessons || []).map((t) => ({ title: t, duration: "" })),
           })),
         },
       },
@@ -861,7 +861,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
             id: m.id,
             title: m.title,
             duration: m.duration,
-            lessons: (m.lessons || []).map((t) => ({ text: t })),
+            lessons: (m.lessons || []).map((t) => ({ title: t, duration: "" })),
           })),
           instructorName: COURSE_DATA.instructor.name,
           instructorRole: COURSE_DATA.instructor.role,
@@ -930,7 +930,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
           modules: COURSE_DATA.modules.map((m) => ({
             id: m.id,
             title: m.title,
-            lessons: (m.lessons || []).map((t) => ({ text: t })),
+            lessons: (m.lessons || []).map((t) => ({ title: t, duration: "" })),
           })),
         },
       },

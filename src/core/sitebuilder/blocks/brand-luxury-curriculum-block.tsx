@@ -16,7 +16,10 @@ export const brandLuxuryCourseCurriculumBlockSchema: PropSchema[] = [
         name: "lessons",
         label: "Lessons",
         type: "array",
-        arrayItemSchema: [{ name: "text", label: "Lesson", type: "text" }],
+        arrayItemSchema: [
+          { name: "title", label: "Lesson Title", type: "text" },
+          { name: "duration", label: "Duration", type: "text" }
+        ],
       },
     ],
   },
@@ -30,12 +33,12 @@ export const BrandLuxuryCourseCurriculumBlock: React.FC<BlockComponentProps> = (
       {
         id: "m1",
         title: "Module 1: Body Recovery",
-        lessons: [{ text: "Introduction to Postpartum Recovery" }, { text: "Understanding Your Body's Changes" }],
+        lessons: [{ title: "Introduction to Postpartum Recovery", duration: "" }, { title: "Understanding Your Body's Changes", duration: "" }],
       },
       {
         id: "m2",
         title: "Module 2: Mental Health",
-        lessons: [{ text: "Recognizing Baby Blues vs PPD" }, { text: "Building Your Support System" }],
+        lessons: [{ title: "Recognizing Baby Blues vs PPD", duration: "" }, { title: "Building Your Support System", duration: "" }],
       },
     ],
   } = block.props || {};
@@ -98,15 +101,15 @@ export const BrandLuxuryCourseCurriculumBlock: React.FC<BlockComponentProps> = (
                           if (idx !== i) return m;
                           const nextLessons = (m.lessons || []).map((l: any, lj: number) => {
                             if (lj !== j) return l;
-                            if (typeof l === "string") return e.currentTarget.textContent || "";
-                            return { ...l, text: e.currentTarget.textContent || "" };
+                            if (typeof l === "string") return { title: e.currentTarget.textContent || "", duration: "" };
+                            return { ...l, title: e.currentTarget.textContent || "" };
                           });
                           return { ...m, lessons: nextLessons };
                         });
                         handleChange("modules", next);
                       }}
                     >
-                      {typeof lesson === "string" ? lesson : lesson?.text}
+                      {typeof lesson === "string" ? lesson : lesson?.title}
                     </span>
                     <span className="italic text-[#888]">Included</span>
                   </li>

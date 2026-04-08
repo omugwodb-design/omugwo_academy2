@@ -152,7 +152,8 @@ export type BlockCategory =
   | "community"
   | "marketing"
   | "structural"
-  | "dynamic";
+  | "dynamic"
+  | "luxury_internal"; // Hidden from sidebar - for internal template use only
 
 //  Property Schema 
 export interface PropSchema {

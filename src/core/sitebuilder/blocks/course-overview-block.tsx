@@ -44,7 +44,12 @@ export const courseOverviewBlockSchema: PropSchema[] = [
     name: "modules", label: "Curriculum Modules", type: "array", arrayItemSchema: [
       { name: "title", label: "Module Title", type: "text" },
       { name: "duration", label: "Duration", type: "text" },
-      { name: "lessons", label: "Lessons (comma separated)", type: "textarea" },
+      {
+        name: "lessons", label: "Lessons", type: "array", arrayItemSchema: [
+          { name: "title", label: "Lesson Title", type: "text" },
+          { name: "duration", label: "Duration", type: "text" }
+        ]
+      },
     ], group: "Curriculum"
   },
 
@@ -160,6 +165,21 @@ export const CourseOverviewBlock: React.FC<BlockComponentProps> = ({ block, onCh
   } = block.props;
 
   const animConfig = getAnimationConfig(block.props);
+
+  // Helper to parse lessons from both string and array formats
+  const parseLessons = (lessonsInput: any): { title: string; duration?: string }[] => {
+    if (!lessonsInput) return [];
+    if (Array.isArray(lessonsInput)) {
+      return lessonsInput.map((l: any) => ({
+        title: typeof l === 'string' ? l : l.title || '',
+        duration: typeof l === 'object' ? l.duration : undefined
+      }));
+    }
+    if (typeof lessonsInput === 'string') {
+      return lessonsInput.split(',').map((s: string) => s.trim()).filter(Boolean).map(title => ({ title }));
+    }
+    return [];
+  };
 
   const handleChange = (key: string, value: any) => {
     onChange(block.id, { ...block.props, [key]: value });
@@ -359,7 +379,7 @@ export const CourseOverviewBlock: React.FC<BlockComponentProps> = ({ block, onCh
       <div className="space-y-4">
         {displayModules.map((mod: any, idx: number) => {
           const isOpen = openModules.includes(idx);
-          const lessonList = mod.lessons.split(',').map((l: string) => l.trim());
+          const lessonList = parseLessons(mod.lessons);
           
           return (
             <div key={idx} className={cn("bg-white rounded-2xl border transition-colors", isOpen ? "border-primary-200 shadow-sm" : "border-gray-200")}>
@@ -414,8 +434,7 @@ export const CourseOverviewBlock: React.FC<BlockComponentProps> = ({ block, onCh
                   >
                     <div className="px-6 pb-6 pt-2 border-t border-gray-100 mt-2">
                       <ul className="space-y-4 mt-4">
-                        {lessonList.map((lesson: string, i: number) => {
-                          const [title, duration, type] = lesson.split('|');
+                        {lessonList.map((lesson, i: number) => {
                           return (
                             <li key={i} className="flex items-center justify-between group cursor-pointer">
                               <div className="flex items-center gap-3">
@@ -428,14 +447,14 @@ export const CourseOverviewBlock: React.FC<BlockComponentProps> = ({ block, onCh
                                     if (useLiveCurriculum) return;
                                     const newText = e.currentTarget.textContent || "";
                                     const newLessonList = [...lessonList];
-                                    newLessonList[i] = `${newText}|${duration || ''}|${type || ''}`;
+                                    newLessonList[i] = { ...newLessonList[i], title: newText };
                                     
                                     const newArr = [...modules];
-                                    newArr[idx] = { ...newArr[idx], lessons: newLessonList.join(',') };
+                                    newArr[idx] = { ...newArr[idx], lessons: newLessonList };
                                     handleChange("modules", newArr);
                                   }}
                                 >
-                                  {title || lesson}
+                                  {lesson.title}
                                 </span>
                               </div>
                               <span 
@@ -446,14 +465,14 @@ export const CourseOverviewBlock: React.FC<BlockComponentProps> = ({ block, onCh
                                   if (useLiveCurriculum) return;
                                   const newDuration = e.currentTarget.textContent || "";
                                   const newLessonList = [...lessonList];
-                                  newLessonList[i] = `${title || lesson}|${newDuration}|${type || ''}`;
+                                  newLessonList[i] = { ...newLessonList[i], duration: newDuration };
                                   
                                   const newArr = [...modules];
-                                  newArr[idx] = { ...newArr[idx], lessons: newLessonList.join(',') };
+                                  newArr[idx] = { ...newArr[idx], lessons: newLessonList };
                                   handleChange("modules", newArr);
                                 }}
                               >
-                                {duration || "Preview"}
+                                {lesson.duration || "Preview"}
                               </span>
                             </li>
                           );

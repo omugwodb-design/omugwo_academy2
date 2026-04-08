@@ -46,7 +46,7 @@ type QuizAttemptRow = {
   quiz_id: string;
   score: number | null;
   passed: boolean | null;
-  completed_at: string;
+  created_at: string;
 };
 
 type CourseMetrics = {
@@ -143,7 +143,7 @@ export const AdminCourseAnalytics: React.FC = () => {
 
       const { data: quizAttempts, error: qaErr } = await supabase
         .from('quiz_responses')
-        .select('quiz_id, score, passed, completed_at');
+        .select('quiz_id, score, passed, created_at');
       if (qaErr) throw qaErr;
 
       const courseIds = new Set<string>(((courses || []) as CourseRow[]).map((c) => c.id));

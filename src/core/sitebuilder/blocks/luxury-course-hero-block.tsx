@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { PlayCircle, Gem } from "lucide-react";
 import { BlockComponentProps, PropSchema } from "../types";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -31,6 +31,9 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
     buttonText = "Boutique",
   } = block.props;
 
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, [0, 500], [0, 150]);
+
   const handleChange = (key: string, value: any) => {
     onChange(block.id, { ...block.props, [key]: value });
   };
@@ -53,12 +56,12 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
     <div className="bg-[#FDFBF7] text-[#2C2C2C] font-serif selection:bg-[#D4AF37]/30">
 
       {/* Refined Navigation */}
-      <nav className="relative z-50 px-8 py-6 flex justify-between items-center bg-[#2C2C2C] text-white">
+      <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/50 to-transparent text-white">
         <div
           className="tracking-[0.3em] text-sm uppercase"
           contentEditable={selected}
           suppressContentEditableWarning
-          onBlur={(e) => handleChange("brandName", e.currentTarget.textContent || "")}
+          onBlur={(e) => handleChange("brandName", (e.currentTarget as HTMLElement).textContent || "")}
         >
           {brandName}
         </div>
@@ -75,7 +78,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
           <span
             contentEditable={selected}
             suppressContentEditableWarning
-            onBlur={(e) => handleChange("buttonText", e.currentTarget.textContent || "")}
+            onBlur={(e) => handleChange("buttonText", (e.currentTarget as HTMLElement).textContent || "")}
           >
             {buttonText}
           </span>
@@ -83,15 +86,16 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
       </nav>
 
       {/* Hero: Luxury Magazine Style */}
-      <div className="relative overflow-hidden flex items-center py-24 md:py-32">
-        <div className="absolute inset-0 z-0">
+      <div className="relative h-screen overflow-hidden flex items-center">
+        <motion.div style={{ y }} className="absolute inset-0 z-0">
           <img
             src={heroImage}
             alt="Luxury Motherhood"
             className="w-full h-full object-cover object-top"
           />
           <div className="absolute inset-0 bg-[#2C2C2C]/40 mix-blend-multiply" />
-        </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#FDFBF7]" />
+        </motion.div>
 
         <div className="relative z-10 w-full px-8 md:px-16 text-center">
           <motion.div
@@ -103,7 +107,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
               className="text-[#D4AF37] tracking-[0.4em] text-xs uppercase mb-8 font-sans"
               contentEditable={selected}
               suppressContentEditableWarning
-              onBlur={(e) => handleChange("collectionTag", e.currentTarget.textContent || "")}
+              onBlur={(e) => handleChange("collectionTag", (e.currentTarget as HTMLElement).textContent || "")}
             >
               {collectionTag}
             </h2>
@@ -111,7 +115,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
               <span
                 contentEditable={selected}
                 suppressContentEditableWarning
-                onBlur={(e) => handleChange("title", e.currentTarget.textContent || "")}
+                onBlur={(e) => handleChange("title", (e.currentTarget as HTMLElement).textContent || "")}
               >
                 {title}
               </span>
@@ -120,7 +124,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
                 className="italic font-serif"
                 contentEditable={selected}
                 suppressContentEditableWarning
-                onBlur={(e) => handleChange("titleItalic", e.currentTarget.textContent || "")}
+                onBlur={(e) => handleChange("titleItalic", (e.currentTarget as HTMLElement).textContent || "")}
               >
                 {titleItalic}
               </span>
@@ -129,7 +133,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
               className="text-white/90 font-sans font-light tracking-wide max-w-xl mx-auto text-lg md:text-xl drop-shadow"
               contentEditable={selected}
               suppressContentEditableWarning
-              onBlur={(e) => handleChange("subtitle", e.currentTarget.textContent || "")}
+              onBlur={(e) => handleChange("subtitle", (e.currentTarget as HTMLElement).textContent || "")}
             >
               {subtitle}
             </p>
@@ -137,14 +141,6 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
         </div>
       </div>
 
-      {/* The Experience Section Preview */}
-      <div className="max-w-6xl mx-auto px-8 py-16">
-        <div className="text-center mb-12">
-          <Gem className="w-8 h-8 mx-auto text-[#D4AF37] mb-6" />
-          <h2 className="text-3xl font-light uppercase tracking-[0.2em] mb-4">The Experience</h2>
-          <div className="w-px h-8 bg-[#D4AF37] mx-auto" />
-        </div>
-      </div>
     </div>
   );
 };

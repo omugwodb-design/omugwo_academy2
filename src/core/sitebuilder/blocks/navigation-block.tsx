@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { cn } from "../../../lib/utils";
 import { BlockComponentProps, PropSchema } from "../types";
 import { Heart, Menu } from "lucide-react";
@@ -61,7 +62,7 @@ export const NavigationBlock: React.FC<BlockComponentProps> = ({ block, onChange
   return (
     <nav className={cn(paddingY, "px-6 border-b", bg, variant === "light" && "border-gray-100", variant !== "light" && "border-white/10")}>
       <div className={cn("mx-auto flex items-center justify-between", containerSize)}>
-        <div className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2">
           {selected ? (
             <>
               <div className="w-8 h-8 bg-primary-600 rounded-xl flex items-center justify-center">
@@ -84,7 +85,7 @@ export const NavigationBlock: React.FC<BlockComponentProps> = ({ block, onChange
               nameClassName={cn("font-bold text-lg", variant === "light" ? "text-gray-900" : "text-white")}
             />
           )}
-        </div>
+        </Link>
         <div className="hidden md:flex items-center gap-8 relative">
           {menuItems.map((menuItem: any, idx: number) => (
             <div key={idx} className="group relative">

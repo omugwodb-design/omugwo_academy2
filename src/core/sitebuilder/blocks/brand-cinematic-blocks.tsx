@@ -185,7 +185,8 @@ export const brandCinematicBodyBlockSchema: PropSchema[] = [
     { name: "title", label: "Title", type: "text" },
     { name: "duration", label: "Duration", type: "text" },
     { name: "lessons", label: "Lessons", type: "array", arrayItemSchema: [
-      { name: "text", label: "Lesson", type: "text" }
+      { name: "title", label: "Lesson Title", type: "text" },
+      { name: "duration", label: "Duration", type: "text" }
     ]},
   ], group: "Curriculum" },
   { name: "instructorName", label: "Instructor Name", type: "text", group: "Instructor" },
@@ -316,7 +317,7 @@ export const BrandCinematicBodyBlock: React.FC<BlockComponentProps> = ({ block, 
                     {module.lessons.map((lesson: any, lidx: number) => (
                       <div key={lidx} className="flex items-center gap-3 text-sm text-gray-400 py-2">
                         <Play className="w-3 h-3 text-[#F2CC8F]" />
-                        {lesson.text}
+                        {typeof lesson === "string" ? lesson : lesson?.title}
                       </div>
                     ))}
                   </div>

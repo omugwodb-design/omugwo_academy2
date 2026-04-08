@@ -1,5 +1,6 @@
 import React from 'react';
 import { Heart } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { BrandingConfig, useBranding } from './BrandingProvider';
 
@@ -12,6 +13,7 @@ type BrandLogoProps = {
   stacked?: boolean;
   suffix?: React.ReactNode;
   forceShowName?: boolean;
+  linkTo?: string;
 };
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -23,11 +25,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   stacked = false,
   suffix,
   forceShowName = false,
+  linkTo = '/',
 }) => {
   const { branding } = useBranding();
   const activeBranding = brandingOverride || branding;
 
-  return (
+  const content = (
     <div className={cn('flex items-center gap-3', stacked && 'flex-col items-start gap-2', className)}>
       {activeBranding.logoUrl ? (
         <img
@@ -47,5 +50,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         </div>
       )}
     </div>
+  );
+
+  return linkTo ? (
+    <Link to={linkTo} className="hover:opacity-80 transition-opacity">
+      {content}
+    </Link>
+  ) : (
+    content
   );
 };
