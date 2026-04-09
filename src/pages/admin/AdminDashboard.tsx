@@ -61,7 +61,7 @@ export const AdminDashboard: React.FC = () => {
       if (authUser) {
         const { data: profile } = await supabase
           .from('users')
-          .select('id, full_name, email, name, avatar_url')
+          .select('id, full_name, email, avatar_url')
           .eq('id', authUser.id)
           .single();
         setUser(profile);
@@ -108,17 +108,17 @@ export const AdminDashboard: React.FC = () => {
       ] = await Promise.all([
         supabase
           .from('enrollments')
-          .select('created_at, user:users(full_name, name), course:courses(title)')
+          .select('created_at, user:users(full_name), course:courses(title)')
           .order('created_at', { ascending: false })
           .limit(5),
         supabase
           .from('payments')
-          .select('created_at, user:users(full_name, name), course:courses(title)')
+          .select('created_at, user:users(full_name), course:courses(title)')
           .order('created_at', { ascending: false })
           .limit(5),
         supabase
           .from('certificates')
-          .select('issued_at, user:users(full_name, name), course:courses(title)')
+          .select('issued_at, user:users(full_name), course:courses(title)')
           .order('issued_at', { ascending: false })
           .limit(5)
       ]);
@@ -131,7 +131,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(e.course) ? e.course[0] : e.course;
           activities.push({
             type: 'enrollment',
-            user: user?.full_name || user?.name || 'A user',
+            user: user?.full_name || 'A user',
             action: 'enrolled in',
             target: course?.title || 'a course',
             timestamp: new Date(e.created_at).getTime(),
@@ -146,7 +146,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(p.course) ? p.course[0] : p.course;
           activities.push({
             type: 'payment',
-            user: user?.full_name || user?.name || 'A user',
+            user: user?.full_name || 'A user',
             action: 'completed payment for',
             target: course?.title || 'a course',
             timestamp: new Date(p.created_at).getTime(),
@@ -161,7 +161,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(c.course) ? c.course[0] : c.course;
           activities.push({
             type: 'certificate',
-            user: user?.full_name || user?.name || 'A user',
+            user: user?.full_name || 'A user',
             action: 'earned certificate for',
             target: course?.title || 'a course',
             timestamp: new Date(c.issued_at).getTime(),
@@ -226,14 +226,13 @@ export const AdminDashboard: React.FC = () => {
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <Link to="/admin" className="flex items-center gap-3">
-              <BrandLogo
-                imageClassName="h-9 max-w-[140px]"
-                iconClassName="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/20"
-                nameClassName="font-extrabold text-gray-900 dark:text-white hidden sm:block tracking-tight text-lg"
-                suffix={<span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-500 to-primary-700 hidden sm:inline">Admin</span>}
-              />
-            </Link>
+            <BrandLogo
+              linkTo="/admin"
+              imageClassName="h-9 max-w-[140px]"
+              iconClassName="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/20"
+              nameClassName="font-extrabold text-gray-900 dark:text-white hidden sm:block tracking-tight text-lg"
+              suffix={<span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-500 to-primary-700 hidden sm:inline">Admin</span>}
+            />
           </div>
 
           <div className="flex-1 max-w-xl mx-4 hidden md:block">

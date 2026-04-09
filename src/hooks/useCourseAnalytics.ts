@@ -58,15 +58,26 @@ export function useCourseAnalytics(courseId?: string) {
 
       if (enrollmentError) throw enrollmentError;
 
-      // Fetch lesson progress
-      const { data: progressData, error: progressError } = await supabase
-        .from('lesson_progress')
-        .select('lesson_id, user_id, is_completed, watch_time_seconds')
+      // Fetch lesson progress - need to get lesson IDs first since lesson_progress doesn't have course_id
+      const { data: lessonIdsData } = await supabase
+        .from('lessons')
+        .select('id')
         .eq('course_id', courseId);
+      
+      const lessonIds = (lessonIdsData || []).map(l => l.id);
+      
+      let progressData: any[] = [];
+      if (lessonIds.length > 0) {
+        const { data, error: progressError } = await supabase
+          .from('lesson_progress')
+          .select('lesson_id, user_id, is_completed, watch_time_seconds')
+          .in('lesson_id', lessonIds);
 
-      if (progressError) throw progressError;
+        if (progressError) throw progressError;
+        progressData = data || [];
+      }
 
-      // Fetch lessons
+      // Fetch lessons with title for stats
       const { data: lessons, error: lessonsError } = await supabase
         .from('lessons')
         .select('id, title, module_id')

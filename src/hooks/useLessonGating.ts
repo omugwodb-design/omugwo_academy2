@@ -59,11 +59,23 @@ export function useLessonGating(courseId: string) {
     if (!user || !courseId) return;
 
     try {
+      // First get lesson IDs for this course via modules
+      const { data: modules } = await supabase
+        .from('modules')
+        .select('id, lessons(id)')
+        .eq('course_id', courseId);
+      
+      const lessonIds = (modules || []).flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
+      if (lessonIds.length === 0) {
+        setLessonProgress([]);
+        return;
+      }
+      
       const { data, error } = await supabase
         .from('lesson_progress')
         .select('lesson_id, is_completed, watch_time_seconds')
         .eq('user_id', user.id)
-        .eq('course_id', courseId);
+        .in('lesson_id', lessonIds);
 
       if (error) throw error;
       setLessonProgress(data || []);

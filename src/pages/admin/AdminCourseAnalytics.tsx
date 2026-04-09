@@ -46,7 +46,6 @@ type QuizAttemptRow = {
   quiz_id: string;
   score: number | null;
   passed: boolean | null;
-  created_at: string;
 };
 
 type CourseMetrics = {

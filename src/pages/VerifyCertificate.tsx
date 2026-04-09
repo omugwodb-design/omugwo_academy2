@@ -23,14 +23,14 @@ export const VerifyCertificate: React.FC = () => {
                     // Fetch user details for the certificate
                     const { data: userData } = await supabase
                         .from('users')
-                        .select('full_name, name')
+                        .select('full_name')
                         .eq('id', cert.user_id)
                         .single();
 
                     setData({
                         id: cert.id,
                         certificateNumber: cert.certificate_number,
-                        studentName: userData?.full_name || userData?.name || 'Student',
+                        studentName: userData?.full_name || 'Student',
                         courseName: cert.course?.title || 'Unknown Course',
                         issuedAt: new Date(cert.issued_at).toLocaleDateString(),
                         verified: true,

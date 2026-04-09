@@ -34,14 +34,15 @@ export const Login: React.FC = () => {
 
       toast.success('Welcome back!');
 
-      // Redirect based on role
-      const { data: profile } = await supabase
-        .from('users')
+      // Redirect based on user type (check if user has admin access)
+      const { data: adminCheck } = await supabase
+        .from('user_roles')
         .select('role')
-        .eq('id', data.user.id)
-        .single();
+        .eq('user_id', data.user.id)
+        .in('role', ['admin', 'super_admin'])
+        .limit(1);
 
-      const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
+      const isAdmin = adminCheck && adminCheck.length > 0;
       const from = (location.state as any)?.from?.pathname;
       navigate(from || (isAdmin ? '/admin' : '/dashboard'), { replace: true });
     } catch (err: any) {

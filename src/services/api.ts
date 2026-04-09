@@ -15,7 +15,7 @@ export const coursesApi = {
       .from('courses')
       .select(`
         *,
-        instructor:users!instructor_id(id, name, role),
+        instructor:users!instructor_id(id, full_name),
         modules(id)
       `)
       .order('created_at', { ascending: false });
@@ -34,7 +34,7 @@ export const coursesApi = {
       .from('courses')
       .select(`
         *,
-        instructor:users!instructor_id(id, name, role),
+        instructor:users!instructor_id(id, full_name),
         modules(
           id, title, description, order_index,
           lessons(id, title, duration_minutes, is_free, order_index)
@@ -272,7 +272,7 @@ export const enrollmentsApi = {
       .from('enrollments')
       .select(`
         *,
-        user:users(id, name, email, role, status)
+        user:users(id, full_name, email)
       `)
       .eq('course_id', courseId)
       .order('enrolled_at', { ascending: false });
@@ -352,7 +352,7 @@ export const communityApi = {
       .from('community_posts')
       .select(`
         *,
-        user:users(id, name, role, status),
+        user:users(id, full_name),
         space:community_spaces(id, name, slug)
       `)
       .order('created_at', { ascending: false })
@@ -402,7 +402,7 @@ export const communityApi = {
       .from('community_comments')
       .select(`
         *,
-        user:users(id, name, role, status)
+        user:users(id, full_name)
       `)
       .eq('post_id', postId)
       .order('created_at');
@@ -437,7 +437,7 @@ export const webinarsApi = {
       .from('webinars')
       .select(`
         *,
-        host:users!host_id(id, name, role),
+        host:users!host_id(id, full_name),
         registrations:webinar_registrations(count)
       `)
       .order('scheduled_at', { ascending: true });
@@ -456,7 +456,7 @@ export const webinarsApi = {
       .from('webinars')
       .select(`
         *,
-        host:users!host_id(id, name, role)
+        host:users!host_id(id, full_name)
       `)
       .eq('slug', slug)
       .single();
@@ -508,7 +508,7 @@ export const webinarsApi = {
       .from('webinar_registrations')
       .select(`
         *,
-        user:users(id, name, email, role, status)
+        user:users(id, full_name, email)
       `)
       .eq('webinar_id', webinarId)
       .order('registered_at', { ascending: false });

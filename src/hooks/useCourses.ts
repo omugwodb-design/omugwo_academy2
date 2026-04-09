@@ -220,10 +220,18 @@ export function useCourseProgress(userId: string, courseId: string) {
   return useQuery({
     queryKey: queryKeys.courses.progress(userId, courseId),
     queryFn: async () => {
+      // First get lesson IDs for this course
+      const { data: modules } = await apiClient.from('modules')
+        .select('id, lessons(id)')
+        .eq('course_id', courseId);
+      
+      const lessonIds = (modules || []).flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
+      if (lessonIds.length === 0) return [];
+      
       const { data, error } = await apiClient.from('lesson_progress')
         .select('*')
         .eq('user_id', userId)
-        .eq('course_id', courseId);
+        .in('lesson_id', lessonIds);
       
       if (error) throw error;
       return data || [];
