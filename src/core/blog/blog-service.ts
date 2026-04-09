@@ -11,7 +11,7 @@ export interface BlogPost {
   excerpt?: string;
   content: { blocks: any[] };
   author_id?: string;
-  author?: { name: string; avatar_url?: string };
+  author?: { full_name: string; avatar_url?: string };
   status: 'draft' | 'published' | 'archived';
   featured_image?: string;
   category_id?: string;
@@ -51,7 +51,7 @@ export const getBlogPosts = async (options?: {
     .from('blog_posts')
     .select(`
       *,
-      author:users(name, avatar_url),
+      author:users(full_name, avatar_url),
       category:blog_categories(name, slug, color)
     `, { count: 'exact' });
 
@@ -97,7 +97,7 @@ export const getBlogPostBySlug = async (slug: string): Promise<BlogPost | null> 
     .from('blog_posts')
     .select(`
       *,
-      author:users(name),
+      author:users(full_name),
       category:blog_categories(name, slug, color)
     `)
     .eq('slug', slug)
@@ -120,7 +120,7 @@ export const createBlogPost = async (input: CreateBlogPostInput): Promise<BlogPo
     })
     .select(`
       *,
-      author:users(name),
+      author:users(full_name),
       category:blog_categories(name, slug, color)
     `)
     .single();
@@ -151,7 +151,7 @@ export const updateBlogPost = async (id: string, input: Partial<CreateBlogPostIn
     .eq('id', id)
     .select(`
       *,
-      author:users(name),
+      author:users(full_name),
       category:blog_categories(name, slug, color)
     `)
     .single();

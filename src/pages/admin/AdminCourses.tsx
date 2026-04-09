@@ -32,7 +32,7 @@ export const AdminCourses: React.FC = () => {
         .from('courses')
         .select(`
           *,
-          instructor:users (name),
+          instructor:users (full_name),
           modules (count),
           enrollments (count)
         `)
@@ -42,7 +42,7 @@ export const AdminCourses: React.FC = () => {
 
       const mapped = (data || []).map((c: any) => ({
         ...c,
-        instructorName: c.instructor?.name || 'No Instructor',
+        instructorName: c.instructor?.full_name || 'No Instructor',
         modulesCount: c.modules?.[0]?.count || 0,
         enrollmentsCount: c.enrollments?.[0]?.count || 0,
       }));

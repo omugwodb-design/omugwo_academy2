@@ -129,7 +129,7 @@ export const Community: React.FC = () => {
       const lowerQuery = searchQuery.toLowerCase();
       postsToFilter = postsToFilter.filter(p =>
         p.content?.toLowerCase().includes(lowerQuery) ||
-        p.author?.name?.toLowerCase().includes(lowerQuery)
+        p.author?.full_name?.toLowerCase().includes(lowerQuery)
       );
     }
     return postsToFilter;
@@ -215,7 +215,7 @@ export const Community: React.FC = () => {
                 {community.leaderboard.length > 0 ? (
                   community.leaderboard.slice(0, 5).map((entry: any, idx: number) => {
                     const avatar = entry.user?.avatar_url || entry.avatar;
-                    const name = entry.user?.name || entry.name || 'Anonymous';
+                    const name = entry.user?.full_name || entry.name || 'Anonymous';
                     const points = entry.total_points || entry.points || 0;
                     return (
                       <div key={idx} className="flex items-center gap-3">
@@ -295,7 +295,7 @@ export const Community: React.FC = () => {
               <div className="text-center py-8 text-gray-500">No posts found. Start the conversation!</div>
             ) : (
               filteredPosts.map((post: any) => {
-                const authorName = post.author?.name || 'Member';
+                const authorName = post.author?.full_name || 'Member';
                 const authorAvatar = post.author?.avatar_url || post.author?.avatar;
                 const authorRole = post.author?.role;
                 const isExpert = authorRole === 'instructor' || authorRole === 'admin';

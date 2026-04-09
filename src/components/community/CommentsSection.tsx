@@ -363,7 +363,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
         .from('community_comments')
         .select(`
           *,
-          user:users(name),
+          user:users(full_name),
           likes:community_likes(count)
         `)
         .eq('post_id', postId)
@@ -398,7 +398,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
         user_id: user.id,
         content,
       })
-      .select('*, user:users(name)')
+      .select('*, user:users(full_name)')
       .single();
 
     if (error) throw error;
@@ -468,7 +468,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
           user_id: user.id,
           content: newComment,
         })
-        .select('*, user:users(name)')
+        .select('*, user:users(full_name)')
         .single();
 
       if (error) throw error;

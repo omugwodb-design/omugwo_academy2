@@ -36,9 +36,9 @@ export const Login: React.FC = () => {
 
       // Redirect based on user type (check if user has admin access)
       const { data: adminCheck } = await supabase
-        .from('user_roles')
+        .from('users')
         .select('role')
-        .eq('user_id', data.user.id)
+        .eq('id', data.user.id)
         .in('role', ['admin', 'super_admin'])
         .limit(1);
 

@@ -210,7 +210,7 @@ export const LiveStreamPlayer: React.FC<LiveStreamPlayerProps> = ({
         .from('webinar_chat_messages')
         .select(`
           *,
-          user:users(name)
+          user:users(full_name)
         `)
         .eq('webinar_id', webinarId)
         .order('created_at', { ascending: true })
@@ -221,7 +221,7 @@ export const LiveStreamPlayer: React.FC<LiveStreamPlayerProps> = ({
       const messages = (data || []).map((msg) => ({
         id: msg.id,
         user_id: msg.user_id,
-        user_name: msg.user?.name || 'Unknown',
+        user_name: msg.user?.full_name || 'Unknown',
         user_avatar: msg.user?.avatar_url,
         message: msg.message,
         created_at: msg.created_at,

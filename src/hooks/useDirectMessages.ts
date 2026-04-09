@@ -54,7 +54,7 @@ export function useDirectMessages() {
 
       (data || []).forEach((msg: any) => {
         const partnerId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
-        const partnerName = msg.sender_id === user.id ? 'You' : (msg.sender?.[0]?.name || 'User');
+        const partnerName = msg.sender_id === user.id ? 'You' : (msg.sender?.[0]?.full_name || 'User');
         const partnerAvatar = msg.sender?.[0]?.avatar_url || '';
 
         if (!conversationMap.has(partnerId)) {

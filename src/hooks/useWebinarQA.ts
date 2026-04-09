@@ -13,7 +13,7 @@ export interface WebinarQuestion {
   votes: number;
   created_at: string;
   user?: {
-    name: string;
+    full_name: string;
     avatar_url?: string;
   };
   answer?: {
@@ -34,7 +34,7 @@ export function useWebinarQA(webinarId: string) {
         .from('webinar_qa')
         .select(`
           *,
-          user:user_id (name)
+          user:user_id (full_name)
         `)
         .eq('webinar_id', webinarId)
         .order('is_pinned', { ascending: false })

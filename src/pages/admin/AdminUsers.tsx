@@ -87,7 +87,7 @@ export const AdminUsers: React.FC = () => {
         
         return {
           id: u.id,
-          fullName: u.name || 'Anonymous',
+          fullName: u.full_name || 'Anonymous',
           email: u.email,
           role: u.role as UserRole,
           avatar: null,

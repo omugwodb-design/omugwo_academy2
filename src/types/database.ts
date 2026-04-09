@@ -2081,9 +2081,11 @@ export type Database = {
           auth_id: string | null
           created_at: string | null
           email: string
+          full_name: string | null
+          avatar_url: string | null
           id: string
           joined_at: string | null
-          name: string
+          name: string | null
           role: Database["public"]["Enums"]["user_role"]
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string | null
@@ -2092,9 +2094,11 @@ export type Database = {
           auth_id?: string | null
           created_at?: string | null
           email: string
+          full_name?: string | null
+          avatar_url?: string | null
           id?: string
           joined_at?: string | null
-          name: string
+          name?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string | null
@@ -2103,9 +2107,11 @@ export type Database = {
           auth_id?: string | null
           created_at?: string | null
           email?: string
+          full_name?: string | null
+          avatar_url?: string | null
           id?: string
           joined_at?: string | null
-          name?: string
+          name?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string | null

@@ -42,7 +42,7 @@ export const AdminPayments: React.FC = () => {
             provider,
             provider_reference,
             created_at,
-            user:users (name, email),
+            user:users (full_name, email),
             course:courses (title)
           `)
           .order('created_at', { ascending: false });
@@ -52,7 +52,7 @@ export const AdminPayments: React.FC = () => {
         const mapped: PaymentRow[] = (data || []).map((p: any) => ({
           id: p.id,
           user: {
-            name: p.user?.name || 'Customer',
+            name: p.user?.full_name || 'Customer',
             email: p.user?.email || '',
             avatar: null,
           },

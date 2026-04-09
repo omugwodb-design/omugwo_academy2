@@ -27,7 +27,7 @@ export function useWebinarRaiseHand(webinarId: string) {
         .from('webinar_raised_hands')
         .select(`
           *,
-          user:user_id (name)
+          user:user_id (full_name)
         `)
         .eq('webinar_id', webinarId)
         .eq('is_raised', true)

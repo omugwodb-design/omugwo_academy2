@@ -61,10 +61,11 @@ export const AdminDashboard: React.FC = () => {
       if (authUser) {
         const { data: profile } = await supabase
           .from('users')
-          .select('id, name, email')
+          .select('id, full_name, email')
           .eq('id', authUser.id)
-          .single();
-        setUser(profile);
+          .maybeSingle();
+        // Map full_name to name for consistent interface
+        if (profile) setUser({ ...profile, name: profile.full_name });
       }
     };
     fetchUser();
@@ -108,17 +109,17 @@ export const AdminDashboard: React.FC = () => {
       ] = await Promise.all([
         supabase
           .from('enrollments')
-          .select('created_at, user:users(name), course:courses(title)')
-          .order('created_at', { ascending: false })
+          .select('enrolled_at, user:users(full_name), course:courses(title)')
+          .order('enrolled_at', { ascending: false })
           .limit(5),
         supabase
           .from('payments')
-          .select('created_at, user:users(name), course:courses(title)')
+          .select('created_at, user:users(full_name), course:courses(title)')
           .order('created_at', { ascending: false })
           .limit(5),
         supabase
           .from('certificates')
-          .select('issued_at, user:users(name), course:courses(title)')
+          .select('issued_at, user:users(full_name), course:courses(title)')
           .order('issued_at', { ascending: false })
           .limit(5)
       ]);
@@ -131,11 +132,11 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(e.course) ? e.course[0] : e.course;
           activities.push({
             type: 'enrollment',
-            user: user?.name || 'A user',
+            user: user?.full_name || 'A user',
             action: 'enrolled in',
             target: course?.title || 'a course',
-            timestamp: new Date(e.created_at).getTime(),
-            time: formatDistanceToNow(new Date(e.created_at), { addSuffix: true })
+            timestamp: new Date(e.enrolled_at).getTime(),
+            time: formatDistanceToNow(new Date(e.enrolled_at), { addSuffix: true })
           });
         });
       }
@@ -146,7 +147,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(p.course) ? p.course[0] : p.course;
           activities.push({
             type: 'payment',
-            user: user?.name || 'A user',
+            user: user?.full_name || 'A user',
             action: 'completed payment for',
             target: course?.title || 'a course',
             timestamp: new Date(p.created_at).getTime(),
@@ -161,7 +162,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(c.course) ? c.course[0] : c.course;
           activities.push({
             type: 'certificate',
-            user: user?.name || 'A user',
+            user: user?.full_name || 'A user',
             action: 'earned certificate for',
             target: course?.title || 'a course',
             timestamp: new Date(c.issued_at).getTime(),

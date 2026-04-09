@@ -151,11 +151,11 @@ export const BlogPost: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Avatar
                   src={post.author?.avatar_url}
-                  name={post.author?.name || 'Omugwo Academy'}
+                  name={post.author?.full_name || 'Omugwo Academy'}
                   size="sm"
                 />
                 <span className="font-medium text-gray-900 dark:text-white">
-                  {post.author?.name || 'Omugwo Academy'}
+                  {post.author?.full_name || 'Omugwo Academy'}
                 </span>
               </div>
               <span className="flex items-center gap-1">

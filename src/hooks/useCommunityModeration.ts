@@ -58,7 +58,7 @@ export function useCommunityModeration() {
         .from('community_posts')
         .select(`
           *,
-          author:user_id (name)
+          author:user_id (full_name)
         `)
         .eq('is_approved', false)
         .eq('is_hidden', false)

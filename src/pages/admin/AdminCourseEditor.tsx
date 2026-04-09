@@ -100,27 +100,16 @@ export const AdminCourseEditor: React.FC = () => {
 
   const fetchInstructors = async () => {
     try {
-      // Get users with instructor or admin role from user_roles table
-      const { data: roleData, error: roleError } = await supabase
-        .from('user_roles')
-        .select('user_id')
-        .in('role', ['instructor', 'admin']);
-      
-      if (roleError) throw roleError;
-      
-      const userIds = (roleData || []).map(r => r.user_id);
-      if (userIds.length === 0) {
-        setInstructors([]);
-        return;
-      }
-      
+      // Get users with instructor or admin role directly from users table
       const { data, error } = await supabase
         .from('users')
-        .select('id, name, email')
-        .in('id', userIds)
-        .order('name', { ascending: true });
+        .select('id, full_name, email')
+        .in('role', ['instructor', 'admin'])
+        .order('full_name', { ascending: true });
+      
       if (error) throw error;
-      setInstructors(data || []);
+      // Map full_name to name for consistent interface
+      setInstructors((data || []).map(u => ({ ...u, name: u.full_name })));
     } catch (err) {
       console.error('Error fetching instructors:', err);
     }

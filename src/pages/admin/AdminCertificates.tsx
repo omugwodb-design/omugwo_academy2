@@ -41,7 +41,7 @@ export const AdminCertificates: React.FC = () => {
     };
 
     const filteredCerts = certificates.filter(c =>
-        c.user?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.user?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         c.certificate_number.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
@@ -98,10 +98,10 @@ export const AdminCertificates: React.FC = () => {
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold ring-2 ring-white dark:ring-gray-900">
-                                                {cert.user?.name?.charAt(0) || '?'}
+                                                {cert.user?.full_name?.charAt(0) || '?'}
                                             </div>
                                             <div>
-                                                <p className="font-bold text-sm text-gray-900 dark:text-white">{cert.user?.name}</p>
+                                                <p className="font-bold text-sm text-gray-900 dark:text-white">{cert.user?.full_name}</p>
                                                 <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400">{cert.user?.email}</p>
                                             </div>
                                         </div>

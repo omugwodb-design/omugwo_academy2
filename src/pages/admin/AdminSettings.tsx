@@ -176,7 +176,7 @@ export const AdminSettings: React.FC = () => {
 
         const profileRow = profileResult.data;
         setProfile({
-          name: profileRow?.name || currentUser?.fullName || '',
+          name: profileRow?.full_name || currentUser?.fullName || '',
           email: profileRow?.email || currentUser?.email || '',
           role: profileRow?.role || currentUser?.role || 'admin',
         });

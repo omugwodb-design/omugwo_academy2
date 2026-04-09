@@ -482,7 +482,7 @@ const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ 
     webinarData.loadChat(webinar.id).then(msgs => {
       setChatMessages(msgs.map((m: any) => ({
         id: m.id,
-        user: m.user?.name || 'User',
+        user: m.user?.full_name || 'User',
         message: m.message,
         time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isHost: m.is_host

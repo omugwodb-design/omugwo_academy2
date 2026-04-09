@@ -85,7 +85,7 @@ export const WebinarQAPanel: React.FC<WebinarQAPanelProps> = ({
                 <div className="flex gap-3">
                   <Avatar
                     src={question.user?.avatar_url}
-                    name={question.user?.name || 'Anonymous'}
+                    name={question.user?.full_name || 'Anonymous'}
                     size="sm"
                   />
                   <div className="flex-1 min-w-0">
@@ -191,12 +191,12 @@ export const WebinarQAPanel: React.FC<WebinarQAPanelProps> = ({
                     <div className="flex gap-3">
                       <Avatar
                         src={question.user?.avatar_url}
-                        name={question.user?.name || 'Anonymous'}
+                        name={question.user?.full_name || 'Anonymous'}
                         size="sm"
                       />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm text-gray-900">
-                          {question.user?.name || 'Anonymous'}
+                          {question.user?.full_name || 'Anonymous'}
                         </p>
                         <p className="text-gray-800 text-sm">{question.question}</p>
 
