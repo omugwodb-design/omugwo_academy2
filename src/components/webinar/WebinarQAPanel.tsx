@@ -85,13 +85,13 @@ export const WebinarQAPanel: React.FC<WebinarQAPanelProps> = ({
                 <div className="flex gap-3">
                   <Avatar
                     src={question.user?.avatar_url}
-                    name={question.user?.full_name || 'Anonymous'}
+                    name={question.user?.name || 'Anonymous'}
                     size="sm"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-semibold text-sm text-gray-900">
-                        {question.user?.full_name || 'Anonymous'}
+                        {question.user?.name || 'Anonymous'}
                       </span>
                       {question.is_pinned && (
                         <Pin className="w-3.5 h-3.5 text-yellow-600" />
@@ -191,12 +191,12 @@ export const WebinarQAPanel: React.FC<WebinarQAPanelProps> = ({
                     <div className="flex gap-3">
                       <Avatar
                         src={question.user?.avatar_url}
-                        name={question.user?.full_name || 'Anonymous'}
+                        name={question.user?.name || 'Anonymous'}
                         size="sm"
                       />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm text-gray-900">
-                          {question.user?.full_name || 'Anonymous'}
+                          {question.user?.name || 'Anonymous'}
                         </p>
                         <p className="text-gray-800 text-sm">{question.question}</p>
 

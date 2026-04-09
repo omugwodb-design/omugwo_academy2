@@ -19,7 +19,7 @@ const getProfilesByIds = async (userIds: (string | null | undefined)[]) => {
   if (missing.length > 0) {
     const { data: usersData } = await supabase
       .from("users")
-      .select("id, full_name, avatar_url, role")
+      .select("id, name, role")
       .in("id", missing);
     (usersData || []).forEach((u: any) => {
       map.set(String(u.id), u);
@@ -319,7 +319,7 @@ export const reportPost = async (report: {
 export const getReports = async (status?: string) => {
   let query = supabase
     .from("community_reports")
-    .select("*, post:community_posts(id, content, author:users(full_name)), reporter:users!reporter_id(full_name)")
+    .select("*, post:community_posts(id, content, author:users(name)), reporter:users!reporter_id(name)")
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   const { data, error } = await query;

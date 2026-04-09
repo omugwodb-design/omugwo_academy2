@@ -11,8 +11,8 @@ export interface DirectMessage {
   is_read: boolean;
   created_at: string;
   sender?: {
-    full_name: string;
-    avatar_url: string;
+    name: string;
+    avatar_url?: string;
   };
 }
 
@@ -42,7 +42,7 @@ export function useDirectMessages() {
         .from('direct_messages')
         .select(`
           *,
-          sender:sender_id (full_name, avatar_url)
+          sender:sender_id (name)
         `)
         .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
         .order('created_at', { ascending: false });
@@ -54,7 +54,7 @@ export function useDirectMessages() {
 
       (data || []).forEach((msg: any) => {
         const partnerId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
-        const partnerName = msg.sender_id === user.id ? 'You' : (msg.sender?.[0]?.full_name || 'User');
+        const partnerName = msg.sender_id === user.id ? 'You' : (msg.sender?.[0]?.name || 'User');
         const partnerAvatar = msg.sender?.[0]?.avatar_url || '';
 
         if (!conversationMap.has(partnerId)) {
@@ -92,7 +92,7 @@ export function useDirectMessages() {
         .from('direct_messages')
         .select(`
           *,
-          sender:sender_id (full_name, avatar_url)
+          sender:sender_id (name)
         `)
         .or(`and(sender_id.eq.${user.id},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${user.id})`)
         .order('created_at', { ascending: true });

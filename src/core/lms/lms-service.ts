@@ -565,7 +565,7 @@ export const generateCertificate = async (userId: string, courseId: string) => {
 
   // Get course and user info
   const { data: course } = await supabase.from("courses").select("title, instructor_id").eq("id", courseId).single();
-  const { data: userProfile } = await supabase.from("users").select("full_name").eq("id", userId).single();
+  const { data: userProfile } = await supabase.from("users").select("name").eq("id", userId).single();
 
   const certNumber = `CERT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
   const verificationUrl = `/certificates/verify/${certNumber}`;

@@ -67,9 +67,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           user: {
             id: profile.id,
             email: profile.email,
-            fullName: profile.full_name || profile.name || supabaseUser.user_metadata?.full_name,
+            fullName: profile.name || supabaseUser.user_metadata?.full_name,
             role: (profile.role || supabaseUser.user_metadata?.role || 'student') as User['role'],
-            avatarUrl: profile.avatar_url || supabaseUser.user_metadata?.avatar_url,
+            avatarUrl: supabaseUser.user_metadata?.avatar_url,
             createdAt: profile.created_at,
           },
           isAuthenticated: true,

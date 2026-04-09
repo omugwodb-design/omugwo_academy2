@@ -272,7 +272,7 @@ export const enrollmentsApi = {
       .from('enrollments')
       .select(`
         *,
-        user:users(id, full_name, email)
+        user:users(id, name, email)
       `)
       .eq('course_id', courseId)
       .order('enrolled_at', { ascending: false });
@@ -352,7 +352,7 @@ export const communityApi = {
       .from('community_posts')
       .select(`
         *,
-        user:users(id, full_name),
+        user:users(id, name),
         space:community_spaces(id, name, slug)
       `)
       .order('created_at', { ascending: false })
@@ -402,7 +402,7 @@ export const communityApi = {
       .from('community_comments')
       .select(`
         *,
-        user:users(id, full_name)
+        user:users(id, name)
       `)
       .eq('post_id', postId)
       .order('created_at');
@@ -508,7 +508,7 @@ export const webinarsApi = {
       .from('webinar_registrations')
       .select(`
         *,
-        user:users(id, full_name, email)
+        user:users(id, name, email)
       `)
       .eq('webinar_id', webinarId)
       .order('registered_at', { ascending: false });

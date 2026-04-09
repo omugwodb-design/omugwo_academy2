@@ -97,7 +97,7 @@ export const getBlogPostBySlug = async (slug: string): Promise<BlogPost | null> 
     .from('blog_posts')
     .select(`
       *,
-      author:users(name, avatar_url),
+      author:users(name),
       category:blog_categories(name, slug, color)
     `)
     .eq('slug', slug)
@@ -120,7 +120,7 @@ export const createBlogPost = async (input: CreateBlogPostInput): Promise<BlogPo
     })
     .select(`
       *,
-      author:users(name, avatar_url),
+      author:users(name),
       category:blog_categories(name, slug, color)
     `)
     .single();
@@ -151,7 +151,7 @@ export const updateBlogPost = async (id: string, input: Partial<CreateBlogPostIn
     .eq('id', id)
     .select(`
       *,
-      author:users(name, avatar_url),
+      author:users(name),
       category:blog_categories(name, slug, color)
     `)
     .single();

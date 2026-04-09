@@ -37,7 +37,7 @@ export function useCommunityModeration() {
         contentType: r.content_type,
         contentId: r.content_id,
         reportedBy: r.reported_by,
-        reporterName: r.reporter?.[0]?.full_name || 'Unknown',
+        reporterName: r.reporter?.[0]?.name || 'Unknown',
         reason: r.reason,
         status: r.status,
         createdAt: r.created_at,
@@ -58,7 +58,7 @@ export function useCommunityModeration() {
         .from('community_posts')
         .select(`
           *,
-          author:user_id (full_name, avatar_url)
+          author:user_id (name)
         `)
         .eq('is_approved', false)
         .eq('is_hidden', false)

@@ -116,13 +116,13 @@ export const AssignmentGradingPanel: React.FC<AssignmentGradingPanelProps> = ({
               >
                 <Avatar
                   src={submission.user?.avatar_url}
-                  name={submission.user?.full_name || submission.user?.email}
+                  name={submission.user?.name || submission.user?.email}
                   size="md"
                 />
                 
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-gray-900 truncate">
-                    {submission.user?.full_name || submission.user?.email}
+                    {submission.user?.name || submission.user?.email}
                   </p>
                   <p className="text-sm text-gray-500">
                     Submitted {new Date(submission.submitted_at).toLocaleDateString()}

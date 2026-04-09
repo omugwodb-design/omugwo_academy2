@@ -18,8 +18,8 @@ interface Comment {
   likes_count?: number;
   replies_count?: number;
   user?: {
-    full_name: string;
-    avatar_url: string;
+    name: string;
+    avatar_url?: string;
   };
 }
 
@@ -140,7 +140,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
         {/* Avatar */}
         <Avatar
           src={comment.user?.avatar_url}
-          name={comment.user?.full_name || '?'}
+          name={comment.user?.name || '?'}
           size="sm"
         />
 
@@ -148,7 +148,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
           {/* Comment Header */}
           <div className="flex items-center gap-2 mb-1">
             <span className="font-semibold text-sm text-gray-900">
-              {comment.user?.full_name || 'Unknown User'}
+              {comment.user?.name || 'Unknown User'}
             </span>
             <span className="text-xs text-gray-500">
               {formatTime(comment.created_at)}
@@ -363,7 +363,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
         .from('community_comments')
         .select(`
           *,
-          user:users(full_name, avatar_url),
+          user:users(name),
           likes:community_likes(count)
         `)
         .eq('post_id', postId)
@@ -398,7 +398,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
         user_id: user.id,
         content,
       })
-      .select('*, user:users(full_name, avatar_url)')
+      .select('*, user:users(name)')
       .single();
 
     if (error) throw error;
@@ -468,7 +468,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
           user_id: user.id,
           content: newComment,
         })
-        .select('*, user:users(full_name, avatar_url)')
+        .select('*, user:users(name)')
         .single();
 
       if (error) throw error;

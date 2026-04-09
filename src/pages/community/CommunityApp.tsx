@@ -130,7 +130,7 @@ export const CommunityApp: React.FC = () => {
     spaceId: p.space_id,
     author: p.author
       ? {
-          name: p.author.full_name || 'Member',
+          name: p.author.name || 'Member',
           avatar: p.author.avatar_url || '',
           role: p.author.role || '',
           isExpert: p.author.role === 'instructor',
@@ -158,7 +158,7 @@ export const CommunityApp: React.FC = () => {
     isRsvped: community.userRsvps?.eventIds?.includes(e.id) || false,
   }));
   const liveLeaderboard = (community.leaderboard || []).map((l: any, i: number) => ({
-    rank: i + 1, name: l.user?.full_name || 'User', points: l.total_points || 0, badge: '', avatar: l.user?.avatar_url || '',
+    rank: i + 1, name: l.user?.name || 'User', points: l.total_points || 0, badge: '', avatar: l.user?.avatar_url || '',
   }));
   const liveBadges = community.badges || [];
 
@@ -627,12 +627,12 @@ export const CommunityApp: React.FC = () => {
                   <div
                     key={p.id}
                     className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-500/10 border-2 border-white dark:border-gray-950 overflow-hidden flex items-center justify-center text-xs font-bold text-primary-600"
-                    title={p.full_name || ''}
+                    title={p.name || ''}
                   >
                     {p.avatar_url ? (
-                      <img src={p.avatar_url} alt={p.full_name || ''} className="w-full h-full object-cover" />
+                      <img src={p.avatar_url} alt={p.name || ''} className="w-full h-full object-cover" />
                     ) : (
-                      (p.full_name || 'U')
+                      (p.name || 'U')
                         .split(' ')
                         .filter(Boolean)
                         .slice(0, 2)

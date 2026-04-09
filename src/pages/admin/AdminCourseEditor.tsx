@@ -73,7 +73,7 @@ export const AdminCourseEditor: React.FC = () => {
   const [isPublished, setIsPublished] = useState(false);
   const [instructorId, setInstructorId] = useState<string>('');
   const [tags, setTags] = useState('');
-  const [instructors, setInstructors] = useState<{ id: string; full_name: string; email: string }[]>([]);
+  const [instructors, setInstructors] = useState<{ id: string; name: string; email: string }[]>([]);
 
   // Curriculum state
   const [modules, setModules] = useState<any[]>([]);
@@ -116,9 +116,9 @@ export const AdminCourseEditor: React.FC = () => {
       
       const { data, error } = await supabase
         .from('users')
-        .select('id, full_name, email')
+        .select('id, name, email')
         .in('id', userIds)
-        .order('full_name', { ascending: true });
+        .order('name', { ascending: true });
       if (error) throw error;
       setInstructors(data || []);
     } catch (err) {
@@ -579,7 +579,7 @@ export const AdminCourseEditor: React.FC = () => {
                       <option value="">Select Instructor</option>
                       {instructors.map((inst) => (
                         <option key={inst.id} value={inst.id}>
-                          {inst.full_name || inst.email}
+                          {inst.name || inst.email}
                         </option>
                       ))}
                     </select>

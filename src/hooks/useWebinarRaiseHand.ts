@@ -11,8 +11,8 @@ export interface RaisedHand {
   raised_at: string;
   acknowledged_at: string | null;
   user?: {
-    full_name: string;
-    avatar_url: string;
+    name: string;
+    avatar_url?: string;
   };
 }
 
@@ -27,7 +27,7 @@ export function useWebinarRaiseHand(webinarId: string) {
         .from('webinar_raised_hands')
         .select(`
           *,
-          user:user_id (full_name, avatar_url)
+          user:user_id (name)
         `)
         .eq('webinar_id', webinarId)
         .eq('is_raised', true)

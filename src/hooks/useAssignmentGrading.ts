@@ -16,9 +16,9 @@ export interface GradedSubmission {
   graded_at: string | null;
   graded_by: string | null;
   user?: {
-    full_name: string;
+    name: string;
     email: string;
-    avatar_url: string;
+    avatar_url?: string;
   };
   assignment?: {
     title: string;
@@ -47,7 +47,7 @@ export function useAssignmentGrading(assignmentId?: string) {
         .from('assignment_submissions')
         .select(`
           *,
-          user:user_id (full_name, email, avatar_url),
+          user:user_id (name, email),
           assignment:assignment_id (title, max_points)
         `)
         .eq('assignment_id', assignmentId)

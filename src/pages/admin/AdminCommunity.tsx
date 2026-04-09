@@ -126,7 +126,7 @@ export const AdminCommunity: React.FC = () => {
       if (ids.length > 0) {
         const { data: userRows } = await supabase
           .from('users')
-          .select('id, email, full_name, avatar_url, role')
+          .select('id, email, name, role')
           .in('id', ids);
         (userRows || []).forEach((u: any) => userMap.set(String(u.id), u));
 
@@ -134,7 +134,7 @@ export const AdminCommunity: React.FC = () => {
         if (missing.length > 0) {
           const { data: profileRows } = await supabase
             .from('profiles')
-            .select('id, email, full_name, avatar_url, role')
+            .select('id, email, name, role')
             .in('id', missing);
           (profileRows || []).forEach((p: any) => userMap.set(String(p.id), p));
         }
@@ -177,8 +177,8 @@ export const AdminCommunity: React.FC = () => {
       try {
         const { data } = await supabase
           .from('users')
-          .select('id, email, full_name, avatar_url, role')
-          .or(`email.ilike.%${q}%,full_name.ilike.%${q}%`)
+          .select('id, email, name, role')
+          .or(`email.ilike.%${q}%,name.ilike.%${q}%`)
           .limit(10);
         if (!canceled) setUserResults(data || []);
       } catch {
@@ -440,13 +440,13 @@ export const AdminCommunity: React.FC = () => {
                           key={u.id}
                           onClick={() => {
                             setSelectedUserId(String(u.id));
-                            setMemberSearch(u.email || u.full_name || '');
+                            setMemberSearch(u.email || u.name || '');
                             setUserResults([]);
                           }}
                           className="w-full px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-900 flex items-center justify-between"
                         >
                           <div>
-                            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{u.full_name || 'User'}</p>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{u.name || 'User'}</p>
                             <p className="text-xs text-gray-500">{u.email}</p>
                           </div>
                           <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -486,9 +486,9 @@ export const AdminCommunity: React.FC = () => {
                       <div key={m.id} className="px-4 py-3 flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-500/10 flex items-center justify-center text-primary-700 dark:text-primary-300 font-bold text-xs overflow-hidden">
                           {m.user?.avatar_url ? (
-                            <img src={m.user.avatar_url} alt={m.user.full_name || ''} className="w-full h-full object-cover" />
+                            <img src={m.user.avatar_url} alt={m.user.name || ''} className="w-full h-full object-cover" />
                           ) : (
-                            ((m.user?.full_name || m.user?.email || 'U') as string)
+                            ((m.user?.name || m.user?.email || 'U') as string)
                               .split(' ')
                               .filter(Boolean)
                               .slice(0, 2)
@@ -497,7 +497,7 @@ export const AdminCommunity: React.FC = () => {
                           )}
                         </div>
                         <div className="flex-1">
-                          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{m.user?.full_name || 'User'}</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{m.user?.name || 'User'}</p>
                           <p className="text-xs text-gray-500">{m.user?.email || m.user_id}</p>
                         </div>
                         <select
@@ -545,7 +545,7 @@ export const AdminCommunity: React.FC = () => {
                   <p className="text-sm font-medium text-gray-900 dark:text-white mb-1">Reason: {report.reason}</p>
                   {report.details && <p className="text-sm text-gray-500 mb-2">{report.details}</p>}
                   {report.post?.content && <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl text-sm text-gray-600 dark:text-gray-300 line-clamp-3">{report.post.content}</div>}
-                  <p className="text-xs text-gray-400 mt-2">Reported by: {report.reporter?.full_name || 'Unknown'} • Post by: {report.post?.author?.full_name || 'Unknown'}</p>
+                  <p className="text-xs text-gray-400 mt-2">Reported by: {report.reporter?.name || 'Unknown'} - Post by: {report.post?.author?.name || 'Unknown'}</p>
                 </div>
                 {report.status === 'pending' && (
                   <div className="flex items-center gap-2 ml-4">

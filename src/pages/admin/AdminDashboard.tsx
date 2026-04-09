@@ -61,7 +61,7 @@ export const AdminDashboard: React.FC = () => {
       if (authUser) {
         const { data: profile } = await supabase
           .from('users')
-          .select('id, full_name, email, avatar_url')
+          .select('id, name, email')
           .eq('id', authUser.id)
           .single();
         setUser(profile);
@@ -108,17 +108,17 @@ export const AdminDashboard: React.FC = () => {
       ] = await Promise.all([
         supabase
           .from('enrollments')
-          .select('created_at, user:users(full_name), course:courses(title)')
+          .select('created_at, user:users(name), course:courses(title)')
           .order('created_at', { ascending: false })
           .limit(5),
         supabase
           .from('payments')
-          .select('created_at, user:users(full_name), course:courses(title)')
+          .select('created_at, user:users(name), course:courses(title)')
           .order('created_at', { ascending: false })
           .limit(5),
         supabase
           .from('certificates')
-          .select('issued_at, user:users(full_name), course:courses(title)')
+          .select('issued_at, user:users(name), course:courses(title)')
           .order('issued_at', { ascending: false })
           .limit(5)
       ]);
@@ -131,7 +131,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(e.course) ? e.course[0] : e.course;
           activities.push({
             type: 'enrollment',
-            user: user?.full_name || 'A user',
+            user: user?.name || 'A user',
             action: 'enrolled in',
             target: course?.title || 'a course',
             timestamp: new Date(e.created_at).getTime(),
@@ -146,7 +146,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(p.course) ? p.course[0] : p.course;
           activities.push({
             type: 'payment',
-            user: user?.full_name || 'A user',
+            user: user?.name || 'A user',
             action: 'completed payment for',
             target: course?.title || 'a course',
             timestamp: new Date(p.created_at).getTime(),
@@ -161,7 +161,7 @@ export const AdminDashboard: React.FC = () => {
           const course = Array.isArray(c.course) ? c.course[0] : c.course;
           activities.push({
             type: 'certificate',
-            user: user?.full_name || 'A user',
+            user: user?.name || 'A user',
             action: 'earned certificate for',
             target: course?.title || 'a course',
             timestamp: new Date(c.issued_at).getTime(),
@@ -267,7 +267,7 @@ export const AdminDashboard: React.FC = () => {
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="flex items-center gap-2 p-1 pr-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               >
-                <Avatar name={user?.full_name || user?.name || 'Admin'} size="sm" src={user?.avatar_url} />
+                <Avatar name={user?.name || 'Admin'} size="sm" />
                 <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
               
@@ -279,7 +279,7 @@ export const AdminDashboard: React.FC = () => {
                   />
                   <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 py-2 z-50">
                     <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                      <p className="font-semibold text-gray-900 dark:text-white text-sm">{user?.full_name || user?.name || 'Admin User'}</p>
+                      <p className="font-semibold text-gray-900 dark:text-white text-sm">{user?.name || 'Admin User'}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user?.email || 'admin@omugwo.com'}</p>
                     </div>
                     <div className="py-1">
