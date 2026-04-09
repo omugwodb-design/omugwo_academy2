@@ -33,7 +33,7 @@ export const createCourse = async (course: {
   rating?: number;
   rating_count?: number;
   student_count?: number;
-  tags?: string;
+  tags?: string[];
 }) => {
   const slug = course.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
   const { data, error } = await supabase

@@ -16,9 +16,7 @@ interface LessonDiscussion {
   updated_at: string;
   user?: {
     id: string;
-    first_name: string;
-    last_name: string;
-    avatar_url: string | null;
+    name: string;
   };
 }
 
@@ -59,7 +57,7 @@ export const LessonDiscussions: React.FC<LessonDiscussionsProps> = ({
         .from('lesson_discussions')
         .select(`
           *,
-          user:user_id (id, first_name, last_name, avatar_url)
+          user:user_id (id, name)
         `)
         .eq('lesson_id', lessonId)
         .order('created_at', { ascending: true });
@@ -219,16 +217,12 @@ export const LessonDiscussions: React.FC<LessonDiscussionsProps> = ({
         <div className={`p-4 rounded-xl ${comment.is_instructor_note ? 'bg-yellow-500/10 border border-yellow-500/20' : 'bg-gray-800/50'}`}>
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-full bg-primary-500/20 flex items-center justify-center flex-shrink-0">
-              {comment.user?.avatar_url ? (
-                <img src={comment.user.avatar_url} alt="" className="w-8 h-8 rounded-full" />
-              ) : (
                 <User className="w-4 h-4 text-primary-400" />
-              )}
-            </div>
+              </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-semibold text-white">
-                  {comment.user?.first_name} {comment.user?.last_name}
+                  {comment.user?.name || 'Anonymous'}
                 </span>
                 {comment.is_instructor_note && (
                   <span className="text-xs px-2 py-0.5 bg-yellow-500/20 text-yellow-400 rounded-full">
