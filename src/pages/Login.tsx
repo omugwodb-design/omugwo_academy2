@@ -56,9 +56,10 @@ export const Login: React.FC = () => {
 
   const signInWithGoogle = async () => {
     try {
+      const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
       await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/dashboard` },
+        options: { redirectTo: `${appUrl}/dashboard` },
       });
     } catch {
       toast.error('Failed to sign in with Google');

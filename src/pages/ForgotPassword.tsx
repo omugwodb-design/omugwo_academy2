@@ -19,8 +19,10 @@ export const ForgotPassword: React.FC = () => {
         setError('');
 
         try {
+            // Use the configured app URL from environment, fallback to window.location.origin
+            const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
             const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: `${window.location.origin}/reset-password`,
+                redirectTo: `${appUrl}/reset-password`,
             });
 
             if (resetError) throw resetError;
