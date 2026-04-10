@@ -227,7 +227,7 @@ export const Header: React.FC = () => {
                          <div className="flex items-center gap-3">
                             <div className="flex -space-x-1.5">
                               {[1,2,3].map(i => (
-                                <img key={i} src={`https://i.pravatar.cc/100?u=${i}`} className="w-5 h-5 rounded-full border-2 border-white" alt="" />
+                                <img key={i} src={`https://ui-avatars.com/api/?name=User${i}&background=random&size=100`} className="w-5 h-5 rounded-full border-2 border-white" alt="" />
                               ))}
                             </div>
                             <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">2.4k+ Learning</span>

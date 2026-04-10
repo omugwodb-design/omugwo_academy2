@@ -58,7 +58,7 @@ export const SalesFocusedLayout: React.FC = () => {
               <div className="absolute bottom-6 left-6 right-6">
                 <div className="bg-white/95 backdrop-blur rounded-2xl p-4 flex items-center gap-4">
                   <div className="flex -space-x-3">
-                    {[1,2,3].map(i => <img key={i} src={`https://i.pravatar.cc/100?img=${i+20}`} className="w-10 h-10 rounded-full border-2 border-white" alt="Student" />)}
+                    {[1,2,3].map(i => <img key={i} src={`https://ui-avatars.com/api/?name=Student${i}&background=random&size=100`} className="w-10 h-10 rounded-full border-2 border-white" alt="Student" />)}
                   </div>
                   <div>
                     <div className="flex text-yellow-500 text-xs">â˜…â˜…â˜…â˜…â˜…</div>

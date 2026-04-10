@@ -144,9 +144,9 @@ export const COURSE_SALES_TEMPLATES: Template[] = [
                     subtitle: "4.8 course rating • 2,847 ratings",
                     columns: "3",
                     testimonials: [
-                        { name: "Adaeze O.", role: "Verified Student", content: "This course transformed my postpartum experience. The cultural sensitivity combined with medical accuracy is unmatched.", avatar: "https://i.pravatar.cc/100?img=11", rating: 5 },
-                        { name: "Chukwuemeka E.", role: "Verified Student", content: "As a new dad, this gave me the tools to truly support my wife. Highly recommend for partners too!", avatar: "https://i.pravatar.cc/100?img=12", rating: 5 },
-                        { name: "Folake A.", role: "Verified Student", content: "Even after three children, I learned so much. The community support alone is worth it.", avatar: "https://i.pravatar.cc/100?img=13", rating: 5 }
+                        { name: "Adaeze O.", role: "Verified Student", content: "This course transformed my postpartum experience. The cultural sensitivity combined with medical accuracy is unmatched.", avatar: "https://ui-avatars.com/api/?name=Adaeze&background=random&size=100", rating: 5 },
+                        { name: "Chukwuemeka E.", role: "Verified Student", content: "As a new dad, this gave me the tools to truly support my wife. Highly recommend for partners too!", avatar: "https://ui-avatars.com/api/?name=Chukwuemeka&background=random&size=100", rating: 5 },
+                        { name: "Folake A.", role: "Verified Student", content: "Even after three children, I learned so much. The community support alone is worth it.", avatar: "https://ui-avatars.com/api/?name=Folake&background=random&size=100", rating: 5 }
                     ],
                     paddingY: "py-12",
                     containerSize: "max-w-7xl"
@@ -797,7 +797,7 @@ export const COURSE_SALES_TEMPLATES: Template[] = [
                     ],
                     instructorName: "Sarah Doe",
                     instructorTitle: "Tutor",
-                    instructorImage: "https://i.pravatar.cc/150?img=47",
+                    instructorImage: "https://ui-avatars.com/api/?name=Sarah+Doe&background=random&size=150",
                     instructorBio: "Sarah is a certified postnatal care specialist with over 10 years of experience helping new mothers navigate the fourth trimester.",
                     backgroundColor: "#f4f6f8", // Light gray background
                     paddingY: "py-16"

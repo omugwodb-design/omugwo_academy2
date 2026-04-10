@@ -240,7 +240,7 @@ export const HeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, sele
           {socialProofAvatars.map((avatar: any, i: number) => (
             <img
               key={i}
-              src={avatar.url || `https://i.pravatar.cc/100?img=${i + 10}`}
+              src={avatar.url || `https://ui-avatars.com/api/?name=User${i}&background=random&size=100`}
               alt="Avatar"
               className="w-10 h-10 rounded-full border-2 border-white"
             />

@@ -235,7 +235,7 @@ export const Home: React.FC = () => {
                 {[1, 2, 3, 4].map((i) => (
                   <img
                     key={i}
-                    src={`https://i.pravatar.cc/100?img=${i + 10}`}
+                    src={`https://ui-avatars.com/api/?name=Student${i}&background=random&size=100`}
                     alt="Student"
                     className="w-10 h-10 rounded-full border-2 border-white"
                   />

@@ -92,7 +92,7 @@ export const BLOG_LAYOUTS_EXTENDED: ContentTemplate[] = [
         name: 'Dr. Chioma Okoro', 
         role: 'Maternal Health Specialist',
         bio: 'Dr. Chioma has helped over 5,000 Nigerian mothers navigate the first year of parenthood with her unique blend of traditional and modern practices.',
-        avatar: 'https://i.pravatar.cc/150?u=chioma' 
+        avatar: 'https://ui-avatars.com/api/?name=Chioma&background=random&size=150' 
       })
     ]
   },
@@ -176,7 +176,7 @@ export const BLOG_LAYOUTS_EXTENDED: ContentTemplate[] = [
               name: 'Sarah Adeyemi', 
               role: 'First-time Mom', 
               content: 'Omugwo Academy gave me the village I didn\'t have in the city. The expert advice was my lifeline in the middle of the night.',
-              avatar: 'https://i.pravatar.cc/150?u=sarah'
+              avatar: 'https://ui-avatars.com/api/?name=Sarah&background=random&size=150'
             }
           ]
         }, {}),
