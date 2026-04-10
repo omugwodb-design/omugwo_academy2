@@ -112,17 +112,15 @@ export const securityHeaders: SecurityHeader[] = [
       'usb=()',
     ].join(', '),
   },
-  {
-    key: 'Cross-Origin-Embedder-Policy',
-    value: 'require-corp',
-  },
+  // COEP removed - it blocks cross-origin resources like Supabase Storage images
+  // unless they have CORP headers, which Supabase doesn't provide
+  // {
+  //   key: 'Cross-Origin-Embedder-Policy',
+  //   value: 'require-corp',
+  // },
   {
     key: 'Cross-Origin-Opener-Policy',
-    value: 'same-origin',
-  },
-  {
-    key: 'Cross-Origin-Resource-Policy',
-    value: 'cross-origin',
+    value: 'same-origin-allow-popups',
   },
 ];
 
