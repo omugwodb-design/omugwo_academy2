@@ -50,7 +50,7 @@ export const updateCourse = async (courseId: string, updates: Record<string, any
     .from("courses")
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq("id", courseId)
-    .select()
+    .select('id, title, description, price, category, difficulty_level, thumbnail_url, is_published, instructor_id, tags, updated_at')
     .single();
   if (error) throw error;
   return data;
@@ -160,7 +160,7 @@ export const updateModule = async (moduleId: string, updates: Record<string, any
     .from("modules")
     .update(updates)
     .eq("id", moduleId)
-    .select()
+    .select('id, course_id, title, order_index')
     .single();
   if (error) throw error;
   return data;
@@ -212,7 +212,7 @@ export const updateLesson = async (lessonId: string, updates: Record<string, any
     .from("lessons")
     .update(updates)
     .eq("id", lessonId)
-    .select()
+    .select('id, module_id, title, type, order_index, video_url, duration_minutes')
     .single();
   if (error) throw error;
   return data;
@@ -294,7 +294,7 @@ export const updateQuizQuestion = async (questionId: string, updates: Record<str
     .from("quiz_questions")
     .update(cleanUpdates)
     .eq("id", questionId)
-    .select()
+    .select('id, quiz_id, question, question_type, options, correct_answer, order_index')
     .single();
   if (error) throw error;
   return data;
