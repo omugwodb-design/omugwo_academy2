@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, Filter, MoreVertical, Mail, Ban, CheckCircle,
   Users, UserPlus, Shield, Download, Eye, ShieldAlert,
-  ChevronDown, UserX, Crown, Key, AlertTriangle, RefreshCw, X, Send, Copy, Calendar
+  ChevronDown, UserX, Crown, Key, AlertTriangle, RefreshCw, X, Send, Copy, Calendar,
+  Trash2, Edit, BookOpen, CreditCard, Activity, Clock, MapPin, Phone, Globe, Save
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -46,6 +47,21 @@ export const AdminUsers: React.FC = () => {
   const [isUpdatingRole, setIsUpdatingRole] = useState<string | null>(null);
   const [isBanningUser, setIsBanningUser] = useState<string | null>(null);
   const [showUserDetails, setShowUserDetails] = useState<TableUser | null>(null);
+  const [userActivities, setUserActivities] = useState<any>(null);
+  const [isLoadingActivities, setIsLoadingActivities] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'enrollments' | 'payments' | 'progress'>('overview');
+  const [isEditingUser, setIsEditingUser] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    country: '',
+    role: 'student' as UserRole,
+    status: 'active' as 'active' | 'inactive' | 'banned'
+  });
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState('');
@@ -288,6 +304,193 @@ export const AdminUsers: React.FC = () => {
     window.URL.revokeObjectURL(url);
     
     toast.success('Users exported successfully');
+  };
+
+  // Fetch user activities (enrollments, payments, progress)
+  const fetchUserActivities = async (userId: string) => {
+    setIsLoadingActivities(true);
+    try {
+      // Fetch enrollments with course details
+      const { data: enrollments } = await supabase
+        .from('enrollments')
+        .select(`
+          id,
+          status,
+          enrolled_at,
+          completed_at,
+          progress_percentage,
+          courses(id, title, thumbnail_url)
+        `)
+        .eq('user_id', userId)
+        .order('enrolled_at', { ascending: false });
+
+      // Fetch payments
+      const { data: payments } = await supabase
+        .from('payments')
+        .select(`
+          id,
+          amount,
+          currency,
+          status,
+          created_at,
+          courses(id, title)
+        `)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      // Fetch lesson progress
+      const { data: progress } = await supabase
+        .from('lesson_progress')
+        .select(`
+          id,
+          status,
+          completed_at,
+          lessons(id, title, modules(id, courses(id, title)))
+        `)
+        .eq('user_id', userId)
+        .order('completed_at', { ascending: false })
+        .limit(20);
+
+      // Fetch quiz responses
+      const { data: quizResponses } = await supabase
+        .from('quiz_responses')
+        .select(`
+          id,
+          score,
+          passed,
+          completed_at,
+          quizzes(id, title, courses(id, title))
+        `)
+        .eq('user_id', userId)
+        .order('completed_at', { ascending: false })
+        .limit(10);
+
+      setUserActivities({
+        enrollments: enrollments || [],
+        payments: payments || [],
+        progress: progress || [],
+        quizResponses: quizResponses || []
+      });
+    } catch (err) {
+      console.error('Error fetching user activities:', err);
+      toast.error('Failed to load user activities');
+    } finally {
+      setIsLoadingActivities(false);
+    }
+  };
+
+  // Open user details modal and fetch activities
+  const openUserDetails = (user: TableUser) => {
+    setShowUserDetails(user);
+    setActiveTab('overview');
+    setIsEditingUser(false);
+    setEditFormData({
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone || '',
+      country: user.country || '',
+      role: user.role,
+      status: user.status || 'active'
+    });
+    fetchUserActivities(user.id);
+  };
+
+  // Handle edit user
+  const handleEditUser = async () => {
+    if (!showUserDetails) return;
+    setIsSavingEdit(true);
+    try {
+      // Update public.users table
+      const { error: dbError } = await supabase
+        .from('users')
+        .update({
+          full_name: editFormData.fullName,
+          email: editFormData.email,
+          phone: editFormData.phone,
+          country: editFormData.country,
+          role: editFormData.role,
+          status: editFormData.status,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', showUserDetails.id);
+
+      if (dbError) throw dbError;
+
+      // Update auth user via API
+      const response = await fetch(`/api/admin-update-user?userId=${showUserDetails.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: editFormData.email,
+          fullName: editFormData.fullName,
+          role: editFormData.role
+        })
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Failed to update auth user');
+      }
+
+      // Update local state
+      setDbUsers(prev => prev.map(u =>
+        u.id === showUserDetails.id ? {
+          ...u,
+          fullName: editFormData.fullName,
+          email: editFormData.email,
+          phone: editFormData.phone,
+          country: editFormData.country,
+          role: editFormData.role,
+          status: editFormData.status
+        } : u
+      ));
+
+      setShowUserDetails(prev => prev ? {
+        ...prev,
+        fullName: editFormData.fullName,
+        email: editFormData.email,
+        phone: editFormData.phone,
+        country: editFormData.country,
+        role: editFormData.role,
+        status: editFormData.status
+      } : null);
+
+      setIsEditingUser(false);
+      toast.success('User updated successfully');
+    } catch (err) {
+      console.error('Error updating user:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to update user');
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  // Handle delete user
+  const handleDeleteUser = async () => {
+    if (!showUserDetails) return;
+    setIsDeletingUser(true);
+    try {
+      // Delete from auth via API (this will cascade delete public.users via trigger)
+      const response = await fetch(`/api/admin-delete-user?userId=${showUserDetails.id}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Failed to delete user');
+      }
+
+      // Remove from local state
+      setDbUsers(prev => prev.filter(u => u.id !== showUserDetails.id));
+      setShowUserDetails(null);
+      setShowDeleteConfirm(false);
+      toast.success('User deleted successfully');
+    } catch (err) {
+      console.error('Error deleting user:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to delete user');
+    } finally {
+      setIsDeletingUser(false);
+    }
   };
 
   const handleSendInvites = async () => {
@@ -606,7 +809,7 @@ export const AdminUsers: React.FC = () => {
                         <button 
                           className="p-2 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-gray-500 dark:text-gray-400 transition-colors tooltip" 
                           title="View details"
-                          onClick={() => setShowUserDetails(user)}
+                          onClick={() => openUserDetails(user)}
                         >
                           <Eye className="w-4 h-4" />
                         </button>
@@ -644,85 +847,452 @@ export const AdminUsers: React.FC = () => {
         )}
       </Card>
 
-      {/* User Details Modal */}
+      {/* User Details Modal - Comprehensive CRUD View */}
       {showUserDetails && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-800">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">User Details</h2>
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+          >
+            {/* Header */}
+            <div className="p-6 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Avatar src={showUserDetails.avatar || undefined} name={showUserDetails.fullName} size="lg" />
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                    {isEditingUser ? 'Edit User' : showUserDetails.fullName}
+                  </h2>
+                  <p className="text-gray-500 dark:text-gray-400">{showUserDetails.email}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {isSuperAdmin && !isEditingUser && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Edit className="w-4 h-4" />}
+                      onClick={() => setIsEditingUser(true)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Trash2 className="w-4 h-4" />}
+                      className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                      onClick={() => setShowDeleteConfirm(true)}
+                    >
+                      Delete
+                    </Button>
+                  </>
+                )}
                 <button
-                  onClick={() => setShowUserDetails(null)}
+                  onClick={() => {
+                    setShowUserDetails(null);
+                    setIsEditingUser(false);
+                  }}
                   className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
-            <div className="p-6 space-y-6">
-              <div className="flex items-center gap-4">
-                <Avatar src={showUserDetails.avatar || undefined} name={showUserDetails.fullName} size="lg" />
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">{showUserDetails.fullName}</h3>
-                  <p className="text-gray-500 dark:text-gray-400">{showUserDetails.email}</p>
-                  <Badge variant={
-                    showUserDetails.role === 'super_admin' ? 'error' :
-                    showUserDetails.role === 'admin' ? 'warning' :
-                    showUserDetails.role === 'instructor' ? 'info' : 'default'
-                  }>
-                    {showUserDetails.role?.replace('_', ' ')}
-                  </Badge>
+
+            {/* Delete Confirmation */}
+            <AnimatePresence>
+              {showDeleteConfirm && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 bg-black/50 flex items-center justify-center z-10 p-4"
+                >
+                  <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 max-w-md w-full">
+                    <div className="flex items-center gap-3 text-red-600 mb-4">
+                      <AlertTriangle className="w-6 h-6" />
+                      <h3 className="text-lg font-bold">Delete User</h3>
+                    </div>
+                    <p className="text-gray-600 dark:text-gray-300 mb-6">
+                      Are you sure you want to delete <strong>{showUserDetails.fullName}</strong>? This action cannot be undone and will remove all associated data including enrollments, progress, and payment history.
+                    </p>
+                    <div className="flex gap-3">
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => setShowDeleteConfirm(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        className="flex-1 bg-red-600 hover:bg-red-700"
+                        onClick={handleDeleteUser}
+                        disabled={isDeletingUser}
+                      >
+                        {isDeletingUser ? 'Deleting...' : 'Delete User'}
+                      </Button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto">
+              {isEditingUser ? (
+                /* Edit Form */
+                <div className="p-6 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Full Name
+                      </label>
+                      <Input
+                        value={editFormData.fullName}
+                        onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
+                        placeholder="Enter full name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Email
+                      </label>
+                      <Input
+                        type="email"
+                        value={editFormData.email}
+                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                        placeholder="Enter email"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Phone
+                      </label>
+                      <Input
+                        value={editFormData.phone}
+                        onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                        placeholder="Enter phone number"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Country
+                      </label>
+                      <Input
+                        value={editFormData.country}
+                        onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
+                        placeholder="Enter country"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Role
+                      </label>
+                      <select
+                        value={editFormData.role}
+                        onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value as UserRole })}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+                      >
+                        <option value="student">Student</option>
+                        <option value="instructor">Instructor</option>
+                        <option value="admin">Admin</option>
+                        <option value="super_admin">Super Admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Status
+                      </label>
+                      <select
+                        value={editFormData.status}
+                        onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value as any })}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="banned">Banned</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex gap-3 pt-4">
+                    <Button
+                      onClick={handleEditUser}
+                      disabled={isSavingEdit}
+                      className="flex-1"
+                    >
+                      {isSavingEdit ? 'Saving...' : 'Save Changes'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsEditingUser(false)}
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Status</p>
-                  <Badge variant={
-                    showUserDetails.status === 'active' ? 'success' :
-                    showUserDetails.status === 'banned' ? 'error' : 'warning'
-                  }>
-                    {showUserDetails.status}
-                  </Badge>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Country</p>
-                  <p className="font-medium text-gray-900 dark:text-white">{showUserDetails.country || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Phone</p>
-                  <p className="font-medium text-gray-900 dark:text-white">{showUserDetails.phone || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Joined</p>
-                  <p className="font-medium text-gray-900 dark:text-white">
-                    {showUserDetails.joinedAt ? new Date(showUserDetails.joinedAt).toLocaleDateString() : 'N/A'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Last Active</p>
-                  <p className="font-medium text-gray-900 dark:text-white">
-                    {showUserDetails.lastActive ? new Date(showUserDetails.lastActive).toLocaleDateString() : 'N/A'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Login Count</p>
-                  <p className="font-medium text-gray-900 dark:text-white">{showUserDetails.loginCount || 0}</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-800">
-                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
-                  <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{showUserDetails.enrollments || 0}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Enrollments</p>
-                </div>
-                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">₦{(showUserDetails.totalSpent || 0).toLocaleString()}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Total Spent</p>
-                </div>
-              </div>
+              ) : (
+                /* Tabs and Content */
+                <>
+                  {/* Tabs */}
+                  <div className="border-b border-gray-200 dark:border-gray-800 px-6">
+                    <div className="flex gap-1">
+                      {[
+                        { id: 'overview', label: 'Overview', icon: Activity },
+                        { id: 'enrollments', label: 'Enrollments', icon: BookOpen },
+                        { id: 'payments', label: 'Payments', icon: CreditCard },
+                        { id: 'progress', label: 'Progress', icon: Clock }
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setActiveTab(tab.id as any)}
+                          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                            activeTab === tab.id
+                              ? 'border-primary-600 text-primary-600 dark:text-primary-400'
+                              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                          }`}
+                        >
+                          <tab.icon className="w-4 h-4" />
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tab Content */}
+                  <div className="p-6">
+                    {isLoadingActivities ? (
+                      <div className="flex items-center justify-center py-12">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Overview Tab */}
+                        {activeTab === 'overview' && (
+                          <div className="space-y-6">
+                            {/* User Info Grid */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
+                                <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 mb-1">
+                                  <Shield className="w-4 h-4" />
+                                  <span className="text-xs font-medium">Role</span>
+                                </div>
+                                <Badge variant={
+                                  showUserDetails.role === 'super_admin' ? 'error' :
+                                  showUserDetails.role === 'admin' ? 'warning' :
+                                  showUserDetails.role === 'instructor' ? 'info' : 'default'
+                                }>
+                                  {showUserDetails.role?.replace('_', ' ')}
+                                </Badge>
+                              </div>
+                              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
+                                <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 mb-1">
+                                  <CheckCircle className="w-4 h-4" />
+                                  <span className="text-xs font-medium">Status</span>
+                                </div>
+                                <Badge variant={
+                                  showUserDetails.status === 'active' ? 'success' :
+                                  showUserDetails.status === 'banned' ? 'error' : 'warning'
+                                }>
+                                  {showUserDetails.status}
+                                </Badge>
+                              </div>
+                              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
+                                <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 mb-1">
+                                  <MapPin className="w-4 h-4" />
+                                  <span className="text-xs font-medium">Country</span>
+                                </div>
+                                <p className="font-medium text-gray-900 dark:text-white">{showUserDetails.country || 'N/A'}</p>
+                              </div>
+                              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
+                                <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 mb-1">
+                                  <Phone className="w-4 h-4" />
+                                  <span className="text-xs font-medium">Phone</span>
+                                </div>
+                                <p className="font-medium text-gray-900 dark:text-white">{showUserDetails.phone || 'N/A'}</p>
+                              </div>
+                            </div>
+
+                            {/* Stats */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              <div className="text-center p-4 bg-primary-50 dark:bg-primary-900/20 rounded-xl">
+                                <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{userActivities?.enrollments?.length || 0}</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Enrollments</p>
+                              </div>
+                              <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-xl">
+                                <p className="text-2xl font-bold text-green-600 dark:text-green-400">N{(userActivities?.payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0).toLocaleString()}</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Total Spent</p>
+                              </div>
+                              <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                                <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{userActivities?.progress?.length || 0}</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Lessons Completed</p>
+                              </div>
+                              <div className="text-center p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl">
+                                <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{userActivities?.quizResponses?.filter(q => q.passed)?.length || 0}</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Quizzes Passed</p>
+                              </div>
+                            </div>
+
+                            {/* Timeline */}
+                            <div>
+                              <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Activity Timeline</h4>
+                              <div className="space-y-3">
+                                <div className="flex items-center gap-3 text-sm">
+                                  <Calendar className="w-4 h-4 text-gray-400" />
+                                  <span className="text-gray-500 dark:text-gray-400">Joined:</span>
+                                  <span className="font-medium text-gray-900 dark:text-white">
+                                    {showUserDetails.joinedAt ? new Date(showUserDetails.joinedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'N/A'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-3 text-sm">
+                                  <Clock className="w-4 h-4 text-gray-400" />
+                                  <span className="text-gray-500 dark:text-gray-400">Last Active:</span>
+                                  <span className="font-medium text-gray-900 dark:text-white">
+                                    {showUserDetails.lastActive ? new Date(showUserDetails.lastActive).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'N/A'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Enrollments Tab */}
+                        {activeTab === 'enrollments' && (
+                          <div className="space-y-4">
+                            {userActivities?.enrollments?.length > 0 ? (
+                              <div className="space-y-3">
+                                {userActivities.enrollments.map((enrollment: any) => (
+                                  <div key={enrollment.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                    <div className="flex items-center gap-4">
+                                      {enrollment.courses?.thumbnail_url && (
+                                        <img src={enrollment.courses.thumbnail_url} alt="" className="w-12 h-12 rounded-lg object-cover" />
+                                      )}
+                                      <div>
+                                        <p className="font-medium text-gray-900 dark:text-white">{enrollment.courses?.title || 'Unknown Course'}</p>
+                                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                                          Enrolled: {new Date(enrollment.enrolled_at).toLocaleDateString()}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      <div className="text-right">
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{enrollment.progress_percentage || 0}%</p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">Progress</p>
+                                      </div>
+                                      <Badge variant={enrollment.status === 'active' ? 'success' : enrollment.status === 'completed' ? 'info' : 'default'}>
+                                        {enrollment.status}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+                                <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                                <p>No enrollments found</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Payments Tab */}
+                        {activeTab === 'payments' && (
+                          <div className="space-y-4">
+                            {userActivities?.payments?.length > 0 ? (
+                              <div className="space-y-3">
+                                {userActivities.payments.map((payment: any) => (
+                                  <div key={payment.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                    <div>
+                                      <p className="font-medium text-gray-900 dark:text-white">{payment.courses?.title || 'Course Purchase'}</p>
+                                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        {new Date(payment.created_at).toLocaleDateString()}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      <p className="font-bold text-green-600 dark:text-green-400">
+                                        N{Number(payment.amount).toLocaleString()}
+                                      </p>
+                                      <Badge variant={payment.status === 'completed' ? 'success' : payment.status === 'pending' ? 'warning' : 'error'}>
+                                        {payment.status}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+                                <CreditCard className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                                <p>No payments found</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Progress Tab */}
+                        {activeTab === 'progress' && (
+                          <div className="space-y-4">
+                            {userActivities?.progress?.length > 0 ? (
+                              <div className="space-y-3">
+                                {userActivities.progress.map((prog: any) => (
+                                  <div key={prog.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                    <div>
+                                      <p className="font-medium text-gray-900 dark:text-white">{prog.lessons?.title || 'Lesson'}</p>
+                                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        {prog.lessons?.modules?.courses?.title || 'Unknown Course'}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        {prog.completed_at ? new Date(prog.completed_at).toLocaleDateString() : 'In Progress'}
+                                      </p>
+                                      <Badge variant={prog.status === 'completed' ? 'success' : 'warning'}>
+                                        {prog.status}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+                                <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                                <p>No progress records found</p>
+                              </div>
+                            )}
+
+                            {/* Quiz Results */}
+                            {userActivities?.quizResponses?.length > 0 && (
+                              <div className="mt-6">
+                                <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Quiz Results</h4>
+                                <div className="space-y-3">
+                                  {userActivities.quizResponses.map((quiz: any) => (
+                                    <div key={quiz.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                      <div>
+                                        <p className="font-medium text-gray-900 dark:text-white">{quiz.quizzes?.title || 'Quiz'}</p>
+                                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                                          {quiz.quizzes?.courses?.title || 'Unknown Course'}
+                                        </p>
+                                      </div>
+                                      <div className="flex items-center gap-3">
+                                        <p className="font-bold text-gray-900 dark:text-white">{quiz.score}%</p>
+                                        <Badge variant={quiz.passed ? 'success' : 'error'}>
+                                          {quiz.passed ? 'Passed' : 'Failed'}
+                                        </Badge>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
 
