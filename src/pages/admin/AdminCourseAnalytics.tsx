@@ -142,7 +142,7 @@ export const AdminCourseAnalytics: React.FC = () => {
 
       const { data: quizAttempts, error: qaErr } = await supabase
         .from('quiz_responses')
-        .select('quiz_id, score, passed, completed_at');
+        .select('id, quiz_id, score, passed, completed_at');
       if (qaErr) throw qaErr;
 
       const courseIds = new Set<string>(((courses || []) as CourseRow[]).map((c) => c.id));

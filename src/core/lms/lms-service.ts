@@ -50,7 +50,7 @@ export const updateCourse = async (courseId: string, updates: Record<string, any
     .from("courses")
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq("id", courseId)
-    .select('id, title, slug, description, price, thumbnail_url, is_published, updated_at')
+    .select()
     .single();
   if (error) throw error;
   return data;
