@@ -230,17 +230,24 @@ export const AdminUsers: React.FC = () => {
     }
 
     try {
-      // Create auth user
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: newUserEmail,
-        email_confirm: true,
-        user_metadata: {
-          full_name: newUserFullName,
-          role: newUserRole
-        }
+      // Use server-side API endpoint to create user (requires service role key)
+      const response = await fetch('/api/admin-create-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: newUserEmail,
+          fullName: newUserFullName,
+          role: newUserRole,
+        }),
       });
 
-      if (authError) throw authError;
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to create user');
+      }
 
       // The trigger will automatically create the user record in public.users
       toast.success('User created successfully');
@@ -253,7 +260,7 @@ export const AdminUsers: React.FC = () => {
       fetchUsers();
     } catch (err) {
       console.error('Error creating user:', err);
-      toast.error('Failed to create user');
+      toast.error(err instanceof Error ? err.message : 'Failed to create user');
     }
   };
 
