@@ -60,7 +60,7 @@ export function useWebinarBreakoutRooms(webinarId: string, isHost: boolean = fal
           participants: [],
           is_active: true,
         })
-        .select()
+        .select('id, webinar_id, name, max_participants, participants, is_active, created_at')
         .single();
 
       if (error) throw error;

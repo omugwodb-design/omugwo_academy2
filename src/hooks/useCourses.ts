@@ -68,7 +68,7 @@ export function useCreateCourse() {
     mutationFn: async (courseData: Partial<Course>) => {
       const { data, error } = await apiClient.from('courses')
         .insert(courseData)
-        .select()
+        .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, created_at')
         .single();
       
       if (error) throw error;
@@ -93,7 +93,7 @@ export function useUpdateCourse(courseId: string) {
       const { data, error } = await apiClient.from('courses')
         .update({ ...courseData, updated_at: new Date().toISOString() })
         .eq('id', courseId)
-        .select()
+        .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, updated_at')
         .single();
       
       if (error) throw error;
@@ -163,7 +163,7 @@ export function useCreateEnrollment() {
           status: 'active',
           enrolled_at: new Date().toISOString(),
         })
-        .select()
+        .select('id, user_id, course_id, status, enrolled_at')
         .single();
       
       if (error) throw error;
@@ -201,7 +201,7 @@ export function useUpdateLessonProgress() {
           completed_at: completed ? new Date().toISOString() : null,
           updated_at: new Date().toISOString(),
         }, { onConflict: 'user_id,lesson_id' })
-        .select()
+        .select('id, user_id, lesson_id, course_id, is_completed, completed_at, updated_at')
         .single();
       
       if (error) throw error;

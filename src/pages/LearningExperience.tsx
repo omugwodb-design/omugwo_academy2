@@ -205,7 +205,7 @@ export const LearningExperience: React.FC = () => {
   const handleAddSticky = async () => {
     if (!user || !currentLesson?.id || !newStickyText.trim()) return;
     try {
-      const { data } = await supabase.from('sticky_notes').insert({ user_id: user.id, lesson_id: currentLesson.id, course_id: courseId, content: newStickyText, color: stickyColor, video_timestamp: Math.floor(videoRef.current?.currentTime || 0) }).select().single();
+      const { data } = await supabase.from('sticky_notes').insert({ user_id: user.id, lesson_id: currentLesson.id, course_id: courseId, content: newStickyText, color: stickyColor, video_timestamp: Math.floor(videoRef.current?.currentTime || 0) }).select('id, user_id, lesson_id, course_id, content, color, video_timestamp, created_at').single();
       if (data) { setStickyNotes(p => [data, ...p]); setNewStickyText(''); toast.success('Note added'); }
     } catch { toast.error('Failed to add note'); }
   };

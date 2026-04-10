@@ -85,7 +85,7 @@ export function useCommunityPolls(postId?: string) {
           ends_at: endsAt?.toISOString() || null,
           created_by: user.id,
         })
-        .select()
+        .select('id, post_id, question, is_multiple_choice, ends_at, created_by, created_at')
         .single();
 
       if (pollError) throw pollError;

@@ -62,7 +62,7 @@ export const coursesApi = {
     const { data, error } = await supabase
       .from('courses')
       .insert(course)
-      .select()
+      .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, created_at')
       .single();
     
     if (error) throw error;
@@ -74,7 +74,7 @@ export const coursesApi = {
       .from('courses')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, updated_at')
       .single();
     
     if (error) throw error;
@@ -139,7 +139,7 @@ export const modulesApi = {
     const { data, error } = await supabase
       .from('modules')
       .insert(module)
-      .select()
+      .select('id, course_id, title, description, order_index, created_at')
       .single();
     
     if (error) throw error;
@@ -151,7 +151,7 @@ export const modulesApi = {
       .from('modules')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select('id, course_id, title, description, order_index, updated_at')
       .single();
     
     if (error) throw error;
@@ -219,7 +219,7 @@ export const lessonsApi = {
     const { data, error } = await supabase
       .from('lessons')
       .insert(lesson)
-      .select()
+      .select('id, module_id, title, type, order_index, video_url, duration_minutes, is_free, created_at')
       .single();
     
     if (error) throw error;
@@ -231,7 +231,7 @@ export const lessonsApi = {
       .from('lessons')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select('id, module_id, title, type, order_index, video_url, duration_minutes, is_free, updated_at')
       .single();
     
     if (error) throw error;
@@ -290,7 +290,7 @@ export const enrollmentsApi = {
         status: 'active',
         progress: 0,
       })
-      .select()
+      .select('id, user_id, course_id, status, progress, enrolled_at')
       .single();
     
     if (error) throw error;
@@ -309,7 +309,7 @@ export const enrollmentsApi = {
       .update(updates)
       .eq('user_id', userId)
       .eq('course_id', courseId)
-      .select()
+      .select('id, user_id, course_id, status, progress, updated_at, completed_at')
       .single();
     
     if (error) throw error;
@@ -371,7 +371,7 @@ export const communityApi = {
     const { data, error } = await supabase
       .from('community_posts')
       .insert({ ...post, is_anonymous: false })
-      .select()
+      .select('id, space_id, user_id, title, content, is_anonymous, created_at')
       .single();
     
     if (error) throw error;
@@ -415,7 +415,7 @@ export const communityApi = {
     const { data, error } = await supabase
       .from('community_comments')
       .insert({ ...comment, is_anonymous: false })
-      .select()
+      .select('id, post_id, user_id, content, is_anonymous, created_at')
       .single();
     
     if (error) throw error;
@@ -469,7 +469,7 @@ export const webinarsApi = {
     const { data, error } = await supabase
       .from('webinars')
       .insert(webinar)
-      .select()
+      .select('id, title, slug, description, scheduled_at, duration_minutes, host_id, status, created_at')
       .single();
     
     if (error) throw error;
@@ -481,7 +481,7 @@ export const webinarsApi = {
       .from('webinars')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select('id, title, slug, description, scheduled_at, duration_minutes, host_id, status, updated_at')
       .single();
     
     if (error) throw error;
@@ -496,7 +496,7 @@ export const webinarsApi = {
         user_id: userId,
         email,
       })
-      .select()
+      .select('id, webinar_id, user_id, email, registered_at')
       .single();
     
     if (error) throw error;
@@ -549,7 +549,7 @@ export const certificatesApi = {
         certificate_number: certificateNumber,
         verification_url: verificationUrl,
       })
-      .select()
+      .select('id, user_id, course_id, certificate_number, verification_url, issued_at')
       .single();
     
     if (error) throw error;
@@ -591,7 +591,7 @@ export const leadsApi = {
     const { data, error } = await supabase
       .from('leads')
       .insert(lead)
-      .select()
+      .select('id, email, full_name, source, lead_magnet, status, created_at')
       .single();
     
     if (error) throw error;
@@ -603,7 +603,7 @@ export const leadsApi = {
       .from('leads')
       .update({ status })
       .eq('id', id)
-      .select()
+      .select('id, email, full_name, source, lead_magnet, status, updated_at')
       .single();
     
     if (error) throw error;
@@ -667,7 +667,7 @@ export const badgesApi = {
         user_id: userId,
         badge_id: badgeId,
       })
-      .select()
+      .select('id, user_id, badge_id, earned_at')
       .single();
     
     if (error) throw error;

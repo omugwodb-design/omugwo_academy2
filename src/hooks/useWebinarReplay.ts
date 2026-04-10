@@ -69,7 +69,7 @@ export function useWebinarReplay(webinarId: string, isHost: boolean = false) {
           view_count: 0,
           is_public: false,
         })
-        .select()
+        .select('id, webinar_id, upload_status, view_count, is_public, created_at')
         .single();
 
       if (replayError) throw replayError;

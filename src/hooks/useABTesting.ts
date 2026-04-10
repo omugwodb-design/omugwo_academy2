@@ -130,7 +130,7 @@ export function useABTesting(pageId?: string) {
           status: 'draft',
           start_date: new Date().toISOString(),
         })
-        .select()
+        .select('id, page_id, name, goal, status, start_date, created_at')
         .single();
 
       if (testError) throw testError;

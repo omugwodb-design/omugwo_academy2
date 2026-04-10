@@ -33,7 +33,7 @@ export function useWebinarAttendance(webinarId: string) {
           is_active: true,
           watch_time_seconds: 0,
         })
-        .select()
+        .select('id, webinar_id, user_id, joined_at, is_active, watch_time_seconds, left_at')
         .single();
 
       if (error) throw error;

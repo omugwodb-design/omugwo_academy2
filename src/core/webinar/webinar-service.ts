@@ -74,7 +74,7 @@ export const createWebinar = async (webinar: {
   const { data, error } = await supabase
     .from("webinars")
     .insert(payload)
-    .select()
+    .select('id, title, slug, description, scheduled_at, duration_minutes, host_id, status, created_at')
     .single();
   if (error) throw error;
   return data;
@@ -85,7 +85,7 @@ export const updateWebinar = async (webinarId: string, updates: Record<string, a
     .from("webinars")
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq("id", webinarId)
-    .select()
+    .select('id, title, slug, description, scheduled_at, duration_minutes, host_id, status, updated_at')
     .single();
   if (error) throw error;
   return data;
@@ -115,7 +115,7 @@ export const registerForWebinar = async (webinarId: string, userId: string) => {
       user_id: userId,
       registered_at: new Date().toISOString(),
     })
-    .select()
+    .select('id, webinar_id, user_id, registered_at')
     .single();
   if (error) throw error;
   return data;
@@ -161,7 +161,7 @@ export const addSpeaker = async (webinarId: string, speaker: {
   const { data, error } = await supabase
     .from("webinar_speakers")
     .insert({ webinar_id: webinarId, ...speaker })
-    .select()
+    .select('id, webinar_id, name, title, avatar_url, bio, created_at')
     .single();
   if (error) throw error;
   return data;

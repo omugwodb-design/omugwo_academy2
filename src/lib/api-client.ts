@@ -269,7 +269,7 @@ export const apiClient = {
         const { data: result, error } = await supabase
           .from(table)
           .insert(data)
-          .select()
+          .select('id')
           .single();
         
         if (error) throw error;
@@ -300,7 +300,7 @@ export const apiClient = {
           .from(table)
           .update({ ...data, updated_at: new Date().toISOString() })
           .eq('id', id)
-          .select()
+          .select('id, updated_at')
           .single();
         
         if (error) throw error;

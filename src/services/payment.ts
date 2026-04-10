@@ -52,7 +52,7 @@ export const paystackService = {
           status: 'pending',
           callback_url: callbackUrl,
         })
-        .select()
+        .select('id, user_id, course_id, webinar_id, amount, currency, provider, provider_reference, status, created_at')
         .single();
 
       if (dbError) {
@@ -231,7 +231,7 @@ export const paystackService = {
           enrolled_at: new Date().toISOString(),
           payment_id: paymentId,
         })
-        .select()
+        .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
         .single();
 
       if (error) throw error;
@@ -294,7 +294,7 @@ export const stripeService = {
           status: 'pending',
           callback_url: callbackUrl,
         })
-        .select()
+        .select('id, user_id, course_id, webinar_id, amount, currency, provider, status, created_at')
         .single();
 
       if (dbError) {
@@ -459,7 +459,7 @@ export const stripeService = {
           enrolled_at: new Date().toISOString(),
           payment_id: paymentId,
         })
-        .select()
+        .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
         .single();
 
       if (error) throw error;

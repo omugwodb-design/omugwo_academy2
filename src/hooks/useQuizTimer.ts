@@ -39,7 +39,7 @@ export function useQuizTimer(quizId: string, timeLimitMinutes?: number) {
           answers: {},
           is_completed: false,
         })
-        .select()
+        .select('id, quiz_id, user_id, started_at, time_limit_seconds, time_remaining_seconds, answers, is_completed, completed_at, score')
         .single();
 
       if (error) throw error;

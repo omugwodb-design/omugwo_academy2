@@ -238,7 +238,7 @@ export async function registerDevice(userId: string): Promise<DeviceInfo | null>
         timezone: device.timezone,
         language: device.language,
       })
-      .select()
+      .select('id, user_id, device_id, device_name, browser, os, is_trusted, last_seen_at, first_seen_at')
       .single();
 
     if (error) throw error;
