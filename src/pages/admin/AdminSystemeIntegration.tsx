@@ -75,7 +75,7 @@ export const AdminSystemeIntegration: React.FC = () => {
   const loadSettings = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/systeme/status');
+      const response = await fetch('/api/systeme?action=status');
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error || 'Failed to load Systeme.io settings.');
       setSettings({ ...defaultState, ...result });
@@ -99,7 +99,7 @@ export const AdminSystemeIntegration: React.FC = () => {
   const saveSettings = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch('/api/systeme/config', {
+      const response = await fetch('/api/systeme?action=config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),
@@ -118,7 +118,7 @@ export const AdminSystemeIntegration: React.FC = () => {
   const testConnection = async () => {
     setIsTesting(true);
     try {
-      const response = await fetch('/api/systeme/test-connection', { method: 'POST' });
+      const response = await fetch('/api/systeme?action=test-connection', { method: 'POST' });
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error || 'Connection test failed.');
       toast.success(result?.message || 'Connection successful.');
@@ -133,7 +133,7 @@ export const AdminSystemeIntegration: React.FC = () => {
   const syncCourses = async () => {
     setIsSyncing(true);
     try {
-      const response = await fetch('/api/systeme/sync-courses', { method: 'POST' });
+      const response = await fetch('/api/systeme?action=sync-courses', { method: 'POST' });
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error || 'Course sync failed.');
       toast.success(`Synced ${result?.summary?.synced ?? 0} course(s) from Systeme.io.`);
@@ -259,7 +259,7 @@ export const AdminSystemeIntegration: React.FC = () => {
                 <Webhook className="w-4 h-4 mt-0.5 text-primary-600" />
                 <div>
                   <p className="font-semibold text-gray-900 dark:text-white">Webhook receiver</p>
-                  <p>`/api/systeme/webhook`</p>
+                  <p>`/api/systeme?action=webhook`</p>
                   <p className="text-xs mt-1">Secret configured: {settings.hasWebhookSecret ? 'Yes' : 'No'} • Last event: {settings.lastWebhookAt ? new Date(settings.lastWebhookAt).toLocaleString() : 'Never'}</p>
                 </div>
               </div>
@@ -267,7 +267,7 @@ export const AdminSystemeIntegration: React.FC = () => {
                 <Clock3 className="w-4 h-4 mt-0.5 text-primary-600" />
                 <div>
                   <p className="font-semibold text-gray-900 dark:text-white">Scheduled sync endpoint</p>
-                  <p>`/api/systeme/scheduled-sync`</p>
+                  <p>`/api/systeme?action=scheduled-sync`</p>
                   <p className="text-xs mt-1">Cron secret configured: {settings.hasCronSecret ? 'Yes' : 'No'}</p>
                 </div>
               </div>
