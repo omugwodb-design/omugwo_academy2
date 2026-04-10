@@ -182,7 +182,7 @@ export const AdminCourseEditor: React.FC = () => {
         setThumbnailUrl(course.thumbnail_url || '');
         setIsPublished(course.is_published || false);
         setInstructorId(course.instructor_id || '');
-        setTags(course.tags || '');
+        setTags(Array.isArray(course.tags) ? course.tags.join(', ') : (course.tags || ''));
       }
       const mods = await getModules(id);
       const parsedMods = mods?.map(m => ({

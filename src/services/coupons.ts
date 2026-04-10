@@ -1,11 +1,24 @@
 import { supabase } from '../lib/supabase';
 
-export type CouponDiscountType = 'percentage' | 'percent' | 'fixed';
+export type CouponDiscountType = 'percentage' | 'fixed';
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discount_type: CouponDiscountType;
+  discount_value: number;
+  is_active: boolean;
+  starts_at: string | null;
+  expires_at: string | null;
+  max_uses_total: number | null;
+  uses_total: number;
+  course_ids: string[] | null;
+}
 
 export interface CouponValidationResult {
   valid: boolean;
   reason?: string;
-  coupon?: any;
+  coupon?: Coupon;
 }
 
 export const couponsService = {

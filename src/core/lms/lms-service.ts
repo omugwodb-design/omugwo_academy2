@@ -46,14 +46,11 @@ export const createCourse = async (course: {
 };
 
 export const updateCourse = async (courseId: string, updates: Record<string, any>) => {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("courses")
     .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq("id", courseId)
-    .select()
-    .single();
+    .eq("id", courseId);
   if (error) throw error;
-  return data;
 };
 
 export const publishCourse = async (courseId: string) => {
@@ -156,14 +153,11 @@ export const createModule = async (courseId: string, title: string, orderIndex: 
 };
 
 export const updateModule = async (moduleId: string, updates: Record<string, any>) => {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("modules")
     .update(updates)
-    .eq("id", moduleId)
-    .select('id, course_id, title, order_index')
-    .single();
+    .eq("id", moduleId);
   if (error) throw error;
-  return data;
 };
 
 export const deleteModule = async (moduleId: string) => {
@@ -208,13 +202,18 @@ export const createLesson = async (moduleId: string, lesson: {
 };
 
 export const updateLesson = async (lessonId: string, updates: Record<string, any>) => {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("lessons")
     .update(updates)
-    .eq("id", lessonId)
-    .select('id, module_id, title, type, order_index, video_url, duration_minutes')
-    .single();
+    .eq("id", lessonId);
   if (error) throw error;
+  // Fetch updated lesson separately to avoid 406 when RLS blocks select-after-update
+  const { data, error: fetchError } = await supabase
+    .from("lessons")
+    .select("*")
+    .eq("id", lessonId)
+    .maybeSingle();
+  if (fetchError) throw fetchError;
   return data;
 };
 
@@ -290,14 +289,11 @@ export const updateQuizQuestion = async (questionId: string, updates: Record<str
     Object.entries(allowed).filter(([, v]) => v !== undefined)
   );
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("quiz_questions")
     .update(cleanUpdates)
-    .eq("id", questionId)
-    .select('id, quiz_id, question, question_type, options, correct_answer, order_index')
-    .single();
+    .eq("id", questionId);
   if (error) throw error;
-  return data;
 };
 
 export const deleteQuizQuestion = async (questionId: string) => {
@@ -690,18 +686,15 @@ export const gradeAssignment = async (submissionId: string, grade: {
   feedback: string;
   graded_by: string;
 }) => {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("assignment_submissions")
     .update({
       ...grade,
       status: "graded",
       graded_at: new Date().toISOString(),
     })
-    .eq("id", submissionId)
-    .select()
-    .single();
+    .eq("id", submissionId);
   if (error) throw error;
-  return data;
 };
 
 //  Instructor Dashboard 

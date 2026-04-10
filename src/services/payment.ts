@@ -2,6 +2,45 @@ import { supabase } from '../lib/supabase';
 import logger from '../lib/logger';
 import apiClient from '../lib/api-client';
 
+function toError(err: unknown): Error {
+  return err instanceof Error ? err : new Error(String(err));
+}
+
+async function createEnrollment(userId: string, courseId: string, paymentId: string): Promise<void> {
+  try {
+    const { data: existingEnrollment } = await supabase
+      .from('enrollments')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('course_id', courseId)
+      .maybeSingle();
+
+    if (existingEnrollment) {
+      logger.info('Enrollment already exists', { userId, courseId });
+      return;
+    }
+
+    const { data: enrollment, error } = await supabase
+      .from('enrollments')
+      .insert({
+        user_id: userId,
+        course_id: courseId,
+        status: 'active',
+        progress: 0,
+        enrolled_at: new Date().toISOString(),
+        payment_id: paymentId,
+      })
+      .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
+      .single();
+
+    if (error) throw error;
+
+    logger.info('Enrollment created after payment', { enrollmentId: enrollment.id, userId, courseId });
+  } catch (error) {
+    logger.error('Failed to create enrollment after payment', toError(error));
+  }
+}
+
 interface PaymentConfig {
   email: string;
   amount: number;
@@ -114,7 +153,7 @@ export const paystackService = {
         accessCode: result.data.access_code,
       };
     } catch (error) {
-      logger.error('Paystack initialization error', error instanceof Error ? error : new Error(String(error)));
+      logger.error('Paystack initialization error', toError(error));
       return null;
     }
   },
@@ -175,7 +214,7 @@ export const paystackService = {
 
         // If successful and has course_id, create enrollment
         if (isSuccess && payment.course_id) {
-          await this.createEnrollment(payment.user_id, payment.course_id, payment.id);
+          await createEnrollment(payment.user_id, payment.course_id, payment.id);
         }
       }
 
@@ -194,7 +233,7 @@ export const paystackService = {
         gatewayResponse: result.data,
       };
     } catch (error) {
-      logger.error('Paystack verification error', error instanceof Error ? error : new Error(String(error)), { reference });
+      logger.error('Paystack verification error', toError(error), { reference });
       
       return {
         success: false,
@@ -203,42 +242,6 @@ export const paystackService = {
         amount: 0,
         message: error instanceof Error ? error.message : 'Verification failed',
       };
-    }
-  },
-
-  async createEnrollment(userId: string, courseId: string, paymentId: string): Promise<void> {
-    try {
-      // Check if enrollment already exists
-      const { data: existingEnrollment } = await supabase
-        .from('enrollments')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('course_id', courseId)
-        .maybeSingle();
-
-      if (existingEnrollment) {
-        logger.info('Enrollment already exists', { userId, courseId });
-        return;
-      }
-
-      const { data: enrollment, error } = await supabase
-        .from('enrollments')
-        .insert({
-          user_id: userId,
-          course_id: courseId,
-          status: 'active',
-          progress: 0,
-          enrolled_at: new Date().toISOString(),
-          payment_id: paymentId,
-        })
-        .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
-        .single();
-
-      if (error) throw error;
-
-      logger.info('Enrollment created after payment', { enrollmentId: enrollment.id, userId, courseId });
-    } catch (error) {
-      logger.error('Failed to create enrollment after payment', error instanceof Error ? error : new Error(String(error)));
     }
   },
 
@@ -348,7 +351,7 @@ export const stripeService = {
         paymentId: payment.id,
       };
     } catch (error) {
-      logger.error('Stripe session creation error', error instanceof Error ? error : new Error(String(error)));
+      logger.error('Stripe session creation error', toError(error));
       
       // Fallback to client-side redirect if API fails
       logger.warn('Falling back to client-side Stripe redirect');
@@ -403,7 +406,7 @@ export const stripeService = {
 
         // Create enrollment if successful
         if (isSuccess && payment.course_id) {
-          await this.createEnrollment(payment.user_id, payment.course_id, payment.id);
+          await createEnrollment(payment.user_id, payment.course_id, payment.id);
         }
       }
 
@@ -422,7 +425,7 @@ export const stripeService = {
         gatewayResponse: session,
       };
     } catch (error) {
-      logger.error('Stripe verification error', error instanceof Error ? error : new Error(String(error)), { sessionId });
+      logger.error('Stripe verification error', toError(error), { sessionId });
       
       return {
         success: false,
@@ -431,42 +434,6 @@ export const stripeService = {
         amount: 0,
         message: error instanceof Error ? error.message : 'Verification failed',
       };
-    }
-  },
-
-  async createEnrollment(userId: string, courseId: string, paymentId: string): Promise<void> {
-    try {
-      // Check if enrollment already exists
-      const { data: existingEnrollment } = await supabase
-        .from('enrollments')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('course_id', courseId)
-        .maybeSingle();
-
-      if (existingEnrollment) {
-        logger.info('Enrollment already exists', { userId, courseId });
-        return;
-      }
-
-      const { data: enrollment, error } = await supabase
-        .from('enrollments')
-        .insert({
-          user_id: userId,
-          course_id: courseId,
-          status: 'active',
-          progress: 0,
-          enrolled_at: new Date().toISOString(),
-          payment_id: paymentId,
-        })
-        .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
-        .single();
-
-      if (error) throw error;
-
-      logger.info('Enrollment created after Stripe payment', { enrollmentId: enrollment.id, userId, courseId });
-    } catch (error) {
-      logger.error('Failed to create enrollment after Stripe payment', error instanceof Error ? error : new Error(String(error)));
     }
   },
 
@@ -536,7 +503,7 @@ export const paymentService = {
         }
       }
     } catch (error) {
-      logger.error('Webhook handling error', error instanceof Error ? error : new Error(String(error)));
+      logger.error('Webhook handling error', toError(error));
       throw error;
     }
   },

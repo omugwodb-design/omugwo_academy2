@@ -153,9 +153,11 @@ describe('Auth Store', () => {
       expect(useAuthStore.getState().isLoading).toBe(false);
     });
 
-    it('should handle setIsLoading alias', () => {
-      useAuthStore.getState().setIsLoading(true);
+    it('should handle setLoading toggle', () => {
+      useAuthStore.getState().setLoading(true);
       expect(useAuthStore.getState().isLoading).toBe(true);
+      useAuthStore.getState().setLoading(false);
+      expect(useAuthStore.getState().isLoading).toBe(false);
     });
   });
 });
