@@ -67,6 +67,7 @@ export const AdminUsers: React.FC = () => {
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserRole, setNewUserRole] = useState<UserRole>('student');
   const [newUserFullName, setNewUserFullName] = useState('');
+  const [sendInviteEmail, setSendInviteEmail] = useState(true);
   const [inviteEmails, setInviteEmails] = useState('');
   const [inviteRole, setInviteRole] = useState<UserRole>('student');
   const [inviteMessage, setInviteMessage] = useState('');
@@ -256,6 +257,7 @@ export const AdminUsers: React.FC = () => {
           email: newUserEmail,
           fullName: newUserFullName,
           role: newUserRole,
+          sendInvite: sendInviteEmail,
         }),
       });
 
@@ -266,11 +268,12 @@ export const AdminUsers: React.FC = () => {
       }
 
       // The trigger will automatically create the user record in public.users
-      toast.success('User created successfully');
+      toast.success(sendInviteEmail ? 'User created and invitation sent!' : 'User created successfully');
       setShowAddUserModal(false);
       setNewUserEmail('');
       setNewUserFullName('');
       setNewUserRole('student');
+      setSendInviteEmail(true);
       
       // Refresh users list
       fetchUsers();
@@ -816,7 +819,26 @@ export const AdminUsers: React.FC = () => {
                         <button 
                           className="p-2 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-gray-500 dark:text-gray-400 transition-colors tooltip" 
                           title="Send email"
-                          onClick={() => window.open(`mailto:${user.email}`)}
+                          onClick={async () => {
+                            const message = prompt('Enter your message to the user:');
+                            if (!message) return;
+                            try {
+                              const res = await fetch('/api/send-email', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  to: user.email,
+                                  subject: 'Message from Omugwo Academy Admin',
+                                  text: message,
+                                  html: `<p>${message.replace(/\n/g, '</p><p>')}</p>`
+                                })
+                              });
+                              if (res.ok) toast.success('Email sent successfully');
+                              else throw new Error('Failed to send email');
+                            } catch (err) {
+                              toast.error('Failed to send email');
+                            }
+                          }}
                         >
                           <Mail className="w-4 h-4" />
                         </button>
@@ -1348,6 +1370,26 @@ export const AdminUsers: React.FC = () => {
                   {isSuperAdmin && <option value="super_admin">Super Admin</option>}
                 </select>
               </div>
+              
+              {/* Send Invitation Checkbox */}
+              <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                <input
+                  type="checkbox"
+                  id="sendInvite"
+                  checked={sendInviteEmail}
+                  onChange={(e) => setSendInviteEmail(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-800 accent-primary-600"
+                />
+                <div className="flex-1">
+                  <label htmlFor="sendInvite" className="text-sm font-medium text-gray-900 dark:text-white cursor-pointer">
+                    Send invitation email
+                  </label>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    User will receive an email with a magic link to set up their account and password
+                  </p>
+                </div>
+              </div>
+              
               <div className="flex gap-3 pt-4">
                 <Button
                   onClick={handleCreateUser}
