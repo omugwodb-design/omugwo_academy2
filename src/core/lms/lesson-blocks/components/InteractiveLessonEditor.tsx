@@ -91,7 +91,10 @@ const BLOCK_ICONS: Record<string, React.FC<{ className?: string }>> = {
 // HELPER: Get CSS background string
 // ============================================
 
-function getBackgroundStyle(background: SceneBackground): string {
+function getBackgroundStyle(background: SceneBackground | undefined): string {
+  if (!background || !background.type) {
+    return '#1a1a2e';
+  }
   switch (background.type) {
     case 'solid':
       return background.color || '#1a1a2e';

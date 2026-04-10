@@ -15,7 +15,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.paystack.com https://js.stripe.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.googleusercontent.com https://i.pravatar.cc; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://*.supabase.co https://checkout.paystack.com https://api.stripe.com https://api.systeme.io wss://*.supabase.co; frame-src 'self' https://checkout.paystack.com https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://www.youtube.com https://youtube.com https://*.youtube.com; media-src 'self' data: https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.paystack.com https://js.stripe.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.googleusercontent.com https://ui-avatars.com; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://*.supabase.co https://checkout.paystack.com https://api.stripe.com https://api.systeme.io wss://*.supabase.co; frame-src 'self' https://checkout.paystack.com https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://www.youtube.com https://youtube.com https://*.youtube.com; media-src 'self' data: https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "Strict-Transport-Security",
@@ -42,16 +42,8 @@
           "value": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(self), usb=()"
         },
         {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "require-corp"
-        },
-        {
           "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        },
-        {
-          "key": "Cross-Origin-Resource-Policy",
-          "value": "cross-origin"
+          "value": "same-origin-allow-popups"
         }
       ]
     },

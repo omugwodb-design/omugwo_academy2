@@ -166,7 +166,7 @@ export const AdminCourseEditor: React.FC = () => {
         difficulty_level: level.toLowerCase(), 
         thumbnail_url: thumbnailUrl, 
         instructor_id: instructorId || null,
-        tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : []
+        tags: Array.isArray(tags) ? tags : (tags ? tags.split(',').map((t: string) => t.trim()).filter(Boolean) : [])
       };
 
       if (isEditing && courseId) {

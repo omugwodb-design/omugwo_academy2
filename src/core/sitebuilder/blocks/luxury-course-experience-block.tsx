@@ -11,6 +11,11 @@ export const luxuryCourseExperienceBlockSchema: PropSchema[] = [
   { name: "instructorRole", label: "Instructor Role", type: "text", group: "Instructor" },
   { name: "instructorAvatar", label: "Instructor Avatar", type: "image", group: "Instructor" },
   { name: "image", label: "Image", type: "image", group: "Content" },
+  // Style - Colors
+  { name: "backgroundColor", label: "Background Color", type: "color", group: "Style" },
+  { name: "textColor", label: "Text Color", type: "color", group: "Style" },
+  { name: "accentColor", label: "Accent/Gold Color", type: "color", group: "Style" },
+  { name: "borderColor", label: "Border Color", type: "color", group: "Style" },
 ];
 
 export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {
@@ -23,6 +28,11 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
     instructorRole = "Founder & Maternal Health Expert",
     instructorAvatar = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200",
     image = "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600",
+    // Dynamic colors
+    backgroundColor = "#FDFBF7",
+    textColor = "#2C2C2C",
+    accentColor = "#D4AF37",
+    borderColor = "#EAEAEA",
   } = block.props || {};
 
   const handleChange = (key: string, value: any) => {
@@ -30,10 +40,10 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
   };
 
   return (
-    <div className="bg-[#FDFBF7] text-[#2C2C2C] font-serif">
+    <div className="font-serif" style={{ backgroundColor, color: textColor }}>
       <div className="max-w-6xl mx-auto px-8 py-32">
         <div className="text-center mb-24">
-          <Gem className="w-8 h-8 mx-auto text-[#D4AF37] mb-6" />
+          <Gem className="w-8 h-8 mx-auto mb-6" style={{ color: accentColor }} />
           <h2
             className="text-3xl font-light uppercase tracking-[0.2em] mb-8"
             contentEditable={selected}
@@ -42,7 +52,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
           >
             {sectionTitle}
           </h2>
-          <div className="w-px h-16 bg-[#D4AF37] mx-auto" />
+          <div className="w-px h-16 mx-auto" style={{ backgroundColor: accentColor }} />
         </div>
 
         <div className="grid md:grid-cols-2 gap-20 items-center">
@@ -63,7 +73,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
             >
               {description}
             </p>
-            <div className="flex items-center gap-6 pt-8 border-t border-[#EAEAEA]">
+            <div className="flex items-center gap-6 pt-8 border-t" style={{ borderColor }}>
               <img src={instructorAvatar} alt="Expert" className="w-16 h-16 rounded-full object-cover grayscale" />
               <div>
                 <p
@@ -87,7 +97,7 @@ export const LuxuryCourseExperienceBlock: React.FC<BlockComponentProps> = ({ blo
           </motion.div>
 
           <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="relative">
-            <div className="absolute inset-0 border border-[#D4AF37] translate-x-4 -translate-y-4" />
+            <div className="absolute inset-0 border translate-x-4 -translate-y-4" style={{ borderColor: accentColor }} />
             <img src={image} alt="Experience" className="relative z-10 w-full aspect-[3/4] object-cover" />
             <button className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-24 h-24 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:scale-110 transition-transform">
               <PlayCircle className="w-8 h-8 text-[#2C2C2C] font-light" strokeWidth={1} />

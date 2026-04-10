@@ -23,6 +23,10 @@ export const luxuryCourseCurriculumBlockSchema: PropSchema[] = [
       },
     ],
   },
+  // Style - Colors
+  { name: "backgroundColor", label: "Background Color", type: "color", group: "Style" },
+  { name: "textColor", label: "Text Color", type: "color", group: "Style" },
+  { name: "accentColor", label: "Accent/Gold Color", type: "color", group: "Style" },
 ];
 
 export const LuxuryCourseCurriculumBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {
@@ -41,6 +45,10 @@ export const LuxuryCourseCurriculumBlock: React.FC<BlockComponentProps> = ({ blo
         lessons: [{ title: "Recognizing Baby Blues vs PPD", duration: "" }, { title: "Building Your Support System", duration: "" }],
       },
     ],
+    // Dynamic colors
+    backgroundColor = "#2C2C2C",
+    textColor = "#FDFBF7",
+    accentColor = "#D4AF37",
   } = block.props || {};
 
   const handleChange = (key: string, value: any) => {
@@ -48,11 +56,12 @@ export const LuxuryCourseCurriculumBlock: React.FC<BlockComponentProps> = ({ blo
   };
 
   return (
-    <div className="bg-[#2C2C2C] text-[#FDFBF7] py-32">
+    <div className="py-32" style={{ backgroundColor, color: textColor }}>
       <div className="max-w-4xl mx-auto px-8">
         <div className="text-center mb-20">
           <h2
-            className="text-sm font-sans font-light uppercase tracking-[0.4em] text-[#D4AF37] mb-4"
+            className="text-sm font-sans font-light uppercase tracking-[0.4em] mb-4"
+            style={{ color: accentColor }}
             contentEditable={selected}
             suppressContentEditableWarning
             onBlur={(e) => handleChange("eyebrow", e.currentTarget.textContent || "")}
@@ -72,8 +81,8 @@ export const LuxuryCourseCurriculumBlock: React.FC<BlockComponentProps> = ({ blo
         <div className="space-y-16">
           {(modules || []).map((mod: any, i: number) => (
             <div key={mod.id} className="relative pl-12 border-l border-white/20 pb-8">
-              <div className="absolute left-0 top-0 -translate-x-1/2 w-3 h-3 rounded-full border border-[#D4AF37] bg-[#2C2C2C]" />
-              <span className="font-sans text-xs tracking-[0.2em] text-[#D4AF37] block mb-2">PART 0{i + 1}</span>
+              <div className="absolute left-0 top-0 -translate-x-1/2 w-3 h-3 rounded-full border" style={{ borderColor: accentColor, backgroundColor }} />
+              <span className="font-sans text-xs tracking-[0.2em] block mb-2" style={{ color: accentColor }}>PART 0{i + 1}</span>
               <h4
                 className="text-3xl font-light mb-6"
                 contentEditable={selected}

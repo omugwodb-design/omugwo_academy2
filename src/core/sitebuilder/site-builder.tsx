@@ -1,7 +1,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, Save, Eye, UploadCloud, Undo2, Redo2, History, RotateCcw } from 'lucide-react';
+import { Loader2, Save, Eye, UploadCloud, Undo2, Redo2, History, RotateCcw, ArrowLeft, Home } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import { Canvas } from './canvas';
@@ -599,14 +599,32 @@ export const SiteBuilder: React.FC = () => {
   return (
     <div className="h-[calc(100vh-0px)] w-full flex flex-col bg-white dark:bg-gray-950">
       <div className="h-14 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 shrink-0 relative z-[9999] pointer-events-auto">
-        <div className="min-w-0">
-          <p className="text-sm font-black text-gray-900 dark:text-white truncate">
-            {builderMode === 'course' ? 'Course Sales Page Builder' : 'Website Builder'}
-          </p>
-          <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-            {currentPage ? `${currentPage.title} • ${currentPage.status}` : 'No page loaded'}
-            {isDirty ? ' • Unsaved changes' : ''}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Back/Home Button */}
+          <button
+            onClick={() => {
+              if (builderMode === 'course') {
+                navigate('/admin/courses');
+              } else {
+                navigate('/admin/pages');
+              }
+            }}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors shrink-0"
+            title={builderMode === 'course' ? 'Back to Courses' : 'Back to Pages'}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">{builderMode === 'course' ? 'Courses' : 'Pages'}</span>
+          </button>
+
+          <div className="min-w-0">
+            <p className="text-sm font-black text-gray-900 dark:text-white truncate">
+              {builderMode === 'course' ? 'Course Sales Page Builder' : 'Website Builder'}
+            </p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+              {currentPage ? `${currentPage.title} • ${currentPage.status}` : 'No page loaded'}
+              {isDirty ? ' • Unsaved changes' : ''}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">

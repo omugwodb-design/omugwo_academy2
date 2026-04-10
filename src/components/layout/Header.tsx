@@ -100,9 +100,7 @@ export const Header: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <BrandLogo className="group-hover:scale-[1.02] transition-transform" />
-          </Link>
+          <BrandLogo className="group-hover:scale-[1.02] transition-transform" />
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">

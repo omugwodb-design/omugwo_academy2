@@ -7,17 +7,19 @@ import { useCartStore } from "../../../stores/cartStore";
 
 export const luxuryCourseHeroBlockSchema: PropSchema[] = [
   { name: "collectionTag", label: "Collection Tag", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "title", label: "Title", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "titleItalic", label: "Title Italic Part", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "heroImage", label: "Hero Image", type: "image", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "brandName", label: "Brand Name", type: "text", group: "Header" },
   { name: "buttonText", label: "Button Text", type: "text", group: "Header" },
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
+  // Style - Colors
+  { name: "backgroundColor", label: "Background Color", type: "color", group: "Style" },
+  { name: "textColor", label: "Text Color", type: "color", group: "Style" },
+  { name: "accentColor", label: "Accent/Gold Color", type: "color", group: "Style" },
+  { name: "overlayColor", label: "Overlay Color", type: "color", group: "Style" },
+  { name: "overlayOpacity", label: "Overlay Opacity", type: "number", group: "Style", min: 0, max: 100, default: 40 },
 ];
 
 export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {
@@ -29,6 +31,12 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
     heroImage = "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
     brandName = "Omugwo Academy",
     buttonText = "Boutique",
+    // Dynamic colors with defaults
+    backgroundColor = "#FDFBF7",
+    textColor = "#2C2C2C",
+    accentColor = "#D4AF37",
+    overlayColor = "#2C2C2C",
+    overlayOpacity = 40,
   } = block.props;
 
   const { scrollY } = useScroll();
@@ -53,7 +61,7 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
   };
 
   return (
-    <div className="bg-[#FDFBF7] text-[#2C2C2C] font-serif selection:bg-[#D4AF37]/30">
+    <div className="font-serif" style={{ backgroundColor, color: textColor }}>
 
       {/* Refined Navigation */}
       <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/50 to-transparent text-white">
@@ -93,8 +101,8 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
             alt="Luxury Motherhood"
             className="w-full h-full object-cover object-top"
           />
-          <div className="absolute inset-0 bg-[#2C2C2C]/40 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#FDFBF7]" />
+          <div className="absolute inset-0 mix-blend-multiply" style={{ backgroundColor: overlayColor, opacity: overlayOpacity / 100 }} />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-transparent" style={{ background: `linear-gradient(to bottom, transparent, transparent, ${backgroundColor})` }} />
         </motion.div>
 
         <div className="relative z-10 w-full px-8 md:px-16 text-center">
@@ -104,7 +112,8 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
             transition={{ duration: 1.2, ease: "easeOut" }}
           >
             <h2
-              className="text-[#D4AF37] tracking-[0.4em] text-xs uppercase mb-8 font-sans"
+              className="tracking-[0.4em] text-xs uppercase mb-8 font-sans"
+              style={{ color: accentColor }}
               contentEditable={selected}
               suppressContentEditableWarning
               onBlur={(e) => handleChange("collectionTag", (e.currentTarget as HTMLElement).textContent || "")}
