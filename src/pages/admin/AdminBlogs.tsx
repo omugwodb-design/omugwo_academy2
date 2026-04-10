@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { getBlogPosts, deleteBlogPost, BlogPost, getBlogCategories, BlogCategory } from '../../core/blog/blog-service';
 import { toast } from 'react-hot-toast';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export const AdminBlogs: React.FC = () => {
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -20,6 +21,7 @@ export const AdminBlogs: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set());
+  const { confirm, ConfirmDialog } = useConfirm();
 
   useEffect(() => {
     fetchPosts();
@@ -69,15 +71,20 @@ export const AdminBlogs: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this blog post? This action cannot be undone.')) {
-      try {
-        await deleteBlogPost(id);
-        toast.success('Blog post deleted');
-        fetchPosts();
-      } catch (err) {
-        console.error('Error deleting post:', err);
-        toast.error('Failed to delete post');
-      }
+    const confirmed = await confirm({
+      title: 'Delete Blog Post',
+      description: 'Are you sure you want to delete this blog post? This action cannot be undone.',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await deleteBlogPost(id);
+      toast.success('Blog post deleted');
+      fetchPosts();
+    } catch (err) {
+      console.error('Error deleting post:', err);
+      toast.error('Failed to delete post');
     }
   };
 
@@ -315,6 +322,7 @@ export const AdminBlogs: React.FC = () => {
           </div>
         ) : null}
       </Card>
+      {ConfirmDialog}
     </div>
   );
 };

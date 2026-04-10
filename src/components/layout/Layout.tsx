@@ -77,11 +77,11 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   // Admin routes should not show the public header
   const isAdminRoute = path.startsWith('/admin') && !isSiteBuilder;
   
-  // Webinar routes have their own navigation, don't show global header
+  // Webinar routes have their own navigation, but should still show global header
   const isWebinarRoute = path.startsWith('/webinars');
   
-  // Show header on public routes or app routes (but not admin/site-builder/webinars)
-  const showHeader = (isPublicRoute || isCoursePage || isAppRouteWithHeader) && !isSiteBuilder && !isAdminRoute && !isWebinarRoute;
+  // Show header on public routes or app routes (but not admin/site-builder)
+  const showHeader = (isPublicRoute || isCoursePage || isAppRouteWithHeader || isWebinarRoute) && !isSiteBuilder && !isAdminRoute;
   // Show footer only on public routes (not app routes or webinars)
   const showFooter = (isPublicRoute || isCoursePage) && !isSiteBuilder && !isAdminRoute && !isWebinarRoute;
 

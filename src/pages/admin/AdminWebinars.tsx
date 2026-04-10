@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
 import { useAuthStore } from '../../stores/authStore';
 import { createWebinar, updateWebinar, deleteWebinar } from '../../core/webinar/webinar-service';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export const AdminWebinars: React.FC = () => {
   const { user } = useAuthStore();
@@ -97,8 +98,16 @@ export const AdminWebinars: React.FC = () => {
     finally { setIsSaving(false); }
   };
 
+  const { confirm, ConfirmDialog } = useConfirm();
+
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this webinar?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Webinar',
+      description: 'Are you sure you want to delete this webinar? This action cannot be undone.',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteWebinar(id);
       setWebinars(prev => prev.filter(w => w.id !== id));
@@ -253,6 +262,7 @@ export const AdminWebinars: React.FC = () => {
           </Card>
         </div>
       )}
+      {ConfirmDialog}
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../stores/authStore';
+import { useConfirm } from '../../hooks/useConfirm';
 
 interface Comment {
   id: string;
@@ -48,6 +49,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
   replies = [],
   allComments,
 }) => {
+  const { confirm, ConfirmDialog } = useConfirm();
   const { user } = useAuthStore();
   const [isReplying, setIsReplying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -93,7 +95,13 @@ const CommentThread: React.FC<CommentThreadProps> = ({
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this comment?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Comment',
+      description: 'Are you sure you want to delete this comment?',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     try {
       await onDelete(comment.id);

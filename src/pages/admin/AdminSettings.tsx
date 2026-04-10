@@ -9,6 +9,7 @@ import { BrandingConfig, emitBrandingUpdated, getDefaultBranding } from '../../c
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from 'react-hot-toast';
+import { useConfirm } from '../../hooks/useConfirm';
 
 type SettingsSection = 'branding' | 'general' | 'profile' | 'notifications' | 'security' | 'billing' | 'custom-domain' | 'email';
 
@@ -277,8 +278,15 @@ export const AdminSettings: React.FC = () => {
     }
   };
 
+  const { confirm, ConfirmDialog } = useConfirm();
+
   const handleReset = async () => {
-    const confirmed = window.confirm('Reset all configurable academy settings back to defaults?');
+    const confirmed = await confirm({
+      title: 'Reset Settings',
+      description: 'Reset all configurable academy settings back to defaults?',
+      confirmText: 'Reset',
+      danger: true,
+    });
     if (!confirmed) return;
     setSettings(DEFAULT_SETTINGS);
     setBranding(getDefaultBranding());
@@ -560,6 +568,7 @@ export const AdminSettings: React.FC = () => {
           </Card>
         </div>
       </div>
+      {ConfirmDialog}
     </div>
   );
 };

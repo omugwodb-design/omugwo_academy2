@@ -62,7 +62,7 @@ export const coursesApi = {
     const { data, error } = await supabase
       .from('courses')
       .insert(course)
-      .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, created_at')
+      .select()
       .single();
     
     if (error) throw error;

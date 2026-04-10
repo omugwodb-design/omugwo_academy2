@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { toast } from 'react-hot-toast';
 import { MessageCircle, Send, MoreVertical, Edit2, Trash2, Clock, User } from 'lucide-react';
 import { Button } from './ui/Button';
+import { useConfirm } from '../hooks/useConfirm';
 
 interface LessonDiscussion {
   id: string;
@@ -43,6 +44,7 @@ export const LessonDiscussions: React.FC<LessonDiscussionsProps> = ({
   const [editContent, setEditContent] = useState('');
   const [loading, setLoading] = useState(false);
   const [includeTimestamp, setIncludeTimestamp] = useState(false);
+  const { confirm, ConfirmDialog } = useConfirm();
 
   useEffect(() => {
     if (lessonId) {
@@ -176,7 +178,13 @@ export const LessonDiscussions: React.FC<LessonDiscussionsProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this comment?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Comment',
+      description: 'Are you sure you want to delete this comment?',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
 
     try {
       const { error } = await supabase
@@ -378,6 +386,7 @@ export const LessonDiscussions: React.FC<LessonDiscussionsProps> = ({
           </div>
         )}
       </div>
+      {ConfirmDialog}
     </div>
   );
 };

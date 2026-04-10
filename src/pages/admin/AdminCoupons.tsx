@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
+import { useConfirm } from '../../hooks/useConfirm';
 
 type CourseOption = { id: string; title: string };
 
@@ -46,6 +47,7 @@ export const AdminCoupons: React.FC = () => {
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const { confirm, ConfirmDialog } = useConfirm();
 
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<any>(emptyDraft());
@@ -166,7 +168,13 @@ export const AdminCoupons: React.FC = () => {
   };
 
   const remove = async (id: string) => {
-    if (!confirm('Delete this coupon?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Coupon',
+      description: 'Are you sure you want to delete this coupon?',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       const { error } = await supabase.from('coupons').delete().eq('id', id);
       if (error) throw error;
@@ -369,6 +377,7 @@ export const AdminCoupons: React.FC = () => {
           </div>
         )}
       </Card>
+      {ConfirmDialog}
     </div>
   );
 };

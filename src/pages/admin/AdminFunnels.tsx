@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export const AdminFunnels: React.FC = () => {
     const [funnels, setFunnels] = useState<any[]>([]);
@@ -93,8 +94,16 @@ export const AdminFunnels: React.FC = () => {
         }
     };
 
+    const { confirm, ConfirmDialog } = useConfirm();
+
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to delete this funnel? All associated steps will be deleted.')) return;
+        const confirmed = await confirm({
+            title: 'Delete Funnel',
+            description: 'Are you sure you want to delete this funnel? All associated steps will be deleted.',
+            confirmText: 'Delete',
+            danger: true,
+        });
+        if (!confirmed) return;
         try {
             const { error } = await supabase.from('funnels').delete().eq('id', id);
             if (error) throw error;
@@ -200,6 +209,7 @@ export const AdminFunnels: React.FC = () => {
                     </Card>
                 </div>
             )}
+            {ConfirmDialog}
         </div>
     );
 };

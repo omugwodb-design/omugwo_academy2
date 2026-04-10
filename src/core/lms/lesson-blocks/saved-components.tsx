@@ -28,6 +28,7 @@ import {
   Bookmark,
   Plus,
 } from 'lucide-react';
+import { useConfirm } from '../../../hooks/useConfirm';
 
 // ============================================
 // TYPES
@@ -382,6 +383,7 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFolder, setShowNewFolder] = useState(false);
+  const { confirm, ConfirmDialog } = useConfirm();
 
   const {
     components,
@@ -555,9 +557,15 @@ export const SavedComponentsLibrary: React.FC<SavedComponentsLibraryProps> = ({
                 />
                 <span className="truncate flex-1">{folder.name}</span>
                 <button
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    if (confirm('Delete this folder?')) {
+                    const confirmed = await confirm({
+                      title: 'Delete Folder',
+                      description: 'Are you sure you want to delete this folder?',
+                      confirmText: 'Delete',
+                      danger: true,
+                    });
+                    if (confirmed) {
                       deleteFolder(folder.id);
                       if (selectedFolder === folder.id) {
                         setSelectedFolder('');

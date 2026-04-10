@@ -8,6 +8,7 @@ import {
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { useAlertDialog } from '../components/ui/AlertDialog';
 
 const certificateData = {
   certificateNumber: 'OMG-2025-A1B2C3',
@@ -22,6 +23,7 @@ const certificateData = {
 export const Certificate: React.FC = () => {
   const { certificateId } = useParams<{ certificateId: string }>();
   const certificateRef = useRef<HTMLDivElement>(null);
+  const { alert, AlertDialog } = useAlertDialog();
 
   const handleDownload = () => {
     // In production, generate PDF using a library like jsPDF or html2canvas
@@ -38,7 +40,10 @@ export const Certificate: React.FC = () => {
       });
     } else {
       navigator.clipboard.writeText(shareUrl);
-      alert('Link copied to clipboard!');
+      await alert({
+        title: 'Link Copied',
+        description: 'Link copied to clipboard!',
+      });
     }
   };
 
@@ -166,6 +171,7 @@ export const Certificate: React.FC = () => {
           </div>
         </Card>
       </div>
+      {AlertDialog}
     </div>
   );
 };

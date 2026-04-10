@@ -13,6 +13,7 @@ import { Input } from '../../components/ui/Input';
 import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
 import { archiveCourse, checkCourseConflicts, deleteCourse } from '../../core/lms/lms-service';
+import { useConfirm } from '../../hooks/useConfirm';
 
 export const AdminCourses: React.FC = () => {
   const [courses, setCourses] = useState<any[]>([]);
@@ -20,6 +21,7 @@ export const AdminCourses: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft'>('all');
   const [selectedCourses, setSelectedCourses] = useState<Set<string>>(new Set());
+  const { confirm, ConfirmDialog } = useConfirm();
 
   useEffect(() => {
     fetchCourses();
@@ -256,15 +258,20 @@ export const AdminCourses: React.FC = () => {
                       </Link>
                       <button
                         onClick={async () => {
-                          if (window.confirm('WARNING: This will permanently delete the course and all associated data (modules, lessons, enrollments). This action cannot be undone.\n\nAre you sure you want to delete this course?')) {
-                            try {
-                              await deleteCourse(course.id);
-                              toast.success('Course deleted permanently');
-                              fetchCourses();
-                            } catch (err) {
-                              console.error('Error deleting course:', err);
-                              toast.error('Failed to delete course');
-                            }
+                          const confirmed = await confirm({
+                            title: 'Delete Course',
+                            description: 'WARNING: This will permanently delete the course and all associated data (modules, lessons, enrollments). This action cannot be undone.\n\nAre you sure you want to delete this course?',
+                            confirmText: 'Delete Permanently',
+                            danger: true,
+                          });
+                          if (!confirmed) return;
+                          try {
+                            await deleteCourse(course.id);
+                            toast.success('Course deleted permanently');
+                            fetchCourses();
+                          } catch (err) {
+                            console.error('Error deleting course:', err);
+                            toast.error('Failed to delete course');
                           }
                         }}
                         className="p-2 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl text-red-500 transition-colors"
@@ -286,11 +293,15 @@ export const AdminCourses: React.FC = () => {
                                 `\n\nArchiving will unpublish the course but retain all data. Students with enrollments will keep access.\n\nProceed with archiving?`;
                             }
                             
-                            if (window.confirm(confirmMessage)) {
-                              const result = await archiveCourse(course.id);
-                              toast.success(result.message);
-                              fetchCourses();
-                            }
+                            const confirmed = await confirm({
+                              title: 'Archive Course',
+                              description: confirmMessage,
+                              confirmText: 'Archive',
+                            });
+                            if (!confirmed) return;
+                            const result = await archiveCourse(course.id);
+                            toast.success(result.message);
+                            fetchCourses();
                           } catch (err) {
                             console.error('Error archiving course:', err);
                             toast.error('Failed to archive course');
@@ -321,6 +332,7 @@ export const AdminCourses: React.FC = () => {
           </div>
         ) : null}
       </Card>
+      {ConfirmDialog}
     </div>
   );
 };

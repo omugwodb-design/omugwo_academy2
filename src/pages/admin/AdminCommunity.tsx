@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input';
 import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
 import { getReports, resolveReport } from '../../core/community/community-service';
+import { useConfirm } from '../../hooks/useConfirm';
 
 const toSlug = (value: string) =>
   (value || '')
@@ -227,9 +228,17 @@ export const AdminCommunity: React.FC = () => {
     }
   };
 
+  const { confirm, ConfirmDialog } = useConfirm();
+
   const removeMember = async (memberRowId: string) => {
     if (!membersSpace?.id) return;
-    if (!confirm('Remove this member from the space?')) return;
+    const confirmed = await confirm({
+      title: 'Remove Member',
+      description: 'Are you sure you want to remove this member from the space?',
+      confirmText: 'Remove',
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       const { error } = await supabase.from('community_space_members').delete().eq('id', memberRowId);
       if (error) throw error;
@@ -325,7 +334,13 @@ export const AdminCommunity: React.FC = () => {
   };
 
   const handleDeleteSpace = async (id: string) => {
-    if (!confirm('Delete this space and all its posts?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Space',
+      description: 'Are you sure you want to delete this space and all its posts? This action cannot be undone.',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       const { error } = await supabase.from('community_spaces').delete().eq('id', id);
       if (error) throw error;
@@ -647,6 +662,7 @@ export const AdminCommunity: React.FC = () => {
           </Card>
         </div>
       )}
+      {ConfirmDialog}
     </div>
   );
 };

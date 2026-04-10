@@ -11,6 +11,7 @@ import { Input } from '../../components/ui/Input';
 import { supabase } from '../../lib/supabase';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'react-hot-toast';
+import { useConfirm } from '../../hooks/useConfirm';
 
 interface EmailTemplate {
   id: string;
@@ -154,8 +155,16 @@ export const AdminEmails: React.FC = () => {
     }
   };
 
+  const { confirm, ConfirmDialog } = useConfirm();
+
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this template?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Email Template',
+      description: 'Are you sure you want to delete this template? This action cannot be undone.',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     
     try {
       const { error } = await supabase
@@ -651,6 +660,7 @@ export const AdminEmails: React.FC = () => {
           </Card>
         </div>
       )}
+      {ConfirmDialog}
     </div>
   );
 };

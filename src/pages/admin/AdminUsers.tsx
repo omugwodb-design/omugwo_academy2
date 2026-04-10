@@ -15,6 +15,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { supabase } from '../../lib/supabase';
 import { User } from '../../types';
 import { toast } from 'react-hot-toast';
+import { usePrompt } from '../../hooks/usePrompt';
 
 // Role management types
 type UserRole = User['role'];
@@ -73,6 +74,7 @@ export const AdminUsers: React.FC = () => {
   const [inviteMessage, setInviteMessage] = useState('');
   const [isSendingInvites, setIsSendingInvites] = useState(false);
   const [inviteExpiryDays, setInviteExpiryDays] = useState(7);
+  const { prompt, PromptDialog } = usePrompt();
 
   // Fetch users from Supabase with enhanced data
   const fetchUsers = async () => {
@@ -313,66 +315,154 @@ export const AdminUsers: React.FC = () => {
   const fetchUserActivities = async (userId: string) => {
     setIsLoadingActivities(true);
     try {
-      // Fetch enrollments with course details
-      const { data: enrollments } = await supabase
+      // Fetch enrollments
+      const { data: enrollments, error: enrollmentsError } = await supabase
         .from('enrollments')
-        .select(`
-          id,
-          status,
-          enrolled_at,
-          completed_at,
-          progress_percentage,
-          courses(id, title, thumbnail_url)
-        `)
+        .select('id, status, enrolled_at, completed_at, progress_percentage, course_id')
         .eq('user_id', userId)
         .order('enrolled_at', { ascending: false });
 
+      if (enrollmentsError) console.error('Enrollments error:', enrollmentsError);
+
+      // Get course details for enrollments
+      let enrollmentsWithCourses = [];
+      if (enrollments && enrollments.length > 0) {
+        const courseIds = [...new Set(enrollments.map(e => e.course_id).filter(Boolean))];
+        const { data: courses } = await supabase
+          .from('courses')
+          .select('id, title, thumbnail_url')
+          .in('id', courseIds);
+        
+        const courseMap = new Map((courses || []).map(c => [c.id, c]));
+        enrollmentsWithCourses = enrollments.map(e => ({
+          ...e,
+          courses: courseMap.get(e.course_id) || null
+        }));
+      }
+
       // Fetch payments
-      const { data: payments } = await supabase
+      const { data: payments, error: paymentsError } = await supabase
         .from('payments')
-        .select(`
-          id,
-          amount,
-          currency,
-          status,
-          created_at,
-          courses(id, title)
-        `)
+        .select('id, amount, currency, status, created_at, course_id')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
+      if (paymentsError) console.error('Payments error:', paymentsError);
+
+      // Get course details for payments
+      let paymentsWithCourses = [];
+      if (payments && payments.length > 0) {
+        const paymentCourseIds = [...new Set(payments.map(p => p.course_id).filter(Boolean))];
+        const { data: paymentCourses } = await supabase
+          .from('courses')
+          .select('id, title')
+          .in('id', paymentCourseIds);
+        
+        const paymentCourseMap = new Map((paymentCourses || []).map(c => [c.id, c]));
+        paymentsWithCourses = payments.map(p => ({
+          ...p,
+          courses: paymentCourseMap.get(p.course_id) || null
+        }));
+      }
+
       // Fetch lesson progress
-      const { data: progress } = await supabase
+      const { data: progress, error: progressError } = await supabase
         .from('lesson_progress')
-        .select(`
-          id,
-          status,
-          completed_at,
-          lessons(id, title, modules(id, courses(id, title)))
-        `)
+        .select('id, status, completed_at, lesson_id')
         .eq('user_id', userId)
         .order('completed_at', { ascending: false })
         .limit(20);
 
+      if (progressError) console.error('Progress error:', progressError);
+
+      // Get lesson details
+      let progressWithLessons = [];
+      if (progress && progress.length > 0) {
+        const lessonIds = [...new Set(progress.map(p => p.lesson_id).filter(Boolean))];
+        const { data: lessons } = await supabase
+          .from('lessons')
+          .select('id, title, module_id')
+          .in('id', lessonIds);
+        
+        // Get module and course details
+        const moduleIds = [...new Set((lessons || []).map(l => l.module_id).filter(Boolean))];
+        const { data: modules } = await supabase
+          .from('modules')
+          .select('id, course_id')
+          .in('id', moduleIds);
+        
+        const courseIdsFromModules = [...new Set((modules || []).map(m => m.course_id).filter(Boolean))];
+        const { data: coursesFromModules } = await supabase
+          .from('courses')
+          .select('id, title')
+          .in('id', courseIdsFromModules);
+        
+        const lessonMap = new Map((lessons || []).map(l => [l.id, l]));
+        const moduleMap = new Map((modules || []).map(m => [m.id, m]));
+        const courseMapFromModules = new Map((coursesFromModules || []).map(c => [c.id, c]));
+        
+        progressWithLessons = progress.map(p => {
+          const lesson = lessonMap.get(p.lesson_id);
+          const module = lesson ? moduleMap.get(lesson.module_id) : null;
+          const course = module ? courseMapFromModules.get(module.course_id) : null;
+          return {
+            ...p,
+            lessons: lesson ? {
+              ...lesson,
+              modules: module ? {
+                ...module,
+                courses: course
+              } : null
+            } : null
+          };
+        });
+      }
+
       // Fetch quiz responses
-      const { data: quizResponses } = await supabase
+      const { data: quizResponses, error: quizError } = await supabase
         .from('quiz_responses')
-        .select(`
-          id,
-          score,
-          passed,
-          completed_at,
-          quizzes(id, title, courses(id, title))
-        `)
+        .select('id, score, passed, completed_at, quiz_id')
         .eq('user_id', userId)
         .order('completed_at', { ascending: false })
         .limit(10);
 
+      if (quizError) console.error('Quiz error:', quizError);
+
+      // Get quiz details
+      let quizResponsesWithDetails = [];
+      if (quizResponses && quizResponses.length > 0) {
+        const quizIds = [...new Set(quizResponses.map(q => q.quiz_id).filter(Boolean))];
+        const { data: quizzes } = await supabase
+          .from('quizzes')
+          .select('id, title, course_id')
+          .in('id', quizIds);
+        
+        const quizCourseIds = [...new Set((quizzes || []).map(q => q.course_id).filter(Boolean))];
+        const { data: quizCourses } = await supabase
+          .from('courses')
+          .select('id, title')
+          .in('id', quizCourseIds);
+        
+        const quizMap = new Map((quizzes || []).map(q => [q.id, q]));
+        const quizCourseMap = new Map((quizCourses || []).map(c => [c.id, c]));
+        
+        quizResponsesWithDetails = quizResponses.map(q => {
+          const quiz = quizMap.get(q.quiz_id);
+          return {
+            ...q,
+            quizzes: quiz ? {
+              ...quiz,
+              courses: quizCourseMap.get(quiz.course_id) || null
+            } : null
+          };
+        });
+      }
+
       setUserActivities({
-        enrollments: enrollments || [],
-        payments: payments || [],
-        progress: progress || [],
-        quizResponses: quizResponses || []
+        enrollments: enrollmentsWithCourses,
+        payments: paymentsWithCourses,
+        progress: progressWithLessons,
+        quizResponses: quizResponsesWithDetails
       });
     } catch (err) {
       console.error('Error fetching user activities:', err);
@@ -820,7 +910,11 @@ export const AdminUsers: React.FC = () => {
                           className="p-2 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl text-gray-500 dark:text-gray-400 transition-colors tooltip" 
                           title="Send email"
                           onClick={async () => {
-                            const message = prompt('Enter your message to the user:');
+                            const message = await prompt({
+                              title: 'Send Email',
+                              description: 'Enter your message to the user:',
+                              placeholder: 'Type your message here...',
+                            });
                             if (!message) return;
                             try {
                               const res = await fetch('/api/send-email', {
@@ -1523,6 +1617,7 @@ export const AdminUsers: React.FC = () => {
           </div>
         </div>
       )}
+      {PromptDialog}
     </div>
   );
 };

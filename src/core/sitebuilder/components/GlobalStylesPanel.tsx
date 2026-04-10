@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Sparkles,
 } from 'lucide-react';
+import { usePrompt } from '../../../hooks/usePrompt';
 
 // Font options
 const FONT_OPTIONS = [
@@ -98,9 +99,15 @@ export const GlobalStylesPanel: React.FC<GlobalStylesPanelProps> = ({ className 
     });
   };
 
+  const { prompt, PromptDialog } = usePrompt();
+
   // Save current theme
-  const saveTheme = () => {
-    const name = prompt('Enter theme name:');
+  const saveTheme = async () => {
+    const name = await prompt({
+      title: 'Save Theme',
+      description: 'Enter a name for this theme:',
+      placeholder: 'My Theme',
+    });
     if (name) {
       setSavedThemes([...savedThemes, { name, styles: { ...globalStyles } }]);
     }
@@ -135,6 +142,7 @@ export const GlobalStylesPanel: React.FC<GlobalStylesPanelProps> = ({ className 
   );
 
   return (
+    <>
     <div className={cn('flex flex-col h-full bg-white dark:bg-gray-900', className)}>
       {/* Header */}
       <div className="p-3 border-b border-gray-200 dark:border-gray-800">
@@ -411,6 +419,8 @@ export const GlobalStylesPanel: React.FC<GlobalStylesPanelProps> = ({ className 
         </div>
       </div>
     </div>
+    {PromptDialog}
+    </>
   );
 };
 

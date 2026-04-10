@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Bold, Italic, Link as LinkIcon, RemoveFormatting, Underline } from "lucide-react";
 import { cn } from "../../../lib/utils";
+import { usePrompt } from "../../../hooks/usePrompt";
 
 type ToolbarState = {
   open: boolean;
@@ -129,11 +130,17 @@ export const InlineTextToolbar: React.FC = () => {
     [restoreSelection, updateFromSelection]
   );
 
-  const insertLink = useCallback(() => {
-    const url = window.prompt("Enter URL:");
+  const { prompt, PromptDialog } = usePrompt();
+
+  const insertLink = useCallback(async () => {
+    const url = await prompt({
+      title: 'Insert Link',
+      description: 'Enter the URL for the link:',
+      placeholder: 'https://example.com',
+    });
     if (!url) return;
     exec("createLink", url);
-  }, [exec]);
+  }, [exec, prompt]);
 
   const applyHeading = useCallback(
     (tag: "p" | "h1" | "h2" | "h3") => {
@@ -309,6 +316,7 @@ export const InlineTextToolbar: React.FC = () => {
       >
         <RemoveFormatting className="h-4 w-4" />
       </ToolbarButton>
+      {PromptDialog}
     </div>
   );
 };

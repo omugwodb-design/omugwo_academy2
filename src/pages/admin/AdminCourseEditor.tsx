@@ -25,6 +25,7 @@ import type { LessonContent } from '../../core/lms/lesson-blocks/types';
 import type { InteractiveLesson } from '../../core/lms/lesson-blocks/scene-types';
 import { supabase } from '../../lib/supabase';
 import { COURSE_LAYOUT_TEMPLATES } from '../../core/sitebuilder/course-layout-templates';
+import { useConfirm } from '../../hooks/useConfirm';
 
 const LESSON_TYPES = [
   { value: 'video', label: 'Video', icon: Video },
@@ -74,6 +75,10 @@ export const AdminCourseEditor: React.FC = () => {
   const [instructorId, setInstructorId] = useState<string>('');
   const [tags, setTags] = useState('');
   const [instructors, setInstructors] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [showNewInstructorInput, setShowNewInstructorInput] = useState(false);
+  const [newInstructorName, setNewInstructorName] = useState('');
+  const [newInstructorEmail, setNewInstructorEmail] = useState('');
+  const [isCreatingInstructor, setIsCreatingInstructor] = useState(false);
 
   // Curriculum state
   const [modules, setModules] = useState<any[]>([]);
@@ -89,6 +94,7 @@ export const AdminCourseEditor: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'info' | 'curriculum'>('info');
+  const { confirm, ConfirmDialog } = useConfirm();
 
   // Load course data if editing
   useEffect(() => {
@@ -100,11 +106,11 @@ export const AdminCourseEditor: React.FC = () => {
 
   const fetchInstructors = async () => {
     try {
-      // Get users with instructor or admin role directly from users table
+      // Get users with instructor, admin, or super_admin role directly from users table
       const { data, error } = await supabase
         .from('users')
-        .select('id, full_name, email')
-        .in('role', ['instructor', 'admin'])
+        .select('id, full_name, email, role')
+        .in('role', ['instructor', 'admin', 'super_admin'])
         .order('full_name', { ascending: true });
       
       if (error) throw error;
@@ -112,6 +118,54 @@ export const AdminCourseEditor: React.FC = () => {
       setInstructors((data || []).map(u => ({ ...u, name: u.full_name })));
     } catch (err) {
       console.error('Error fetching instructors:', err);
+    }
+  };
+
+  // Create new instructor on the fly
+  const handleCreateInstructor = async () => {
+    if (!newInstructorEmail || !newInstructorName) {
+      toast.error('Please enter both name and email for the new instructor');
+      return;
+    }
+
+    setIsCreatingInstructor(true);
+    try {
+      // Create user via API
+      const response = await fetch('/api/admin-create-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: newInstructorEmail,
+          fullName: newInstructorName,
+          role: 'instructor',
+          sendInvite: true
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to create instructor');
+      }
+
+      // Refresh instructors list
+      await fetchInstructors();
+      
+      // Set the new instructor as selected
+      if (result.data?.id) {
+        setInstructorId(result.data.id);
+      }
+
+      // Reset form
+      setNewInstructorName('');
+      setNewInstructorEmail('');
+      setShowNewInstructorInput(false);
+      toast.success('Instructor created and invited successfully!');
+    } catch (err) {
+      console.error('Error creating instructor:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to create instructor');
+    } finally {
+      setIsCreatingInstructor(false);
     }
   };
 
@@ -369,7 +423,13 @@ export const AdminCourseEditor: React.FC = () => {
   };
 
   const handleDeleteModule = async (moduleId: string) => {
-    if (!confirm('Delete this module and all its lessons?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Module',
+      description: 'Are you sure you want to delete this module and all its lessons?',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteModule(moduleId);
       setModules(modules.filter(m => m.id !== moduleId));
@@ -433,7 +493,13 @@ export const AdminCourseEditor: React.FC = () => {
   };
 
   const handleDeleteLesson = async (lessonId: string, moduleId: string) => {
-    if (!confirm('Delete this lesson?')) return;
+    const confirmed = await confirm({
+      title: 'Delete Lesson',
+      description: 'Are you sure you want to delete this lesson?',
+      confirmText: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteLesson(lessonId);
       setModules(modules.map(m =>
@@ -560,18 +626,69 @@ export const AdminCourseEditor: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Instructor</label>
-                    <select
-                      className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 outline-none"
-                      value={instructorId}
-                      onChange={(e) => setInstructorId(e.target.value)}
-                    >
-                      <option value="">Select Instructor</option>
-                      {instructors.map((inst) => (
-                        <option key={inst.id} value={inst.id}>
-                          {inst.name || inst.email}
-                        </option>
-                      ))}
-                    </select>
+                    {!showNewInstructorInput ? (
+                      <div className="space-y-2">
+                        <select
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 outline-none"
+                          value={instructorId}
+                          onChange={(e) => {
+                            if (e.target.value === '__new__') {
+                              setShowNewInstructorInput(true);
+                              setInstructorId('');
+                            } else {
+                              setInstructorId(e.target.value);
+                            }
+                          }}
+                        >
+                          <option value="">Select Instructor</option>
+                          {instructors.map((inst) => (
+                            <option key={inst.id} value={inst.id}>
+                              {inst.name || inst.email}
+                            </option>
+                          ))}
+                          <option value="__new__">+ Create New Instructor</option>
+                        </select>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 p-3 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">New Instructor</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowNewInstructorInput(false);
+                              setNewInstructorName('');
+                              setNewInstructorEmail('');
+                            }}
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Full Name"
+                          value={newInstructorName}
+                          onChange={(e) => setNewInstructorName(e.target.value)}
+                          className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
+                        />
+                        <input
+                          type="email"
+                          placeholder="Email Address"
+                          value={newInstructorEmail}
+                          onChange={(e) => setNewInstructorEmail(e.target.value)}
+                          className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
+                        />
+                        <Button
+                          type="button"
+                          onClick={handleCreateInstructor}
+                          disabled={isCreatingInstructor || !newInstructorName || !newInstructorEmail}
+                          className="w-full"
+                        >
+                          {isCreatingInstructor ? 'Creating...' : 'Create & Select Instructor'}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Course Thumbnail</label>
@@ -1390,6 +1507,7 @@ export const AdminCourseEditor: React.FC = () => {
           </div>
         </div>
       )}
+      {ConfirmDialog}
     </div>
   );
 };
