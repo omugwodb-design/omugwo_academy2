@@ -482,7 +482,7 @@ export const AdminCourseEditor: React.FC = () => {
         payload.content = JSON.stringify(payload.content);
       }
       const updated = await updateLesson(lessonId, payload);
-      setModules(modules.map(m =>
+      setModules(prev => prev.map(m =>
         m.id === moduleId
           ? { ...m, lessons: (m.lessons || []).map((l: any) => l.id === lessonId ? { ...l, ...updated, content: getParsedContent(updated.content) } : l) }
           : m
@@ -870,6 +870,7 @@ export const AdminCourseEditor: React.FC = () => {
                                                   variant="outline"
                                                   onClick={(e) => {
                                                     e.preventDefault();
+                                                    setEditingLesson(null);
                                                     setBlockEditorLesson({ id: lesson.id, moduleId: mod.id, title: lesson.title, content: lesson.content });
                                                   }}
                                                 >
@@ -888,6 +889,7 @@ export const AdminCourseEditor: React.FC = () => {
                                                   className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white border-0"
                                                   onClick={(e) => {
                                                     e.preventDefault();
+                                                    setEditingLesson(null);
                                                     setInteractiveEditorLesson({ id: lesson.id, moduleId: mod.id, title: lesson.title, content: lesson.content });
                                                   }}
                                                 >
@@ -895,7 +897,8 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </Button>
                                               </div>
                                             </div>
-                                            {/* Simple markdown fallback */}
+                                            {/* Simple markdown fallback — only render if content is NOT block-based */}
+                                            {!(typeof lesson.content === 'object' && lesson.content?.blocks) && (
                                             <details className="group">
                                               <summary className="cursor-pointer text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
                                                 Or use simple markdown editor ↓
@@ -906,10 +909,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </div>
                                                 <div data-color-mode="light" className="dark:hidden">
                                                   <MDEditor
-                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || lesson.content?.blocks ? JSON.stringify(lesson.content) : '') : (lesson.content || '')}
+                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || '') : (lesson.content || '')}
                                                     onChange={(val) => {
                                                       const content = lesson.type === 'reflection' ? { prompt: val } : { body: val };
-                                                      setModules(modules.map(m =>
+                                                      setModules(prev => prev.map(m =>
                                                         m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                       ));
                                                     }}
@@ -924,10 +927,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </div>
                                                 <div data-color-mode="dark" className="hidden dark:block">
                                                   <MDEditor
-                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || lesson.content?.blocks ? JSON.stringify(lesson.content) : '') : (lesson.content || '')}
+                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || '') : (lesson.content || '')}
                                                     onChange={(val) => {
                                                       const content = lesson.type === 'reflection' ? { prompt: val } : { body: val };
-                                                      setModules(modules.map(m =>
+                                                      setModules(prev => prev.map(m =>
                                                         m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                       ));
                                                     }}
@@ -938,6 +941,7 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </div>
                                               </div>
                                             </details>
+                                            )}
                                           </div>
                                         )}
                                         {(lesson.type === 'pdf') && (
@@ -1288,9 +1292,13 @@ export const AdminCourseEditor: React.FC = () => {
               })()}
               onSave={async (content: LessonContent) => {
                 // Save the block-based content
-                handleUpdateLesson(blockEditorLesson.id, blockEditorLesson.moduleId, { content });
-                setBlockEditorLesson(null);
-                toast.success('Lesson content saved!');
+                try {
+                  await handleUpdateLesson(blockEditorLesson.id, blockEditorLesson.moduleId, { content });
+                  setBlockEditorLesson(null);
+                  toast.success('Lesson content saved!');
+                } catch (err) {
+                  toast.error('Failed to save lesson content');
+                }
               }}
             />
           </div>
