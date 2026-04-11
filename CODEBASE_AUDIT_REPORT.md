@@ -83,6 +83,18 @@
 
 ---
 
+## Build / Deploy Fix
+
+### Fix 13: TypeScript errors — `e.currentTarget.value` across AdminCourseEditor
+- **File:** `src/pages/admin/AdminCourseEditor.tsx` (34 occurrences across 33 event handlers)
+- **Problem:** All form event handlers used `e.currentTarget.value` / `e.currentTarget.checked`. Depending on the TypeScript and `@types/react` version, `currentTarget` is typed as `EventTarget & HTMLInputElement` but the intersection type can fail to expose `.value` in certain TS configurations. This caused 33 TS2339 errors ("Property 'value' does not exist on type 'EventTarget & HTMLInputElement'"), blocking the GitHub push.
+- **Fix (attempt 1):** Replaced all 34 `e.currentTarget` with `e.target` — resolved the build but IDE errors persisted.
+- **Fix (attempt 2 — final):** Added explicit type annotations to all 34 event handler parameters throughout the file. Each `(e) =>` was changed to `(e: React.ChangeEvent<HTMLInputElement>) =>`, `(e: React.ChangeEvent<HTMLTextAreaElement>) =>`, `(e: React.ChangeEvent<HTMLSelectElement>) =>`, `(e: React.FocusEvent<HTMLInputElement>) =>`, etc., matching the specific element type. This eliminates reliance on type inference and resolves the conflict between `@types/node` and DOM `HTMLInputElement` types.
+- **Root cause:** The project's `tsconfig.json` includes `"types": ["node"]`. Newer `@types/node` versions ship minimal DOM types (for `fetch`, `FormData`, etc.) that shadow the full DOM `HTMLInputElement` from `"lib": ["DOM"]`. The stripped-down Node version lacks `.value` and `.checked` properties, causing TS2339 errors when TypeScript infers event types rather than receiving explicit annotations.
+- **Lines affected:** 598, 606, 612, 619, 635, 639, 672, 679, 722, 786, 787, 838, 840, 851, 853, 976, 983, 995, 1019, 1026, 1039, 1046, 1059, 1078, 1101, 1108, 1120, 1141, 1148, 1183, 1185, 1194, 1196, and 1 additional occurrence.
+
+---
+
 ## Security Notes (Require Infrastructure Changes)
 
 The following issues were identified but require backend/infrastructure changes beyond the frontend codebase:
