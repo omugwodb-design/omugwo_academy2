@@ -199,10 +199,14 @@ export const BlogPost: React.FC = () => {
           >
             {/* Render block content using LessonBlockRenderer */}
             {post.content?.blocks && (
-              <LessonBlockRenderer
-                content={post.content}
-                className="space-y-6"
-              />
+              <div className="space-y-6">
+                {post.content.blocks.map((block: any, index: number) => (
+                  <LessonBlockRenderer
+                    key={block.id || index}
+                    block={block}
+                  />
+                ))}
+              </div>
             )}
           </motion.div>
 

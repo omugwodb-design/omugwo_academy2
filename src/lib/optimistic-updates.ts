@@ -282,7 +282,7 @@ export function useOptimisticToggle<T extends { id: string; isActive?: boolean }
           if (!oldData || !Array.isArray(oldData)) return oldData;
           return oldData.map((i: T) =>
             i.id === item.id ? { ...i, isActive: newState } : i
-          ) as T;
+          ) as unknown as T;
         },
       },
       () => toggleFn(item.id, currentState)

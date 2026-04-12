@@ -549,6 +549,15 @@ export const paymentService = {
       message: 'Max retries exceeded',
     };
   },
+
+  async createEnrollmentAfterPayment(userId: string, courseId: string, paymentId: string): Promise<boolean> {
+    try {
+      await createEnrollment(userId, courseId, paymentId);
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };
 
 export default paymentService;

@@ -460,7 +460,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       </div>
 
       {/* Completion badge */}
-      {savedProgress?.is_completed && (
+      {savedProgress?.isCompleted && (
         <div className="absolute top-4 right-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -470,13 +470,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       )}
 
       {/* Resume prompt */}
-      {savedProgress && !savedProgress.is_completed && savedProgress.watch_time_seconds > 10 && currentTime < 5 && (
+      {savedProgress && !savedProgress.isCompleted && savedProgress.watchTimeSeconds > 10 && currentTime < 5 && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/80 text-white px-4 py-2 rounded-lg flex items-center gap-3">
-          <span className="text-sm">Resume from {formatTime(savedProgress.watch_time_seconds)}?</span>
-          <button 
+          <span className="text-sm">Resume from {formatTime(savedProgress.watchTimeSeconds)}?</span>
+          <button
             onClick={() => {
               if (videoRef.current) {
-                videoRef.current.currentTime = savedProgress.watch_time_seconds;
+                videoRef.current.currentTime = savedProgress.watchTimeSeconds;
               }
             }}
             className="text-indigo-400 hover:text-indigo-300 text-sm font-medium"

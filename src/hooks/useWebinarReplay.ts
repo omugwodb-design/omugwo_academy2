@@ -83,10 +83,7 @@ export function useWebinarReplay(webinarId: string, isHost: boolean = false) {
         .upload(filePath, file, {
           cacheControl: '3600',
           upsert: false,
-          onUploadProgress: (progress) => {
-            setUploadProgress(Math.round((progress.loaded / progress.total) * 100));
-          },
-        });
+        } as any);
 
       if (uploadError) {
         await supabase

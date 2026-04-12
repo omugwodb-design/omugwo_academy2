@@ -62,7 +62,7 @@ export function useWebinarRaiseHand(webinarId: string) {
     try {
       // Check if already raised
       if (isRaised) {
-        toast.info('Your hand is already raised');
+        toast('Your hand is already raised');
         return;
       }
 

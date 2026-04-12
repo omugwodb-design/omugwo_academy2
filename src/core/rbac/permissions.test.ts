@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hasPermission, hasAnyPermission, hasAllPermissions, getPermissionsForRole, ROLE_PERMISSIONS } from '../permissions';
-import type { SystemRole, Permission } from '../permissions';
+import { hasPermission, hasAnyPermission, hasAllPermissions, getPermissionsForRole, ROLE_PERMISSIONS } from './permissions';
+import type { SystemRole, Permission } from './permissions';
 
 describe('RBAC Permissions', () => {
   describe('hasPermission', () => {

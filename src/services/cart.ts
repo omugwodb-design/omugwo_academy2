@@ -6,11 +6,11 @@ export const cartService = {
   },
 
   removeCourse(courseId: string) {
-    useCartStore.getState().removeCourse(courseId);
+    useCartStore.getState().removeItem(courseId);
   },
 
   clear() {
-    useCartStore.getState().clear();
+    useCartStore.getState().clearCart();
   },
 
   getCourseIds(): string[] {

@@ -16,7 +16,7 @@ export const CheckoutSuccess: React.FC = () => {
     const paymentId = searchParams.get('paymentId');
     const { user } = useAuthStore();
     const [isFinalizing, setIsFinalizing] = useState(true);
-    const clearCart = useCartStore((s) => s.clear);
+    const clearCart = useCartStore((s) => s.clearCart);
     const [primaryCourseId, setPrimaryCourseId] = useState<string | null>(courseId);
 
     useEffect(() => {

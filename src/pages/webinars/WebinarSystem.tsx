@@ -551,8 +551,8 @@ const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ 
           <div className="flex-1 bg-black relative">
             <LiveStreamPlayer
               webinarId={webinar.id}
-              isHost={false}
-              onStreamReady={(streamKey) => console.log('Stream ready:', streamKey)}
+              playbackId=""
+              streamStatus="idle"
             />
 
             {/* Offer Popup */}

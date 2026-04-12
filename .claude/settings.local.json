@@ -5,7 +5,8 @@
       "Bash(ls -la /c/Users/chose/Downloads/omugwo_academy/*.tsx /c/Users/chose/Downloads/omugwo_academy/src/*.tsx)",
       "Bash(xargs wc:*)",
       "Bash(npx tsc:*)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(sed 's/\\(.*//')"
     ]
   }
 }

@@ -1,8 +1,8 @@
 // Content Builder Module - Unified exports
 export * from './types/blocks';
-export { 
-  type ContentTemplate as PageTemplate,
-  type TemplateCategory,
+export { type ContentTemplate as PageTemplate } from './types/blocks';
+export type TemplateCategory = string;
+export {
   BLOG_TEMPLATES,
   LANDING_TEMPLATES,
   SALES_TEMPLATES,

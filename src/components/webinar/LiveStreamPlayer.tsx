@@ -255,7 +255,7 @@ export const LiveStreamPlayer: React.FC<LiveStreamPlayerProps> = ({
           id: Math.random().toString(36).substr(2, 9),
           user_id: user.id,
           user_name: user.fullName || 'Anonymous',
-          user_avatar: user.avatar_url,
+          user_avatar: user.avatarUrl,
           message: newMessage.trim(),
           created_at: new Date().toISOString(),
         },
@@ -365,8 +365,8 @@ export const LiveStreamPlayer: React.FC<LiveStreamPlayerProps> = ({
                 >
                   <Avatar
                     src={msg.user_avatar}
-                    fallback={msg.user_name[0]}
-                    size="xs"
+                    name={msg.user_name}
+                    size="sm"
                   />
                   <div
                     className={`max-w-[80%] ${

@@ -243,7 +243,7 @@ export const apiClient = {
     config: Partial<RequestConfig> = {}
   ): Promise<T | null> {
     try {
-      return await this.query<T>(table, queryBuilder, config);
+      return await (this.query as typeof apiClient.query)<T>(table, queryBuilder, config);
     } catch (error) {
       // Check for "not found" error
       if (error && typeof error === 'object') {

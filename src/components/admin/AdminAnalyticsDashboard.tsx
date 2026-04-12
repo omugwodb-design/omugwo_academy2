@@ -521,7 +521,7 @@ export async function generateAnalyticsReport(
         return acc;
       }, {} as Record<string, number>) || {}
     )
-      .sort(([,a], [,b]) => b - a)
+      .sort(([,a], [,b]) => (b as number) - (a as number))
       .slice(0, 10),
     funnels: funnels?.reduce((acc, funnel) => {
       if (!acc[funnel.funnel_name]) {

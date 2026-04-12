@@ -10,7 +10,7 @@ import { toast } from 'react-hot-toast';
 
 export const Cart: React.FC = () => {
   const navigate = useNavigate();
-  const { items, removeCourse, clear } = useCartStore();
+  const { items, removeItem, clearCart } = useCartStore();
 
   const [courses, setCourses] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,7 +60,7 @@ export const Cart: React.FC = () => {
             <p className="text-gray-600 dark:text-gray-400">Review your selected courses and proceed to checkout.</p>
           </div>
           {items.length > 0 && (
-            <Button variant="outline" onClick={clear}>
+            <Button variant="outline" onClick={clearCart}>
               Clear cart
             </Button>
           )}
@@ -94,7 +94,7 @@ export const Cart: React.FC = () => {
                   </div>
                   <button
                     className="p-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100"
-                    onClick={() => removeCourse(course.id)}
+                    onClick={() => removeItem(course.id)}
                     title="Remove"
                   >
                     <Trash2 className="w-4 h-4" />

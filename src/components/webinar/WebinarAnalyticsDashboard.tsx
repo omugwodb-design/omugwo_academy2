@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Users, Eye, MessageSquare, BarChart3, TrendingUp,
-  Calendar, Clock, CheckCircle, Poll
+  Calendar, Clock, CheckCircle, BarChart
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useWebinarAnalytics } from '../../hooks/useWebinarAnalytics';
@@ -130,7 +130,7 @@ export const WebinarAnalyticsDashboard: React.FC<WebinarAnalyticsDashboardProps>
         {/* Poll Participation */}
         <div className="bg-white rounded-2xl border border-gray-200 p-6">
           <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Poll className="w-5 h-5 text-primary-600" />
+            <BarChart className="w-5 h-5 text-primary-600" />
             Poll Participation
           </h3>
           {analytics.pollParticipation.length === 0 ? (

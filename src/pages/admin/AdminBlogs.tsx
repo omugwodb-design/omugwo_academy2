@@ -260,7 +260,7 @@ export const AdminBlogs: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-5 py-4 text-sm font-medium text-gray-600 dark:text-gray-300">
-                    {post.author?.name || 'Unknown'}
+                    {post.author?.full_name || 'Unknown'}
                   </td>
                   <td className="px-5 py-4">
                     {post.category && (
