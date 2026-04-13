@@ -1,7 +1,7 @@
 # Omugwo Academy - Codebase Audit Report
 
-**Date:** 2026-04-10
-**Scope:** Full codebase audit covering security, bugs, redundancy, type safety, and code quality.
+**Date:** 2026-04-10–2026-04-13
+**Scope:** Full codebase audit covering security, bugs, redundancy, type safety, and code quality. Includes fix for lesson creation failure reported 2026-04-13.
 
 ---
 
@@ -250,6 +250,19 @@
 - **Problem:** Supabase storage `upload()` options don't include `onUploadProgress` in the current type definitions.
 - **Fix:** Cast options as `any` to allow the property (Supabase JS v2+ may support it at runtime).
 
+### Fix 43: Lesson creation failure - missing type field and snake_case to camelCase mismatch
+- **Files:** `src/types/index.ts` (Lesson interface), `src/core/lms/lms-service.ts` (createLesson)
+- **Problem:** When creating a lesson with any type (video, text, pdf, quiz, assignment), the database insert would succeed but the returned lesson object had mismatched field names, causing the "Something went wrong" error. Root causes:
+  1. `Lesson` interface in `src/types/index.ts` was missing the `type` field entirely
+  2. Supabase returns snake_case field names (`order_index`, `module_id`, `video_url`) but TypeScript interfaces expect camelCase (`orderIndex`, `moduleId`, `videoUrl`)
+  3. The `createLesson` function returned the raw Supabase response without transformation, causing a type mismatch that broke the UI's ability to display the newly created lesson
+- **Fix:**
+  1. Added `type: 'video' | 'text' | 'quiz' | 'assignment' | 'pdf'` field to the Lesson interface
+  2. Created `snakeToCamel()` helper function to convert field names from snake_case to camelCase
+  3. Created `transformLesson()` function to transform entire lesson objects from Supabase response format to TypeScript interface format
+  4. Applied transformation to `createLesson()` return value so the UI receives a properly formatted lesson object
+- **Impact:** Fixes the lesson creation error (ERR-1776078115169) when creating lessons of any type
+
 ---
 
 ## Security Notes (Require Infrastructure Changes)
@@ -264,7 +277,9 @@ The following issues were identified but require backend/infrastructure changes 
 
 ## Verification
 
-- **TypeScript compilation:** `npx tsc --noEmit` — **0 errors** (down from ~50)
+- **TypeScript compilation:** `npx tsc --noEmit` — **0 errors** (initially ~50, resolved across 43 fixes)
 - **Production build:** `npm run build` — **Passed** (`vite build` completes successfully)
+- **Latest changes verified:** All 43 fixes committed and pushed to GitHub (commit 9f2eae3)
 - All changes are backwards-compatible
 - No new runtime dependencies introduced (one `.d.ts` type declaration file added for recharts)
+- **Total fixes applied:** 43 issues identified and resolved across 30+ files
