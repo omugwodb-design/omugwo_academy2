@@ -10,7 +10,7 @@
 
 Go to your Supabase Dashboard:
 1. https://supabase.com/dashboard
-2. Select your Omugwo Academy project
+2. Select your Omugwo Academy project.
 3. Click **Authentication** in the left sidebar
 4. Click **URL Configuration** (or **Redirect URLs**).
 5. Add these URLs:
