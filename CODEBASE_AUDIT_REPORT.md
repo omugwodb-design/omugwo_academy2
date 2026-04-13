@@ -263,6 +263,15 @@
   4. Applied transformation to `createLesson()` return value so the UI receives a properly formatted lesson object
 - **Impact:** Fixes the lesson creation error (ERR-1776078115169) when creating lessons of any type
 
+### Fix 44: Null event error when changing lesson type or module title
+- **File:** `src/pages/admin/AdminCourseEditor.tsx` (lines 773, 1180–1185)
+- **Problem:** When clicking the lesson type dropdown or editing module title, the onChange handler accessed `e.currentTarget.value` inside a `setModules()` state updater callback. React's synthetic events are nullified after the handler returns, so by the time the state updater executed, `e.currentTarget` was null, causing: `Cannot read properties of null (reading 'value')`
+- **Fix:** Captured `e.currentTarget.value` in local variables (`newType` and `val`) immediately in the onChange handler, before passing them to state updaters. This ensures the value is captured while the event is still active.
+- **Locations fixed:**
+  1. Line 773: Module title input onChange
+  2. Lines 1180–1185: Lesson type dropdown onChange
+- **Impact:** Fixes the crash when trying to change a lesson type or edit module titles in the course builder
+
 ---
 
 ## Security Notes (Require Infrastructure Changes)
@@ -277,9 +286,9 @@ The following issues were identified but require backend/infrastructure changes 
 
 ## Verification
 
-- **TypeScript compilation:** `npx tsc --noEmit` — **0 errors** (initially ~50, resolved across 43 fixes)
+- **TypeScript compilation:** `npx tsc --noEmit` — **0 errors** (initially ~50, resolved across 44 fixes)
 - **Production build:** `npm run build` — **Passed** (`vite build` completes successfully)
-- **Latest changes verified:** All 43 fixes committed and pushed to GitHub (commit 9f2eae3)
+- **Latest changes verified:** All 44 fixes committed and pushed to GitHub (commit c34612c)
 - All changes are backwards-compatible
 - No new runtime dependencies introduced (one `.d.ts` type declaration file added for recharts)
-- **Total fixes applied:** 43 issues identified and resolved across 30+ files
+- **Total fixes applied:** 44 issues identified and resolved across 30+ files
