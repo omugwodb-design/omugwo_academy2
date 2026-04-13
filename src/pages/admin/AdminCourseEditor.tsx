@@ -770,7 +770,7 @@ export const AdminCourseEditor: React.FC = () => {
                       <input
                         className="flex-1 bg-transparent font-bold text-gray-900 dark:text-gray-100 outline-none text-sm"
                         value={mod.title}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setModules(prev => prev.map(m => m.id === mod.id ? { ...m, title: e.currentTarget.value } : m))}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = e.currentTarget.value; setModules(prev => prev.map(m => m.id === mod.id ? { ...m, title: val } : m)); }}
                         onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateModule(mod.id, e.currentTarget.value)}
                       />
                       <span className="text-xs text-gray-400 dark:text-gray-500">{mod.lessons?.length || 0} lessons</span>
@@ -1178,9 +1178,10 @@ export const AdminCourseEditor: React.FC = () => {
                                               className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none"
                                               value={lesson.type}
                                               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                                                handleUpdateLesson(lesson.id, mod.id, { type: e.currentTarget.value });
+                                                const newType = e.currentTarget.value;
+                                                handleUpdateLesson(lesson.id, mod.id, { type: newType });
                                                 setModules(prev => prev.map(m =>
-                                                  m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, type: e.currentTarget.value } : l) } : m
+                                                  m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, type: newType } : l) } : m
                                                 ));
                                               }}
                                             >
