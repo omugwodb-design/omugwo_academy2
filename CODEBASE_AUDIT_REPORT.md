@@ -269,8 +269,11 @@
 - **Fix:** Captured `e.currentTarget.value` in local variables (`newType` and `val`) immediately in the onChange handler, before passing them to state updaters. This ensures the value is captured while the event is still active.
 - **Locations fixed:**
   1. Line 773: Module title input onChange
-  2. Lines 1180–1185: Lesson type dropdown onChange
-- **Impact:** Fixes the crash when trying to change a lesson type or edit module titles in the course builder
+  2. Line 824–826: Lesson title input onChange
+  3. Line 837–839: Video URL input onChange
+  4. Line 1169–1171: Duration minutes input onChange
+  5. Lines 1180–1185: Lesson type dropdown onChange
+- **Impact:** Fixes all crashes when editing any lesson or module field inline in the course builder (title, video URL, duration, type)
 
 ---
 

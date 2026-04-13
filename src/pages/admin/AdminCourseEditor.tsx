@@ -821,9 +821,9 @@ export const AdminCourseEditor: React.FC = () => {
                                           <input
                                             className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                             value={lesson.title}
-                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setModules(prev => prev.map(m =>
-                                              m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, title: e.currentTarget.value } : l) } : m
-                                            ))}
+                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = e.currentTarget.value; setModules(prev => prev.map(m =>
+                                              m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, title: val } : l) } : m
+                                            )); }}
                                             onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateLesson(lesson.id, mod.id, { title: e.currentTarget.value })}
                                           />
                                         </div>
@@ -834,9 +834,9 @@ export const AdminCourseEditor: React.FC = () => {
                                               className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                               placeholder="https://youtube.com/watch?v=..."
                                               value={lesson.video_url || ''}
-                                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setModules(prev => prev.map(m =>
-                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, video_url: e.currentTarget.value } : l) } : m
-                                              ))}
+                                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = e.currentTarget.value; setModules(prev => prev.map(m =>
+                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, video_url: val } : l) } : m
+                                              )); }}
                                               onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateLesson(lesson.id, mod.id, { video_url: e.currentTarget.value })}
                                             />
                                           </div>
@@ -1166,9 +1166,9 @@ export const AdminCourseEditor: React.FC = () => {
                                               type="number"
                                               className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                               value={lesson.duration_minutes || ''}
-                                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setModules(prev => prev.map(m =>
-                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, duration_minutes: parseInt(e.currentTarget.value) || 0 } : l) } : m
-                                              ))}
+                                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = parseInt(e.currentTarget.value) || 0; setModules(prev => prev.map(m =>
+                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, duration_minutes: val } : l) } : m
+                                              )); }}
                                               onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateLesson(lesson.id, mod.id, { duration_minutes: parseInt(e.currentTarget.value) || 0 })}
                                             />
                                           </div>
