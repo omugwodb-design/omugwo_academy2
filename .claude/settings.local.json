@@ -6,7 +6,19 @@
       "Bash(xargs wc:*)",
       "Bash(npx tsc:*)",
       "Bash(npm run:*)",
-      "Bash(sed 's/\\(.*//')"
+      "Bash(sed 's/\\(.*//')",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(grep -v \"^\\\\\\\\.\\\\\\\\./\\\\\\\\|^\\\\\\\\.\\\\\\\\/\\\\\\\\|^@/\")",
+      "Bash(grep -r \"^require\\\\\\\\|^import\" /c/Users/chose/Downloads/omugwo_academy/src --include=\"*.ts\" --include=\"*.tsx\")",
+      "Bash(grep -rh \"^import.*from ['\\\\\"]\\\\\\\\|^const.*require\\(\" /c/Users/chose/Downloads/omugwo_academy/src --include=\"*.ts\" --include=\"*.tsx\")",
+      "Bash(grep -v \"^[a-z]*-\\\\\\\\|^react\")",
+      "Bash(grep -rh \"^import\\\\\\\\|^export.*from\" /c/Users/chose/Downloads/omugwo_academy/src --include=\"*.ts\" --include=\"*.tsx\")",
+      "WebFetch(domain:omugwo-academy.vercel.app)",
+      "Bash(CI=true npm run build)",
+      "Bash(echo \"---TSC EXIT: $?---\")",
+      "Bash(echo \"---BUILD EXIT: $?---\")",
+      "Bash(find /c/Users/chose/Downloads/omugwo_academy/src -type f \\\\\\( -name \"*.ts\" -o -name \"*.tsx\" \\\\\\) -exec grep -l \"createLesson\\\\|updateLesson\\\\|lesson.*API\\\\|lesson.*service\" {} \\\\;)",
+      "Bash(ls -la /c/Users/chose/Downloads/omugwo_academy/*.sql)"
     ]
   }
 }

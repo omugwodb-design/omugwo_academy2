@@ -1,5 +1,20 @@
 import { supabase } from "../../lib/supabase";
 
+// Helper to convert snake_case to camelCase
+const snakeToCamel = (str: string): string => {
+  return str.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
+};
+
+// Transform Supabase snake_case response to camelCase interface
+const transformLesson = (data: any): any => {
+  if (!data) return data;
+  const result: any = {};
+  for (const [key, value] of Object.entries(data)) {
+    result[snakeToCamel(key)] = value;
+  }
+  return result;
+};
+
 //  Course CRUD 
 
 export const getCourses = async (filters?: { published?: boolean; instructorId?: string; featured?: boolean }) => {
@@ -198,7 +213,7 @@ export const createLesson = async (moduleId: string, lesson: {
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return transformLesson(data);
 };
 
 export const updateLesson = async (lessonId: string, updates: Record<string, any>) => {
