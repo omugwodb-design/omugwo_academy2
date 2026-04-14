@@ -38,7 +38,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    * Called once on app mount and whenever the Supabase session changes.
    */
   loadUser: async () => {
-    set({ isLoading: true });
+    // If already authenticated, skip the loading spinner (e.g. on tab return / token refresh)
+    const current = get();
+    if (!current.isAuthenticated) {
+      set({ isLoading: true });
+    }
 
     const { data: { session } } = await supabase.auth.getSession();
 

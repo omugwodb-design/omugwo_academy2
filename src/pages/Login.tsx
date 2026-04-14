@@ -43,7 +43,9 @@ export const Login: React.FC = () => {
         .limit(1);
 
       const isAdmin = adminCheck && adminCheck.length > 0;
-      const from = (location.state as any)?.from?.pathname;
+      const from = (location.state as any)?.from?.pathname
+        || sessionStorage.getItem('omugwo_last_path');
+      sessionStorage.removeItem('omugwo_last_path');
       navigate(from || (isAdmin ? '/admin' : '/dashboard'), { replace: true });
     } catch (err: any) {
       const msg = err.message || 'Invalid email or password';

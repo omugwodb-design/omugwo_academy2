@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import MDEditor from '@uiw/react-md-editor';
 import {
@@ -7,6 +7,15 @@ import {
   ClipboardList, GripVertical, Eye, EyeOff, Globe, Loader2,
   GraduationCap, Sparkles, Layers
 } from 'lucide-react';
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -15,7 +24,7 @@ import { MediaUpload } from '../../components/ui/MediaUpload';
 import {
   getCourse, createCourse, updateCourse, publishCourse,
   getModules, createModule, updateModule, deleteModule, reorderModules,
-  createLesson, updateLesson, deleteLesson,
+  createLesson, updateLesson, deleteLesson, reorderLessons,
 } from '../../core/lms/lms-service';
 import { QuizBuilder } from './QuizBuilder';
 import { LessonEditor as BlockLessonEditor } from '../../core/lms/lesson-blocks/LessonEditor';
@@ -52,6 +61,27 @@ const getParsedContent = (content: any) => {
   }
 };
 
+// Sortable wrapper for drag-and-drop lessons
+const SortableLessonItem: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 10 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style} {...attributes}>
+      <div className="relative">
+        <div className="absolute left-0 top-0 bottom-0 flex items-center pl-3 cursor-grab active:cursor-grabbing" {...listeners}>
+          <GripVertical className="w-3.5 h-3.5 text-gray-300 hover:text-gray-500" />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
+
 export const AdminCourseEditor: React.FC = () => {
   const navigate = useNavigate();
   const { courseId } = useParams<{ courseId?: string }>();
@@ -85,6 +115,34 @@ export const AdminCourseEditor: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'info' | 'curriculum'>('info');
   const { confirm, ConfirmDialog } = useConfirm();
+
+  // DnD sensors for lesson drag-and-drop
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const handleLessonDragEnd = useCallback(async (event: DragEndEvent, moduleId: string) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const mod = modules.find(m => m.id === moduleId);
+    if (!mod) return;
+
+    const sortedLessons = [...(mod.lessons || [])].sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
+    const oldIndex = sortedLessons.findIndex((l: any) => l.id === active.id);
+    const newIndex = sortedLessons.findIndex((l: any) => l.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(sortedLessons, oldIndex, newIndex).map((l: any, i: number) => ({ ...l, order_index: i }));
+    setModules(prev => prev.map(m => m.id === moduleId ? { ...m, lessons: reordered } : m));
+
+    try {
+      await reorderLessons(reordered.map((l: any) => ({ id: l.id, order_index: l.order_index })));
+    } catch {
+      toast.error('Failed to reorder lessons');
+    }
+  }, [modules]);
 
   // Load course data if editing
   useEffect(() => {
@@ -183,9 +241,6 @@ export const AdminCourseEditor: React.FC = () => {
         })) || []
       })) || [];
       setModules(parsedMods);
-      if (parsedMods?.length) {
-        setExpandedModules(new Set([parsedMods[0].id]));
-      }
     } catch (err) {
       console.error('Error loading course:', err);
       toast.error('Failed to load course');
@@ -792,6 +847,8 @@ export const AdminCourseEditor: React.FC = () => {
                       <div className="p-4">
                         {/* Lessons List */}
                         {(mod.lessons || []).length > 0 ? (
+                          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => handleLessonDragEnd(event, mod.id)}>
+                          <SortableContext items={(mod.lessons || []).sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0)).map((l: any) => l.id)} strategy={verticalListSortingStrategy}>
                           <div className="space-y-2 mb-4">
                             {(mod.lessons || [])
                               .sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0))
@@ -799,9 +856,9 @@ export const AdminCourseEditor: React.FC = () => {
                                 const LessonIcon = getLessonIcon(lesson.type);
                                 const isExpanded = editingLesson === lesson.id;
                                 return (
-                                  <div key={lesson.id} className="border border-gray-100 rounded-xl overflow-hidden">
-                                    <div className="flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors">
-                                      <GripVertical className="w-3.5 h-3.5 text-gray-300" />
+                                  <SortableLessonItem key={lesson.id} id={lesson.id}>
+                                  <div className="border border-gray-100 rounded-xl overflow-hidden">
+                                    <div className="flex items-center gap-3 p-3 pl-10 hover:bg-gray-50 transition-colors">
                                       <LessonIcon className="w-4 h-4 text-gray-400" />
                                       <button onClick={() => setEditingLesson(isExpanded ? null : lesson.id)} className="flex-1 text-left text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white">
                                         {lesson.title}
@@ -841,9 +898,8 @@ export const AdminCourseEditor: React.FC = () => {
                                             />
                                           </div>
                                         )}
-                                        {(lesson.type === 'text' || lesson.type === 'reflection') && (
-                                          <div className="space-y-4">
-                                            {/* Dual-Mode Lesson Editor CTA */}
+                                        {/* Dual-Mode Lesson Editor — available for all lesson types */}
+                                        <div className="space-y-4">
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                               {/* Standard Block Editor */}
                                               <div className="p-6 border border-dashed border-primary-200 dark:border-primary-900/50 rounded-xl bg-primary-50/50 dark:bg-primary-900/10 text-center hover:border-primary-400 dark:hover:border-primary-700 transition-all">
@@ -884,8 +940,8 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </Button>
                                               </div>
                                             </div>
-                                            {/* Simple markdown fallback — only render if content is NOT block-based */}
-                                            {!(typeof lesson.content === 'object' && lesson.content?.blocks) && (
+                                            {/* Simple markdown fallback — only for text/reflection lessons without block content */}
+                                            {(lesson.type === 'text' || lesson.type === 'reflection') && !(typeof lesson.content === 'object' && lesson.content?.blocks) && (
                                             <details className="group">
                                               <summary className="cursor-pointer text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
                                                 Or use simple markdown editor ↓
@@ -930,7 +986,6 @@ export const AdminCourseEditor: React.FC = () => {
                                             </details>
                                             )}
                                           </div>
-                                        )}
                                         {(lesson.type === 'pdf') && (
                                           <div className="space-y-4">
                                             <div className="space-y-1">
@@ -1192,9 +1247,12 @@ export const AdminCourseEditor: React.FC = () => {
                                       </div>
                                     )}
                                   </div>
+                                  </SortableLessonItem>
                                 );
                               })}
                           </div>
+                          </SortableContext>
+                          </DndContext>
                         ) : (
                           <div className="py-6 text-center text-gray-400 text-sm mb-4">
                             No lessons in this module yet

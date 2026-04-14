@@ -275,6 +275,38 @@
   5. Lines 1180–1185: Lesson type dropdown onChange
 - **Impact:** Fixes all crashes when editing any lesson or module field inline in the course builder (title, video URL, duration, type)
 
+### Fix 45: Module dropdowns expanded by default on course load
+- **File:** `src/pages/admin/AdminCourseEditor.tsx` (line 187)
+- **Problem:** When the curriculum page loaded, the first module's lesson dropdown was automatically expanded (`setExpandedModules(new Set([parsedMods[0].id]))`). Users expected all modules to be collapsed by default until manually clicked.
+- **Fix:** Removed the auto-expansion of the first module on load. `expandedModules` now starts as an empty `Set`, so all modules are collapsed until the user clicks the chevron toggle.
+
+### Fix 46: Lesson drag-and-drop reordering
+- **Files:** `src/pages/admin/AdminCourseEditor.tsx`
+- **Problem:** Lessons could not be reordered via drag-and-drop. The GripVertical icons were purely visual with no handlers. New lessons sometimes appeared at the wrong position in the list.
+- **Fix:**
+  1. Added `@dnd-kit/core`, `@dnd-kit/sortable`, and `@dnd-kit/utilities` imports (already in package.json dependencies)
+  2. Created `SortableLessonItem` component with drag handle using `useSortable` hook
+  3. Added `handleLessonDragEnd` callback that reorders lessons in state and persists via `reorderLessons()` API
+  4. Wrapped lesson lists in `DndContext` + `SortableContext` with `verticalListSortingStrategy`
+  5. Each lesson is now wrapped in `SortableLessonItem` with the GripVertical icon as the drag handle
+  6. Imported `reorderLessons` from lms-service (already existed but wasn't used)
+- **Impact:** Users can now click and drag lessons to reorder them within a module. The order is persisted to the database immediately.
+
+### Fix 47: Editor options (Standard/Interactive) available for all lesson types
+- **File:** `src/pages/admin/AdminCourseEditor.tsx` (line 901)
+- **Problem:** The Standard Block Editor and Interactive Studio buttons only appeared for `text` and `reflection` lesson types. When users created a video, PDF, or assignment lesson using these editors, the lesson type label remained "Text" because there was no way to access the editors from other lesson types.
+- **Fix:** Removed the `(lesson.type === 'text' || lesson.type === 'reflection')` condition from the editor section. The Standard Editor and Interactive Studio buttons now appear for all lesson types (video, text, quiz, assignment, pdf). The markdown fallback editor remains restricted to text/reflection types only, since it's specific to markdown content.
+- **Impact:** Users can now create rich content for any lesson type using either the Standard Block Editor or Interactive Studio.
+
+### Fix 48: "Verifying credentials" flash on tab return + route persistence
+- **Files:** `src/stores/authStore.ts` (loadUser), `src/components/ProtectedRoute.tsx`, `src/pages/Login.tsx`
+- **Problem:** When users switched tabs and returned to the site, the auth store set `isLoading: true` which displayed the "Verifying credentials" spinner. After verification completed, the user was not returned to their previous page.
+- **Fix:**
+  1. **Skip loading spinner on tab return:** Modified `loadUser()` in authStore to only set `isLoading: true` when the user is not already authenticated. On tab return (TOKEN_REFRESHED events), the existing session is silently re-verified without showing the spinner.
+  2. **Route persistence:** Added `sessionStorage.setItem('omugwo_last_path', ...)` in `ProtectedRoute` that saves the current path whenever an authenticated user navigates. On login, the saved path is used as a fallback redirect destination.
+  3. **Login redirect:** Updated Login.tsx to check `sessionStorage` for the saved path when `location.state.from` is not available.
+- **Impact:** Users no longer see the "Verifying credentials" flash when returning to the tab. After re-authentication, they return to the exact page they were on.
+
 ---
 
 ## Security Notes (Require Infrastructure Changes)
@@ -289,9 +321,8 @@ The following issues were identified but require backend/infrastructure changes 
 
 ## Verification
 
-- **TypeScript compilation:** `npx tsc --noEmit` — **0 errors** (initially ~50, resolved across 44 fixes)
+- **TypeScript compilation:** `npx tsc --noEmit` — **0 errors**
 - **Production build:** `npm run build` — **Passed** (`vite build` completes successfully)
-- **Latest changes verified:** All 44 fixes committed and pushed to GitHub (commit c34612c)
 - All changes are backwards-compatible
-- No new runtime dependencies introduced (one `.d.ts` type declaration file added for recharts)
-- **Total fixes applied:** 44 issues identified and resolved across 30+ files
+- No new runtime dependencies introduced (`@dnd-kit` packages already in package.json; one `.d.ts` type declaration file added for recharts)
+- **Total fixes applied:** 48 issues identified and resolved across 30+ files
