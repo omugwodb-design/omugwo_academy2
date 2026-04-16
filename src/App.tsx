@@ -161,6 +161,7 @@ export const App: React.FC = () => {
                       <Route path="blogs/new" element={<AdminBlogEditor />} />
                       <Route path="blogs/:id/edit" element={<AdminBlogEditor />} />
                       <Route path="builder/:mode/:id?" element={<AdminContentBuilder />} />
+                      <Route path="integrations/systeme" element={<AdminSystemeIntegration />} />
                     </Route>
                   </Route>
 

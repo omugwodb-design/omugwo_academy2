@@ -242,7 +242,7 @@ export const Dashboard: React.FC = () => {
                   <Play className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                   Continue Learning
                 </h2>
-                <Link to="/dashboard" className="text-primary-600 dark:text-primary-400 text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
+                <Link to="/my-courses" className="text-primary-600 dark:text-primary-400 text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
                   View All &rarr;
                 </Link>
               </div>

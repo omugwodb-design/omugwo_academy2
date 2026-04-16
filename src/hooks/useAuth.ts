@@ -24,7 +24,7 @@ export function useAuth() {
       const { error } = await supabase
         .from('users')
         .update({
-          name: updates.fullName,
+          full_name: updates.fullName,
           updated_at: new Date().toISOString(),
         })
         .eq('id', user.id);

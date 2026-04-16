@@ -65,6 +65,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (profile) {
+        // Block banned users from having an active session
+        if (profile.status === 'banned') {
+          await supabase.auth.signOut();
+          set({ user: null, isAuthenticated: false, isLoading: false });
+          return;
+        }
+
         set({
           user: {
             id: profile.id,

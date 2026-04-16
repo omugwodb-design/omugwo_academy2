@@ -33,7 +33,7 @@ export const CheckoutSuccess: React.FC = () => {
             try {
                 const { data: paymentRow, error: paymentErr } = await supabase
                     .from('payments')
-                    .select('id, provider_response')
+                    .select('id, metadata, provider_response')
                     .eq('id', paymentId)
                     .maybeSingle();
 
@@ -41,9 +41,10 @@ export const CheckoutSuccess: React.FC = () => {
                     console.warn('Could not load payment metadata:', paymentErr.message);
                 }
 
-                const metaCourseIds = (paymentRow as any)?.provider_response?.courseIds;
-                const couponCode = (paymentRow as any)?.provider_response?.couponCode;
-                const discount = Number((paymentRow as any)?.provider_response?.discount || 0);
+                // courseIds are stored in the `metadata` column (not `provider_response`)
+                const metaCourseIds = (paymentRow as any)?.metadata?.courseIds;
+                const couponCode = (paymentRow as any)?.metadata?.couponCode;
+                const discount = Number((paymentRow as any)?.metadata?.discount || 0);
 
                 const courseIds: string[] = Array.isArray(metaCourseIds) && metaCourseIds.length > 0
                     ? metaCourseIds

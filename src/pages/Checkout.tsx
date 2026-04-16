@@ -154,22 +154,28 @@ export const Checkout: React.FC = () => {
         const userId = user?.id || crypto.randomUUID();
         const isGuestCheckout = !user;
         
-        // Skip payment flow for free orders
-        const { data: result, error: enrollError } = await supabase
-          .rpc('create_free_enrollment', {
-            _user_id: userId,
-            _course_id: courses[0].id,
-            _status: 'active',
-            _user_email: formData.email,
-            _user_name: formData.fullName
-          });
+        // Skip payment flow for free orders — enroll in ALL courses in cart
+        let enrollmentResult: { enrollment_id: string; user_id: string; is_guest: boolean; email: string } | null = null;
+        for (const course of courses) {
+          const { data: result, error: enrollError } = await supabase
+            .rpc('create_free_enrollment', {
+              _user_id: userId,
+              _course_id: course.id,
+              _status: 'active',
+              _user_email: formData.email,
+              _user_name: formData.fullName
+            });
 
-        if (enrollError) {
-          console.error('Enrollment error details:', enrollError);
-          throw new Error('Failed to create enrollment');
+          if (enrollError) {
+            console.error('Enrollment error details:', enrollError);
+            throw new Error('Failed to create enrollment');
+          }
+
+          // Capture the first result (used for redirect)
+          if (!enrollmentResult) {
+            enrollmentResult = result as { enrollment_id: string; user_id: string; is_guest: boolean; email: string } | null;
+          }
         }
-
-        const enrollmentResult = result as { enrollment_id: string; user_id: string; is_guest: boolean; email: string } | null;
 
         // Record coupon usage if applied
         if (appliedCoupon) {
@@ -245,6 +251,7 @@ export const Checkout: React.FC = () => {
           },
         });
         handler.openIframe();
+        setIsProcessing(false); // allow button to re-enable while popup is open
         return;
       }
 
@@ -252,29 +259,14 @@ export const Checkout: React.FC = () => {
         throw new Error('Invalid Stripe payment response');
       }
 
-      // In a real Stripe implementation, we redirect to the checkout URL
-      if (result.url && result.url.startsWith('http')) {
-        // If we actually hit the real stripe endpoint, it would look like this:
-        // window.location.href = result.url;
-        
-        // For now, simulate the redirect back from Stripe
+      // Redirect to Stripe hosted checkout
+      if (result.url) {
         toast.success('Redirecting to Stripe...');
-        setTimeout(() => {
-          navigate(
-            `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=${encodeURIComponent(
-              result.sessionId
-            )}&paymentId=${encodeURIComponent(result.paymentId)}`
-          );
-        }, 1500);
+        window.location.href = result.url;
         return;
       }
 
-      // Stripe fallback
-      navigate(
-        `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=${encodeURIComponent(
-          result.sessionId
-        )}&paymentId=${encodeURIComponent(result.paymentId)}`
-      );
+      throw new Error('Stripe did not return a checkout URL');
     } catch (e: any) {
       console.error(e);
       toast.error(e?.message || 'Payment failed');
