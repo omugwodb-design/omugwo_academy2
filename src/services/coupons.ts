@@ -30,8 +30,8 @@ export const couponsService = {
 
     const now = new Date();
     // Normalize dates to UTC for comparison to avoid timezone issues
-    const couponStartsAt = coupon.starts_at ? new Date(coupon.starts_at) : null;
-    const couponExpiresAt = coupon.expires_at ? new Date(coupon.expires_at) : null;
+    const couponStartsAt = coupon.starts_at ? new Date(coupon.starts_at) : (coupon.valid_from ? new Date(coupon.valid_from) : null);
+    const couponExpiresAt = coupon.expires_at ? new Date(coupon.expires_at) : (coupon.valid_until ? new Date(coupon.valid_until) : null);
     
     if (couponStartsAt && couponStartsAt.getTime() > now.getTime()) {
       return { valid: false, reason: 'Coupon not active yet' };

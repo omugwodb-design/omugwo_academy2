@@ -60,24 +60,23 @@ export const paystackService = {
         throw dbError;
       }
 
-      // Call Paystack API to initialize transaction
-      const PAYSTACK_SECRET_KEY = import.meta.env.VITE_PAYSTACK_SECRET_KEY || '';
-      const response = await fetch('https://api.paystack.co/transaction/initialize', {
+      // Call server-side API route to initialize Paystack transaction (keeps secret key server-side)
+      const response = await fetch('/api/paystack/initialize', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           email,
-          amount: amount * 100, // Convert to kobo
+          amount,
           currency,
           reference,
-          callback_url: callbackUrl || `${window.location.origin}/checkout/success`,
+          callbackUrl: callbackUrl || `${window.location.origin}/checkout/success`,
           metadata: {
             ...metadata,
             payment_id: payment.id,
             course_id: courseId,
+            courseIds: metadata?.courseIds || (courseId ? [courseId] : []),
             webinar_id: webinarId,
           },
         }),
@@ -85,21 +84,19 @@ export const paystackService = {
 
       if (!response.ok) {
         const errorData = await response.json();
-        logger.error('Paystack initialization failed', new Error(errorData.message || 'Unknown error'));
-        throw new Error(errorData.message || 'Failed to initialize payment');
+        logger.error('Paystack initialization failed', new Error(errorData.error || 'Unknown error'));
+        throw new Error(errorData.error || 'Failed to initialize payment');
       }
 
       const result = await response.json();
 
-      if (!result.status) {
-        throw new Error(result.message || 'Payment initialization failed');
-      }
-
       // Update payment with access code
-      await supabase
-        .from('payments')
-        .update({ access_code: result.data.access_code })
-        .eq('id', payment.id);
+      if (result.accessCode) {
+        await supabase
+          .from('payments')
+          .update({ access_code: result.accessCode })
+          .eq('id', payment.id);
+      }
 
       logger.info('Paystack payment initialized', {
         reference,
@@ -108,10 +105,10 @@ export const paystackService = {
       });
 
       return {
-        authorizationUrl: result.data.authorization_url,
-        reference,
+        authorizationUrl: result.authorizationUrl,
+        reference: result.reference || reference,
         paymentId: payment.id,
-        accessCode: result.data.access_code,
+        accessCode: result.accessCode,
       };
     } catch (error) {
       logger.error('Paystack initialization error', error instanceof Error ? error : new Error(String(error)));
@@ -121,34 +118,32 @@ export const paystackService = {
 
   async verifyPayment(reference: string): Promise<PaymentVerificationResult> {
     try {
-      const PAYSTACK_SECRET_KEY = import.meta.env.VITE_PAYSTACK_SECRET_KEY || '';
-      
-      // Call Paystack API to verify transaction
-      const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+      // Call server-side API route to verify (keeps secret key server-side)
+      const response = await fetch(`/api/paystack/verify?reference=${encodeURIComponent(reference)}`, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json',
         },
       });
 
       if (!response.ok) {
-        throw new Error(`Paystack API error: ${response.status}`);
+        throw new Error(`Paystack verification API error: ${response.status}`);
       }
 
       const result = await response.json();
 
-      if (!result.status) {
+      if (!result.success) {
         return {
           success: false,
-          status: 'failed',
+          status: result.status || 'failed',
           reference,
           amount: 0,
           message: result.message || 'Verification failed',
         };
       }
 
-      const transactionStatus = result.data.status;
-      const isSuccess = transactionStatus === 'success';
+      const isSuccess = result.success;
+      const courseIds: string[] = result.courseIds || [];
 
       // Update payment record
       const { data: payment } = await supabase
@@ -159,13 +154,13 @@ export const paystackService = {
 
       if (payment) {
         const updateData: Record<string, unknown> = {
-          status: isSuccess ? 'completed' : transactionStatus,
-          provider_response: result.data,
+          status: isSuccess ? 'completed' : result.status,
+          provider_response: result.gatewayResponse,
           verified_at: new Date().toISOString(),
         };
 
         if (isSuccess) {
-          updateData.completed_at = result.data.paid_at || new Date().toISOString();
+          updateData.completed_at = result.gatewayResponse?.paid_at || new Date().toISOString();
         }
 
         await supabase
@@ -173,25 +168,33 @@ export const paystackService = {
           .update(updateData)
           .eq('id', payment.id);
 
-        // If successful and has course_id, create enrollment
-        if (isSuccess && payment.course_id) {
-          await this.createEnrollment(payment.user_id, payment.course_id, payment.id);
+        // If successful, create enrollment(s) - support multi-course
+        if (isSuccess) {
+          const userId = result.userId || payment.user_id;
+          const paymentCourseIds = courseIds.length > 0
+            ? courseIds
+            : (payment.course_id ? [payment.course_id] : []);
+
+          for (const cid of paymentCourseIds) {
+            await this.createEnrollment(userId, cid, payment.id);
+          }
         }
       }
 
       logger.info('Paystack payment verified', {
         reference,
-        status: transactionStatus,
+        status: result.status,
         success: isSuccess,
+        courseIds,
       });
 
       return {
         success: isSuccess,
-        status: isSuccess ? 'completed' : (transactionStatus as PaymentVerificationResult['status']),
+        status: isSuccess ? 'completed' : (result.status as PaymentVerificationResult['status']),
         reference,
-        amount: result.data.amount / 100, // Convert from kobo
-        message: isSuccess ? 'Payment verified successfully' : `Payment ${transactionStatus}`,
-        gatewayResponse: result.data,
+        amount: result.amount,
+        message: result.message,
+        gatewayResponse: result.gatewayResponse,
       };
     } catch (error) {
       logger.error('Paystack verification error', error instanceof Error ? error : new Error(String(error)), { reference });

@@ -180,11 +180,17 @@ export const Checkout: React.FC = () => {
             discount_amount: discount,
           });
 
-          // Increment coupon usage count
-          await supabase
-            .from('coupons')
-            .update({ uses_total: (appliedCoupon.uses_total || 0) + 1 })
-            .eq('id', appliedCoupon.id);
+          // Increment coupon usage count (atomic via RPC)
+          const { error: rpcErr } = await supabase.rpc('increment_coupon_usage', {
+            coupon_id_input: appliedCoupon.id,
+          });
+          if (rpcErr) {
+            // Fallback to non-atomic if RPC doesn't exist
+            await supabase
+              .from('coupons')
+              .update({ uses_total: (appliedCoupon.uses_total || 0) + 1 })
+              .eq('id', appliedCoupon.id);
+          }
         }
 
         // For guest checkouts, redirect to complete account page
@@ -197,7 +203,7 @@ export const Checkout: React.FC = () => {
 
         // Navigate to success page for logged-in users
         navigate(
-          `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=FREE_ORDER&refId=${encodeURIComponent(enrollmentResult?.enrollment_id || '')}`
+          `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=FREE_ORDER&paymentId=`
         );
         return;
       }
@@ -234,6 +240,7 @@ export const Checkout: React.FC = () => {
           currency: 'NGN',
           ref: result.reference,
           callback: (response: any) => {
+            setIsProcessing(false);
             navigate(
               `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=${encodeURIComponent(
                 response.reference
@@ -245,6 +252,7 @@ export const Checkout: React.FC = () => {
           },
         });
         handler.openIframe();
+        setIsProcessing(false);
         return;
       }
 
@@ -252,20 +260,9 @@ export const Checkout: React.FC = () => {
         throw new Error('Invalid Stripe payment response');
       }
 
-      // In a real Stripe implementation, we redirect to the checkout URL
+      // Redirect to Stripe hosted checkout
       if (result.url && result.url.startsWith('http')) {
-        // If we actually hit the real stripe endpoint, it would look like this:
-        // window.location.href = result.url;
-        
-        // For now, simulate the redirect back from Stripe
-        toast.success('Redirecting to Stripe...');
-        setTimeout(() => {
-          navigate(
-            `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=${encodeURIComponent(
-              result.sessionId
-            )}&paymentId=${encodeURIComponent(result.paymentId)}`
-          );
-        }, 1500);
+        window.location.href = result.url;
         return;
       }
 

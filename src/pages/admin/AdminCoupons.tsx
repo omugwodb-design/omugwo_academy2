@@ -15,14 +15,16 @@ type CouponRow = {
   code: string;
   name: string | null;
   description: string | null;
-  discount_type: 'percentage' | 'fixed';
+  discount_type: 'percent' | 'percentage' | 'fixed';
   discount_value: number;
   min_purchase: number | null;
   is_active: boolean;
+  starts_at: string | null;
+  expires_at: string | null;
   valid_from: string | null;
   valid_until: string | null;
-  max_uses: number | null;
-  uses_count: number;
+  max_uses_total: number | null;
+  uses_total: number;
   course_ids: string[] | null;
   created_at: string;
 };
@@ -32,13 +34,13 @@ const emptyDraft = () => ({
   code: '',
   name: '',
   description: '',
-  discount_type: 'percentage' as 'percentage' | 'fixed',
+  discount_type: 'percent' as 'percent' | 'fixed',
   discount_value: 10,
   min_purchase: '',
   is_active: true,
   valid_from: '',
   valid_until: '',
-  max_uses: '',
+  max_uses_total: '',
   course_ids: [] as string[],
 });
 
@@ -109,9 +111,9 @@ export const AdminCoupons: React.FC = () => {
       discount_value: c.discount_value,
       min_purchase: c.min_purchase ?? '',
       is_active: !!c.is_active,
-      valid_from: c.valid_from ? String(c.valid_from).slice(0, 16) : '',
-      valid_until: c.valid_until ? String(c.valid_until).slice(0, 16) : '',
-      max_uses: c.max_uses ?? '',
+      valid_from: c.starts_at ? String(c.starts_at).slice(0, 16) : '',
+      valid_until: c.expires_at ? String(c.expires_at).slice(0, 16) : '',
+      max_uses_total: c.max_uses_total ?? '',
       course_ids: c.course_ids || [],
     });
     setIsEditing(true);
@@ -127,9 +129,9 @@ export const AdminCoupons: React.FC = () => {
         discount_value: Number(draft.discount_value || 0),
         min_purchase: draft.min_purchase === '' ? null : Number(draft.min_purchase || 0),
         is_active: !!draft.is_active,
-        valid_from: draft.valid_from ? new Date(draft.valid_from).toISOString() : null,
-        valid_until: draft.valid_until ? new Date(draft.valid_until).toISOString() : null,
-        max_uses: draft.max_uses === '' ? null : Number(draft.max_uses),
+        starts_at: draft.valid_from ? new Date(draft.valid_from).toISOString() : null,
+        expires_at: draft.valid_until ? new Date(draft.valid_until).toISOString() : null,
+        max_uses_total: draft.max_uses_total === '' ? null : Number(draft.max_uses_total),
         course_ids: Array.isArray(draft.course_ids) && draft.course_ids.length > 0 ? draft.course_ids : null,
       };
 
@@ -143,7 +145,7 @@ export const AdminCoupons: React.FC = () => {
         return;
       }
 
-      if (payload.discount_type === 'percentage' && payload.discount_value > 100) {
+      if (payload.discount_type === 'percent' && payload.discount_value > 100) {
         toast.error('Percent discount cannot exceed 100');
         return;
       }
@@ -338,10 +340,10 @@ export const AdminCoupons: React.FC = () => {
                     </td>
                     <td className="px-5 py-4 text-sm font-semibold text-gray-700 dark:text-gray-200">{c.discount_type}</td>
                     <td className="px-5 py-4 text-sm font-bold text-gray-900 dark:text-gray-100">
-                      {c.discount_type === 'percentage' ? `${Number(c.discount_value)}%` : `₦${Number(c.discount_value).toLocaleString()}`}
+                      {(c.discount_type === 'percentage' || c.discount_type === 'percent') ? `${Number(c.discount_value)}%` : `₦${Number(c.discount_value).toLocaleString()}`}
                     </td>
                     <td className="px-5 py-4 text-sm text-gray-600 dark:text-gray-300">
-                      {c.uses_count}{c.max_uses != null ? ` / ${c.max_uses}` : ''}
+                      {c.uses_total}{c.max_uses_total != null ? ` / ${c.max_uses_total}` : ''}
                     </td>
                     <td className="px-5 py-4">
                       <Badge variant={c.is_active ? 'success' : 'warning'}>{c.is_active ? 'Active' : 'Inactive'}</Badge>

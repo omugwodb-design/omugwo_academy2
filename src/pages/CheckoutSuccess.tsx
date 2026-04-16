@@ -8,6 +8,7 @@ import { paymentService } from '../services/payment';
 import { toast } from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 import { useCartStore } from '../stores/cartStore';
+import logger from '../lib/logger';
 
 export const CheckoutSuccess: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -21,44 +22,53 @@ export const CheckoutSuccess: React.FC = () => {
 
     useEffect(() => {
         const finalize = async () => {
-            if (!courseId || !paymentId) {
-                setIsFinalizing(false);
-                return;
-            }
-            if (!user) {
+            if (!paymentId || !user) {
                 setIsFinalizing(false);
                 return;
             }
 
             try {
+                // Load payment record from DB
                 const { data: paymentRow, error: paymentErr } = await supabase
                     .from('payments')
-                    .select('id, provider_response')
+                    .select('id, provider, provider_reference, metadata, status, course_id')
                     .eq('id', paymentId)
                     .maybeSingle();
 
                 if (paymentErr) {
-                    console.warn('Could not load payment metadata:', paymentErr.message);
+                    logger.warn('Could not load payment record', { error: paymentErr.message });
                 }
 
-                const metaCourseIds = (paymentRow as any)?.provider_response?.courseIds;
-                const couponCode = (paymentRow as any)?.provider_response?.couponCode;
-                const discount = Number((paymentRow as any)?.provider_response?.discount || 0);
-
-                const courseIds: string[] = Array.isArray(metaCourseIds) && metaCourseIds.length > 0
-                    ? metaCourseIds
-                    : [courseId];
-
-                setPrimaryCourseId(courseIds[0] || courseId);
-
-                for (const cid of courseIds) {
-                    const enrollment = await paymentService.createEnrollmentAfterPayment(user.id, cid, paymentId);
-                    if (!enrollment) {
-                        toast.error('Could not finalize enrollment');
-                        break;
+                // If payment is still pending and we have a provider reference, verify server-side
+                if (paymentRow && paymentRow.status === 'pending' && providerRef && providerRef !== 'FREE_ORDER') {
+                    const provider = paymentRow.provider || 'paystack';
+                    try {
+                        const verification = await paymentService.verifyPayment(provider, providerRef);
+                        if (!verification.success) {
+                            logger.warn('Payment verification failed', { reference: providerRef, status: verification.status });
+                        }
+                    } catch (verifyErr) {
+                        logger.warn('Payment verification error', verifyErr);
                     }
                 }
 
+                // Get courseIds from payment metadata (set during initializePayment)
+                const metaCourseIds = (paymentRow as any)?.metadata?.courseIds;
+                const couponCode = (paymentRow as any)?.metadata?.couponCode;
+                const discount = Number((paymentRow as any)?.metadata?.discount || 0);
+
+                const courseIds: string[] = Array.isArray(metaCourseIds) && metaCourseIds.length > 0
+                    ? metaCourseIds
+                    : (courseId ? [courseId] : (paymentRow?.course_id ? [paymentRow.course_id] : []));
+
+                setPrimaryCourseId(courseIds[0] || courseId);
+
+                // Create enrollments for all courses
+                for (const cid of courseIds) {
+                    await paymentService.createEnrollment(user.id, cid, paymentId);
+                }
+
+                // Record coupon usage if applicable
                 if (couponCode && discount > 0) {
                     const normalized = String(couponCode).trim().toUpperCase();
                     const { data: couponRow, error: couponErr } = await supabase
@@ -68,7 +78,7 @@ export const CheckoutSuccess: React.FC = () => {
                         .maybeSingle();
 
                     if (couponErr) {
-                        console.warn('Could not load coupon row:', couponErr.message);
+                        logger.warn('Could not load coupon row', { error: couponErr.message });
                     }
 
                     if (couponRow?.id) {
@@ -80,16 +90,24 @@ export const CheckoutSuccess: React.FC = () => {
                             course_ids: courseIds,
                         });
 
-                        await supabase
-                            .from('coupons')
-                            .update({ uses_total: Number(couponRow.uses_total || 0) + 1 })
-                            .eq('id', couponRow.id);
+                        // Atomic increment using RPC to avoid race condition
+                        const { error: rpcErr } = await supabase.rpc('increment_coupon_usage', {
+                            coupon_id_input: couponRow.id,
+                        });
+                        if (rpcErr) {
+                            // Fallback to non-atomic if RPC doesn't exist
+                            logger.warn('RPC increment_coupon_usage not available, using fallback');
+                            await supabase
+                                .from('coupons')
+                                .update({ uses_total: Number(couponRow.uses_total || 0) + 1 })
+                                .eq('id', couponRow.id);
+                        }
                     }
                 }
 
                 clearCart();
             } catch (e) {
-                console.error(e);
+                logger.error('Checkout finalization error', e);
                 toast.error('Could not finalize enrollment');
             } finally {
                 setIsFinalizing(false);
@@ -97,7 +115,7 @@ export const CheckoutSuccess: React.FC = () => {
         };
 
         finalize();
-    }, [courseId, paymentId, user, clearCart]);
+    }, [courseId, paymentId, providerRef, user, clearCart]);
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center p-8">
