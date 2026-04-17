@@ -53,17 +53,26 @@ export function useCourseAnalytics(courseId?: string) {
       // Fetch total enrollments
       const { data: enrollments, error: enrollmentError } = await supabase
         .from('enrollments')
-        .select('user_id, status, created_at')
+        .select('user_id, status, enrolled_at')
         .eq('course_id', courseId);
 
       if (enrollmentError) throw enrollmentError;
 
-      // Fetch lesson progress - need to get lesson IDs first since lesson_progress doesn't have course_id
-      const { data: lessonIdsData } = await supabase
-        .from('lessons')
+      // Fetch lesson IDs via modules (lessons don't have course_id directly)
+      const { data: modulesData } = await supabase
+        .from('modules')
         .select('id')
         .eq('course_id', courseId);
-      
+      const moduleIds = (modulesData || []).map(m => m.id);
+
+      let lessonIdsData: any[] = [];
+      if (moduleIds.length > 0) {
+        const { data } = await supabase
+          .from('lessons')
+          .select('id')
+          .in('module_id', moduleIds);
+        lessonIdsData = data || [];
+      }
       const lessonIds = (lessonIdsData || []).map(l => l.id);
       
       let progressData: any[] = [];
@@ -77,21 +86,27 @@ export function useCourseAnalytics(courseId?: string) {
         progressData = data || [];
       }
 
-      // Fetch lessons with title for stats
-      const { data: lessons, error: lessonsError } = await supabase
-        .from('lessons')
-        .select('id, title, module_id')
-        .eq('course_id', courseId);
+      // Fetch lessons with title for stats (via modules)
+      let lessons: any[] = [];
+      if (moduleIds.length > 0) {
+        const { data: lessonsData, error: lessonsError } = await supabase
+          .from('lessons')
+          .select('id, title, module_id')
+          .in('module_id', moduleIds);
+        if (lessonsError) throw lessonsError;
+        lessons = lessonsData || [];
+      }
 
-      if (lessonsError) throw lessonsError;
-
-      // Fetch assignment submissions
-      const { data: assignments, error: assignmentError } = await supabase
-        .from('assignments')
-        .select('id, title')
-        .eq('course_id', courseId);
-
-      if (assignmentError) throw assignmentError;
+      // Fetch assignment submissions (assignments are linked via lesson_id → modules → course)
+      let assignments: any[] = [];
+      if (lessonIds.length > 0) {
+        const { data: assignData, error: assignmentError } = await supabase
+          .from('assignments')
+          .select('id, title')
+          .in('lesson_id', lessonIds);
+        if (assignmentError) throw assignmentError;
+        assignments = assignData || [];
+      }
 
       const assignmentIds = assignments?.map(a => a.id) || [];
       let submissions: any[] = [];
@@ -105,13 +120,16 @@ export function useCourseAnalytics(courseId?: string) {
         if (!subError) submissions = subData || [];
       }
 
-      // Fetch discussions count
-      const { data: discussions, error: discError } = await supabase
-        .from('lesson_discussions')
-        .select('id, user_id')
-        .eq('course_id', courseId);
-
-      if (discError) throw discError;
+      // Fetch discussions count (via lesson_id)
+      let discussions: any[] = [];
+      if (lessonIds.length > 0) {
+        const { data: discData, error: discError } = await supabase
+          .from('lesson_discussions')
+          .select('id, user_id')
+          .in('lesson_id', lessonIds);
+        if (discError) throw discError;
+        discussions = discData || [];
+      }
 
       // Calculate metrics
       const totalStudents = enrollments?.length || 0;
@@ -155,7 +173,7 @@ export function useCourseAnalytics(courseId?: string) {
 
       const enrollmentTrend = last30Days.map(date => ({
         date,
-        count: enrollments?.filter(e => e.created_at?.startsWith(date)).length || 0,
+        count: enrollments?.filter(e => e.enrolled_at?.startsWith(date)).length || 0,
       }));
 
       // Assignment stats

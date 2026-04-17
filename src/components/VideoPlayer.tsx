@@ -170,7 +170,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       await supabase
         .from('enrollments')
         .update({
-          progress_percentage: progressPercentage,
+          progress: progressPercentage,
           completed_at: progressPercentage >= 100 ? new Date().toISOString() : null,
           status: progressPercentage >= 100 ? 'completed' : 'active',
         })

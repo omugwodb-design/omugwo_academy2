@@ -20,6 +20,7 @@ type EnrollmentRow = {
   status: string | null;
   enrolled_at: string | null;
   completed_at: string | null;
+  progress: number | null;
 };
 
 type PaymentRow = {
@@ -46,6 +47,7 @@ type QuizAttemptRow = {
   quiz_id: string;
   score: number | null;
   passed: boolean | null;
+  completed_at: string | null;
 };
 
 type CourseMetrics = {
@@ -103,7 +105,7 @@ export const AdminCourseAnalytics: React.FC = () => {
 
       const { data: enrollments, error: eErr } = await supabase
         .from('enrollments')
-        .select('id, course_id, status, enrolled_at, completed_at')
+        .select('id, course_id, status, enrolled_at, completed_at, progress')
         .order('enrolled_at', { ascending: false });
       if (eErr) throw eErr;
 
@@ -114,14 +116,25 @@ export const AdminCourseAnalytics: React.FC = () => {
         .order('created_at', { ascending: false });
       if (pErr) throw pErr;
 
-      const { data: lessonMap, error: lMapErr } = await supabase
+      // Flat query: get modules with course_id, then lessons with module_id
+      const { data: modules, error: modErr } = await supabase
+        .from('modules')
+        .select('id, course_id');
+      if (modErr) throw modErr;
+
+      const moduleIdToCourseId = new Map<string, string>();
+      for (const mod of (modules || []) as { id: string; course_id: string }[]) {
+        moduleIdToCourseId.set(mod.id, mod.course_id);
+      }
+
+      const { data: lessonRows, error: lMapErr } = await supabase
         .from('lessons')
-        .select('id, module:modules(course_id)');
+        .select('id, module_id');
       if (lMapErr) throw lMapErr;
 
       const lessonIdToCourseId = new Map<string, string>();
-      for (const row of (lessonMap || []) as any[]) {
-        const courseId = row?.module?.[0]?.course_id as string | null | undefined;
+      for (const row of (lessonRows || []) as { id: string; module_id: string }[]) {
+        const courseId = moduleIdToCourseId.get(row.module_id);
         if (courseId) lessonIdToCourseId.set(row.id, courseId);
       }
 

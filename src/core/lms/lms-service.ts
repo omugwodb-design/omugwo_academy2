@@ -354,7 +354,7 @@ export const submitQuizAttempt = async (quizId: string, userId: string, answers:
       score,
       passed,
       answers: results,
-      submitted_at: new Date().toISOString(),
+      completed_at: new Date().toISOString(),
     })
     .select()
     .single();

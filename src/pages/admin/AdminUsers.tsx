@@ -318,7 +318,7 @@ export const AdminUsers: React.FC = () => {
       // Fetch enrollments
       const { data: enrollments, error: enrollmentsError } = await supabase
         .from('enrollments')
-        .select('id, status, enrolled_at, completed_at, progress_percentage, course_id')
+        .select('id, status, enrolled_at, completed_at, progress, course_id')
         .eq('user_id', userId)
         .order('enrolled_at', { ascending: false });
 
@@ -368,7 +368,7 @@ export const AdminUsers: React.FC = () => {
       // Fetch lesson progress
       const { data: progress, error: progressError } = await supabase
         .from('lesson_progress')
-        .select('id, status, completed_at, lesson_id')
+        .select('id, is_completed, completed_at, lesson_id')
         .eq('user_id', userId)
         .order('completed_at', { ascending: false })
         .limit(20);
@@ -1293,7 +1293,7 @@ export const AdminUsers: React.FC = () => {
                                     </div>
                                     <div className="flex items-center gap-3">
                                       <div className="text-right">
-                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{enrollment.progress_percentage || 0}%</p>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{enrollment.progress || 0}%</p>
                                         <p className="text-xs text-gray-500 dark:text-gray-400">Progress</p>
                                       </div>
                                       <Badge variant={enrollment.status === 'active' ? 'success' : enrollment.status === 'completed' ? 'info' : 'default'}>

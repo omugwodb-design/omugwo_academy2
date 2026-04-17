@@ -232,9 +232,9 @@ export const paystackService = {
           status: 'active',
           progress: 0,
           enrolled_at: new Date().toISOString(),
-          payment_id: paymentId,
+          metadata: { payment_id: paymentId },
         })
-        .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
+        .select('id, user_id, course_id, status, progress, enrolled_at')
         .single();
 
       if (error) throw error;
@@ -460,9 +460,9 @@ export const stripeService = {
           status: 'active',
           progress: 0,
           enrolled_at: new Date().toISOString(),
-          payment_id: paymentId,
+          metadata: { payment_id: paymentId },
         })
-        .select('id, user_id, course_id, status, progress, enrolled_at, payment_id')
+        .select('id, user_id, course_id, status, progress, enrolled_at')
         .single();
 
       if (error) throw error;
