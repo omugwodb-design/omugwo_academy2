@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, invalidateQueries } from '@/lib/query-client';
-import apiClient from '@/lib/api-client';
+import { supabase } from '@/lib/supabase';
 import logger from '@/lib/logger';
 import type { Course } from '@/types';
 
@@ -9,7 +9,7 @@ export function useCourses(filters?: { category?: string; status?: string; searc
   return useQuery({
     queryKey: queryKeys.courses.list(filters || {}),
     queryFn: async () => {
-      const { data: courses, error } = await apiClient.from('courses')
+      const { data: courses, error } = await supabase.from('courses')
         .select('*')
         .eq('status', filters?.status || 'published')
         .order('created_at', { ascending: false });
@@ -27,7 +27,7 @@ export function useCourse(courseId: string) {
   return useQuery({
     queryKey: queryKeys.courses.detail(courseId),
     queryFn: async () => {
-      const { data, error } = await apiClient.from('courses')
+      const { data, error } = await supabase.from('courses')
         .select('*, modules(*, lessons(*))')
         .eq('id', courseId)
         .single();
@@ -46,7 +46,7 @@ export function useCourseModules(courseId: string) {
   return useQuery({
     queryKey: queryKeys.courses.modules(courseId),
     queryFn: async () => {
-      const { data, error } = await apiClient.from('modules')
+      const { data, error } = await supabase.from('modules')
         .select('*, lessons(*)')
         .eq('course_id', courseId)
         .order('sort_order');
@@ -66,7 +66,7 @@ export function useCreateCourse() {
   return useMutation({
     mutationKey: ['createCourse'],
     mutationFn: async (courseData: Partial<Course>) => {
-      const { data, error } = await apiClient.from('courses')
+      const { data, error } = await supabase.from('courses')
         .insert(courseData)
         .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, created_at')
         .single();
@@ -90,7 +90,7 @@ export function useUpdateCourse(courseId: string) {
   return useMutation({
     mutationKey: ['updateCourse', courseId],
     mutationFn: async (courseData: Partial<Course>) => {
-      const { data, error } = await apiClient.from('courses')
+      const { data, error } = await supabase.from('courses')
         .update({ ...courseData, updated_at: new Date().toISOString() })
         .eq('id', courseId)
         .select('id, title, slug, description, price, thumbnail_url, category, difficulty_level, is_published, instructor_id, updated_at')
@@ -115,7 +115,7 @@ export function useDeleteCourse() {
   return useMutation({
     mutationKey: ['deleteCourse'],
     mutationFn: async (courseId: string) => {
-      const { error } = await apiClient.from('courses')
+      const { error } = await supabase.from('courses')
         .delete()
         .eq('id', courseId);
       
@@ -136,7 +136,7 @@ export function useUserEnrollments(userId: string) {
   return useQuery({
     queryKey: queryKeys.enrollments.list(userId),
     queryFn: async () => {
-      const { data, error } = await apiClient.from('enrollments')
+      const { data, error } = await supabase.from('enrollments')
         .select('*, course:courses(*)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
@@ -156,7 +156,7 @@ export function useCreateEnrollment() {
   return useMutation({
     mutationKey: ['createEnrollment'],
     mutationFn: async ({ userId, courseId }: { userId: string; courseId: string }) => {
-      const { data, error } = await apiClient.from('enrollments')
+      const { data, error } = await supabase.from('enrollments')
         .insert({
           user_id: userId,
           course_id: courseId,
@@ -192,7 +192,7 @@ export function useUpdateLessonProgress() {
       courseId: string;
       completed: boolean;
     }) => {
-      const { data, error } = await apiClient.from('lesson_progress')
+      const { data, error } = await supabase.from('lesson_progress')
         .upsert({
           user_id: userId,
           lesson_id: lessonId,
@@ -221,14 +221,14 @@ export function useCourseProgress(userId: string, courseId: string) {
     queryKey: queryKeys.courses.progress(userId, courseId),
     queryFn: async () => {
       // First get lesson IDs for this course
-      const { data: modules } = await apiClient.from('modules')
+      const { data: modules } = await supabase.from('modules')
         .select('id, lessons(id)')
         .eq('course_id', courseId);
       
       const lessonIds = (modules || []).flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
       if (lessonIds.length === 0) return [];
       
-      const { data, error } = await apiClient.from('lesson_progress')
+      const { data, error } = await supabase.from('lesson_progress')
         .select('*')
         .eq('user_id', userId)
         .in('lesson_id', lessonIds);

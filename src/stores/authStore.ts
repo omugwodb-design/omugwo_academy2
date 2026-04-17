@@ -11,7 +11,6 @@ interface AuthState {
 
   setUser: (user: User | null) => void;
   setIsAuthenticated: (isAuthenticated: boolean) => void;
-  setIsLoading: (isLoading: boolean) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;
 
@@ -31,7 +30,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   setUser: (user) => set({ user, isAuthenticated: !!user, isLoading: false }),
   setIsAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
-  setIsLoading: (isLoading) => set({ isLoading }),
   setLoading: (isLoading) => set({ isLoading }),
   logout: () => set({ user: null, isAuthenticated: false, isLoading: false }),
 
@@ -40,7 +38,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    * Called once on app mount and whenever the Supabase session changes.
    */
   loadUser: async () => {
-    set({ isLoading: true });
+    // If already authenticated, skip the loading spinner (e.g. on tab return / token refresh)
+    const current = get();
+    if (!current.isAuthenticated) {
+      set({ isLoading: true });
+    }
 
     const { data: { session } } = await supabase.auth.getSession();
 
@@ -63,6 +65,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (profile) {
+        // Block banned users from having an active session
+        if (profile.status === 'banned') {
+          await supabase.auth.signOut();
+          set({ user: null, isAuthenticated: false, isLoading: false });
+          return;
+        }
+
         set({
           user: {
             id: profile.id,

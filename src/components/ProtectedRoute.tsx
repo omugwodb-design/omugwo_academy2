@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 
@@ -13,6 +13,13 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 }) => {
     const { user, isLoading, isAuthenticated } = useAuthStore();
     const location = useLocation();
+
+    // Persist current route so user returns to the same page after tab switch / session refresh
+    useEffect(() => {
+        if (isAuthenticated && location.pathname !== '/login') {
+            sessionStorage.setItem('omugwo_last_path', location.pathname + location.search);
+        }
+    }, [isAuthenticated, location.pathname, location.search]);
 
     if (isLoading) {
         return (

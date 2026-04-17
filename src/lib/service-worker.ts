@@ -3,7 +3,7 @@
  * Handles SW registration, updates, and communication
  */
 
-import { logger } from './lib/logger';
+import { logger } from './logger';
 
 interface SWConfig {
   scope?: string;
@@ -178,7 +178,7 @@ export async function requestBackgroundSync(tag: string = 'background-sync'): Pr
 
   try {
     const registration = await navigator.serviceWorker.ready;
-    await registration.sync.register(tag);
+    await (registration as any).sync.register(tag);
     return true;
   } catch (error) {
     logger.error('Background sync registration failed', error as Error);

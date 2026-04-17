@@ -51,7 +51,7 @@ export const Footer: React.FC = () => {
               <h3 className="text-2xl font-bold mb-2">Join Our Community</h3>
               <p className="text-primary-100">Get weekly tips, resources, and exclusive content delivered to your inbox.</p>
             </div>
-            <form className="flex gap-3 w-full md:w-auto">
+            <form className="flex gap-3 w-full md:w-auto" onSubmit={(e) => e.preventDefault()}>
               <Input
                 type="email"
                 placeholder="Enter your email"
@@ -71,7 +71,7 @@ export const Footer: React.FC = () => {
           {/* Brand */}
           <div className="col-span-2">
             <Link to="/" className="flex items-center gap-3 mb-6">
-              <BrandLogo nameClassName="text-xl font-bold text-white" />
+              <BrandLogo linkTo="" nameClassName="text-xl font-bold text-white" />
             </Link>
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">
               Modern postnatal education for African families. Bridging tradition and science for a healthier motherhood journey.
@@ -158,7 +158,7 @@ export const Footer: React.FC = () => {
         {/* Bottom */}
         <div className="pt-8 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-gray-500 text-sm">
-            Â© {currentYear} Omugwo Academy. All rights reserved.
+            &copy; {currentYear} Omugwo Academy. All rights reserved.
           </p>
           <div className="flex gap-6">
             {footerLinks.legal.map((link) => (

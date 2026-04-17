@@ -91,7 +91,7 @@ export const WebinarQAPanel: React.FC<WebinarQAPanelProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-semibold text-sm text-gray-900">
-                        {question.user?.name || 'Anonymous'}
+                        {question.user?.full_name || 'Anonymous'}
                       </span>
                       {question.is_pinned && (
                         <Pin className="w-3.5 h-3.5 text-yellow-600" />

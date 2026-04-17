@@ -252,7 +252,25 @@ export async function registerDevice(userId: string): Promise<DeviceInfo | null>
       os: device.os,
     });
 
-    return { ...data, isCurrent: true } as DeviceInfo;
+    return {
+      id: data.id,
+      userId: data.user_id,
+      deviceId: data.device_id,
+      deviceName: data.device_name,
+      deviceType: device.deviceType,
+      browser: data.browser,
+      browserVersion: device.browserVersion,
+      os: data.os,
+      osVersion: device.osVersion,
+      userAgent: device.userAgent,
+      screenResolution: device.screenResolution,
+      timezone: device.timezone,
+      language: device.language,
+      isTrusted: data.is_trusted,
+      isCurrent: true,
+      lastSeenAt: data.last_seen_at,
+      firstSeenAt: data.first_seen_at,
+    } as DeviceInfo;
   } catch (error) {
     logger.error('Failed to register device', error as Error);
     return null;

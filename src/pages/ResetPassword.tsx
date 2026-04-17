@@ -26,9 +26,6 @@ export const ResetPassword: React.FC = () => {
                 const hash = window.location.hash;
                 const search = location.search;
 
-                console.log('Current URL hash:', hash);
-                console.log('Full URL:', window.location.href);
-
                 // 1) Preferred: if you customize the email template to redirect directly to
                 // /reset-password?token_hash=...&type=recovery
                 const searchParams = new URLSearchParams(search);
@@ -72,8 +69,7 @@ export const ResetPassword: React.FC = () => {
                 const { data: { session } } = await supabase.auth.getSession();
                 if (!cancelled && session) setIsValidSession(true);
 
-                const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session2) => {
-                    console.log('Auth state change:', event, session2);
+                const { data: { subscription } } = supabase.auth.onAuthStateChange((event, _session) => {
                     if (event === 'PASSWORD_RECOVERY') setIsValidSession(true);
                     if (event === 'SIGNED_IN' && session2) setIsValidSession(true);
                 });
@@ -85,11 +81,15 @@ export const ResetPassword: React.FC = () => {
             }
         };
 
-        const cleanupPromise = init();
+        let unsubscribe: (() => void) | null = null;
+
+        init().then((cleanup) => {
+            if (!cancelled && cleanup) unsubscribe = cleanup;
+        });
 
         return () => {
             cancelled = true;
-            void cleanupPromise;
+            unsubscribe?.();
         };
     }, [location.search]);
 

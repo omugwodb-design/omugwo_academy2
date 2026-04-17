@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
+import { captureException } from '../lib/sentry';
 
 interface Props {
   children: ReactNode;
@@ -69,8 +70,7 @@ class ErrorBoundary extends Component<Props, State> {
 
     // Send to error tracking service
     if (import.meta.env.PROD) {
-      // TODO: Integrate with Sentry or similar
-      // sentry.captureException(error, { extra: errorData });
+      captureException(error, { extra: errorData });
     }
 
     // Log to console in development

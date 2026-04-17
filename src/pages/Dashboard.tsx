@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BookOpen, Play, Users, Award, Clock, ArrowRight,
@@ -12,36 +12,6 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { Avatar } from '../components/ui/Avatar';
 import { useAuthStore } from '../stores/authStore';
 import { supabase } from '../lib/supabase';
-
-const upcomingEvents = [
-  {
-    id: 1,
-    title: "Live Q&A with Dr. Megor",
-    date: "Tomorrow, 3:00 PM",
-    type: "webinar",
-  },
-  {
-    id: 2,
-    title: "New Moms Support Circle",
-    date: "Friday, 5:00 PM",
-    type: "community",
-  },
-];
-
-const recentActivity = [
-  { action: "Completed lesson", item: "Body Recovery Basics", time: "2 hours ago" },
-  { action: "Earned badge", item: "Week 1 Champion", time: "Yesterday" },
-  { action: "Posted in community", item: "New Moms Space", time: "2 days ago" },
-];
-
-const achievements = [
-  { name: "First Steps", description: "Complete your first lesson", earned: true },
-  { name: "Week 1 Champion", description: "Complete 7 lessons in a week", earned: true },
-  { name: "Community Star", description: "Make 10 community posts", earned: false },
-  { name: "Course Graduate", description: "Complete a full course", earned: false },
-];
-
-import { useNavigate } from 'react-router-dom';
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuthStore();
@@ -272,7 +242,7 @@ export const Dashboard: React.FC = () => {
                   <Play className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                   Continue Learning
                 </h2>
-                <Link to="/dashboard" className="text-primary-600 dark:text-primary-400 text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
+                <Link to="/my-courses" className="text-primary-600 dark:text-primary-400 text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
                   View All &rarr;
                 </Link>
               </div>

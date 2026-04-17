@@ -5,8 +5,17 @@ import {
   BookOpen, Save, X, Plus, MoveUp, MoveDown, Trash2,
   ChevronDown, ChevronRight, Video, FileText, HelpCircle,
   ClipboardList, GripVertical, Eye, EyeOff, Globe, Loader2,
-  Image as ImageIcon, Upload, GraduationCap, Sparkles, Layers
+  GraduationCap, Sparkles, Layers
 } from 'lucide-react';
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -15,8 +24,7 @@ import { MediaUpload } from '../../components/ui/MediaUpload';
 import {
   getCourse, createCourse, updateCourse, publishCourse,
   getModules, createModule, updateModule, deleteModule, reorderModules,
-  createLesson, updateLesson, deleteLesson,
-  getQuiz, createQuiz, addQuizQuestion, updateQuizQuestion, deleteQuizQuestion,
+  createLesson, updateLesson, deleteLesson, reorderLessons,
 } from '../../core/lms/lms-service';
 import { QuizBuilder } from './QuizBuilder';
 import { LessonEditor as BlockLessonEditor } from '../../core/lms/lesson-blocks/LessonEditor';
@@ -35,12 +43,6 @@ const LESSON_TYPES = [
   { value: 'pdf', label: 'PDF Resource', icon: FileText },
 ];
 
-const QUESTION_TYPES = [
-  { value: 'multiple_choice', label: 'Multiple Choice' },
-  { value: 'true_false', label: 'True / False' },
-  { value: 'short_answer', label: 'Short Answer' },
-];
-
 const toTitleCase = (value: string) => {
   if (!value) return value;
   return value
@@ -57,6 +59,27 @@ const getParsedContent = (content: any) => {
   } catch {
     return { body: content };
   }
+};
+
+// Sortable wrapper for drag-and-drop lessons
+const SortableLessonItem: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 10 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style} {...attributes}>
+      <div className="relative">
+        <div className="absolute left-0 top-0 bottom-0 flex items-center pl-3 cursor-grab active:cursor-grabbing" {...listeners}>
+          <GripVertical className="w-3.5 h-3.5 text-gray-300 hover:text-gray-500" />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 };
 
 export const AdminCourseEditor: React.FC = () => {
@@ -84,17 +107,42 @@ export const AdminCourseEditor: React.FC = () => {
   const [modules, setModules] = useState<any[]>([]);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [editingLesson, setEditingLesson] = useState<string | null>(null);
-  const [editingQuiz, setEditingQuiz] = useState<string | null>(null);
   const [quizBuilderLesson, setQuizBuilderLesson] = useState<{ id: string; title: string } | null>(null);
   const [blockEditorLesson, setBlockEditorLesson] = useState<{ id: string; moduleId: string; title: string; content: any } | null>(null);
   const [interactiveEditorLesson, setInteractiveEditorLesson] = useState<{ id: string; moduleId: string; title: string; content: any } | null>(null);
-  const [showModeSelector, setShowModeSelector] = useState<{ id: string; moduleId: string; title: string; content: any } | null>(null);
-
   // UI state
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'info' | 'curriculum'>('info');
   const { confirm, ConfirmDialog } = useConfirm();
+
+  // DnD sensors for lesson drag-and-drop
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const handleLessonDragEnd = useCallback(async (event: DragEndEvent, moduleId: string) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const mod = modules.find(m => m.id === moduleId);
+    if (!mod) return;
+
+    const sortedLessons = [...(mod.lessons || [])].sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
+    const oldIndex = sortedLessons.findIndex((l: any) => l.id === active.id);
+    const newIndex = sortedLessons.findIndex((l: any) => l.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(sortedLessons, oldIndex, newIndex).map((l: any, i: number) => ({ ...l, order_index: i }));
+    setModules(prev => prev.map(m => m.id === moduleId ? { ...m, lessons: reordered } : m));
+
+    try {
+      await reorderLessons(reordered.map((l: any) => ({ id: l.id, order_index: l.order_index })));
+    } catch {
+      toast.error('Failed to reorder lessons');
+    }
+  }, [modules]);
 
   // Load course data if editing
   useEffect(() => {
@@ -182,7 +230,7 @@ export const AdminCourseEditor: React.FC = () => {
         setThumbnailUrl(course.thumbnail_url || '');
         setIsPublished(course.is_published || false);
         setInstructorId(course.instructor_id || '');
-        setTags(course.tags || '');
+        setTags(Array.isArray(course.tags) ? course.tags.join(', ') : (course.tags || ''));
       }
       const mods = await getModules(id);
       const parsedMods = mods?.map(m => ({
@@ -193,9 +241,6 @@ export const AdminCourseEditor: React.FC = () => {
         })) || []
       })) || [];
       setModules(parsedMods);
-      if (parsedMods?.length) {
-        setExpandedModules(new Set([parsedMods[0].id]));
-      }
     } catch (err) {
       console.error('Error loading course:', err);
       toast.error('Failed to load course');
@@ -323,7 +368,6 @@ export const AdminCourseEditor: React.FC = () => {
 
       // If no courses parent exists, create one
       if (!coursesParent) {
-        console.log('No Courses menu found, creating one...');
         const { data: newParent, error: parentError } = await supabase
           .from('site_menu_items')
           .insert({
@@ -342,7 +386,6 @@ export const AdminCourseEditor: React.FC = () => {
           return;
         }
         coursesParent = newParent;
-        console.log('Created Courses menu:', coursesParent.id);
       }
 
       // Now add the course as a child of the courses menu
@@ -370,7 +413,6 @@ export const AdminCourseEditor: React.FC = () => {
         console.error('Error adding course to menu:', insertError);
         toast.error('Course created but failed to add to menu');
       } else {
-        console.log('Successfully added course to menu');
         toast.success('Course added to website menu');
       }
     } catch (err) {
@@ -416,7 +458,7 @@ export const AdminCourseEditor: React.FC = () => {
   const handleUpdateModule = async (moduleId: string, newTitle: string) => {
     try {
       await updateModule(moduleId, { title: newTitle });
-      setModules(modules.map(m => m.id === moduleId ? { ...m, title: newTitle } : m));
+      setModules(prev => prev.map(m => m.id === moduleId ? { ...m, title: newTitle } : m));
     } catch (err) {
       toast.error('Failed to update module');
     }
@@ -432,7 +474,7 @@ export const AdminCourseEditor: React.FC = () => {
     if (!confirmed) return;
     try {
       await deleteModule(moduleId);
-      setModules(modules.filter(m => m.id !== moduleId));
+      setModules(prev => prev.filter(m => m.id !== moduleId));
       toast.success('Module deleted');
     } catch (err) {
       toast.error('Failed to delete module');
@@ -465,7 +507,7 @@ export const AdminCourseEditor: React.FC = () => {
         type,
         order_index: lessonCount,
       });
-      setModules(modules.map(m =>
+      setModules(prev => prev.map(m =>
         m.id === moduleId ? { ...m, lessons: [...(m.lessons || []), lesson] } : m
       ));
       setEditingLesson(lesson.id);
@@ -482,7 +524,7 @@ export const AdminCourseEditor: React.FC = () => {
         payload.content = JSON.stringify(payload.content);
       }
       const updated = await updateLesson(lessonId, payload);
-      setModules(modules.map(m =>
+      setModules(prev => prev.map(m =>
         m.id === moduleId
           ? { ...m, lessons: (m.lessons || []).map((l: any) => l.id === lessonId ? { ...l, ...updated, content: getParsedContent(updated.content) } : l) }
           : m
@@ -502,7 +544,7 @@ export const AdminCourseEditor: React.FC = () => {
     if (!confirmed) return;
     try {
       await deleteLesson(lessonId);
-      setModules(modules.map(m =>
+      setModules(prev => prev.map(m =>
         m.id === moduleId
           ? { ...m, lessons: (m.lessons || []).filter((l: any) => l.id !== lessonId) }
           : m
@@ -595,7 +637,7 @@ export const AdminCourseEditor: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Title</label>
-                    <Input placeholder="e.g. Postpartum Recovery Masterclass" value={title} onChange={(e) => setTitle(e.target.value)} />
+                    <Input placeholder="e.g. Postpartum Recovery Masterclass" value={title} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.currentTarget.value)} />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
@@ -603,20 +645,20 @@ export const AdminCourseEditor: React.FC = () => {
                       className="w-full h-32 p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-primary-500 outline-none resize-none"
                       placeholder="What will students learn?"
                       value={description}
-                      onChange={(e) => setDescription(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.currentTarget.value)}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
-                      <Input placeholder="e.g. Health & Wellness" value={category} onChange={(e) => setCategory(e.target.value)} />
+                      <Input placeholder="e.g. Health & Wellness" value={category} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCategory(e.currentTarget.value)} />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Level</label>
                       <select
                         className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 outline-none"
                         value={level}
-                        onChange={(e) => setLevel(e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setLevel(e.currentTarget.value)}
                       >
                         <option value="Beginner">Beginner</option>
                         <option value="Intermediate">Intermediate</option>
@@ -631,12 +673,12 @@ export const AdminCourseEditor: React.FC = () => {
                         <select
                           className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 outline-none"
                           value={instructorId}
-                          onChange={(e) => {
-                            if (e.target.value === '__new__') {
+                          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                            if (e.currentTarget.value === '__new__') {
                               setShowNewInstructorInput(true);
                               setInstructorId('');
                             } else {
-                              setInstructorId(e.target.value);
+                              setInstructorId(e.currentTarget.value);
                             }
                           }}
                         >
@@ -669,14 +711,14 @@ export const AdminCourseEditor: React.FC = () => {
                           type="text"
                           placeholder="Full Name"
                           value={newInstructorName}
-                          onChange={(e) => setNewInstructorName(e.target.value)}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewInstructorName(e.currentTarget.value)}
                           className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
                         />
                         <input
                           type="email"
                           placeholder="Email Address"
                           value={newInstructorEmail}
-                          onChange={(e) => setNewInstructorEmail(e.target.value)}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewInstructorEmail(e.currentTarget.value)}
                           className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
                         />
                         <Button
@@ -706,7 +748,7 @@ export const AdminCourseEditor: React.FC = () => {
                     <Input 
                       placeholder="e.g. Wellness, Recovery, Business" 
                       value={tags} 
-                      onChange={(e: any) => setTags(e.target.value)} 
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTags(e.currentTarget.value)}
                     />
                   </div>
                 </div>
@@ -719,7 +761,7 @@ export const AdminCourseEditor: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Price (NGN)</label>
-                    <Input type="number" placeholder="49000" value={price} onChange={(e) => setPrice(e.currentTarget.value)} />
+                    <Input type="number" placeholder="49000" value={price} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPrice(e.currentTarget.value)} />
                   </div>
                 </div>
               </Card>
@@ -783,8 +825,8 @@ export const AdminCourseEditor: React.FC = () => {
                       <input
                         className="flex-1 bg-transparent font-bold text-gray-900 dark:text-gray-100 outline-none text-sm"
                         value={mod.title}
-                        onChange={(e) => setModules(modules.map(m => m.id === mod.id ? { ...m, title: e.target.value } : m))}
-                        onBlur={(e) => handleUpdateModule(mod.id, e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = e.currentTarget.value; setModules(prev => prev.map(m => m.id === mod.id ? { ...m, title: val } : m)); }}
+                        onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateModule(mod.id, e.currentTarget.value)}
                       />
                       <span className="text-xs text-gray-400 dark:text-gray-500">{mod.lessons?.length || 0} lessons</span>
                       <div className="flex items-center gap-1">
@@ -805,6 +847,8 @@ export const AdminCourseEditor: React.FC = () => {
                       <div className="p-4">
                         {/* Lessons List */}
                         {(mod.lessons || []).length > 0 ? (
+                          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => handleLessonDragEnd(event, mod.id)}>
+                          <SortableContext items={(mod.lessons || []).sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0)).map((l: any) => l.id)} strategy={verticalListSortingStrategy}>
                           <div className="space-y-2 mb-4">
                             {(mod.lessons || [])
                               .sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0))
@@ -812,9 +856,9 @@ export const AdminCourseEditor: React.FC = () => {
                                 const LessonIcon = getLessonIcon(lesson.type);
                                 const isExpanded = editingLesson === lesson.id;
                                 return (
-                                  <div key={lesson.id} className="border border-gray-100 rounded-xl overflow-hidden">
-                                    <div className="flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors">
-                                      <GripVertical className="w-3.5 h-3.5 text-gray-300" />
+                                  <SortableLessonItem key={lesson.id} id={lesson.id}>
+                                  <div className="border border-gray-100 rounded-xl overflow-hidden">
+                                    <div className="flex items-center gap-3 p-3 pl-10 hover:bg-gray-50 transition-colors">
                                       <LessonIcon className="w-4 h-4 text-gray-400" />
                                       <button onClick={() => setEditingLesson(isExpanded ? null : lesson.id)} className="flex-1 text-left text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white">
                                         {lesson.title}
@@ -834,10 +878,10 @@ export const AdminCourseEditor: React.FC = () => {
                                           <input
                                             className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                             value={lesson.title}
-                                            onChange={(e) => setModules(modules.map(m =>
-                                              m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, title: e.target.value } : l) } : m
-                                            ))}
-                                            onBlur={(e) => handleUpdateLesson(lesson.id, mod.id, { title: e.target.value })}
+                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = e.currentTarget.value; setModules(prev => prev.map(m =>
+                                              m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, title: val } : l) } : m
+                                            )); }}
+                                            onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateLesson(lesson.id, mod.id, { title: e.currentTarget.value })}
                                           />
                                         </div>
                                         {(lesson.type === 'video') && (
@@ -847,16 +891,15 @@ export const AdminCourseEditor: React.FC = () => {
                                               className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                               placeholder="https://youtube.com/watch?v=..."
                                               value={lesson.video_url || ''}
-                                              onChange={(e) => setModules(modules.map(m =>
-                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, video_url: e.target.value } : l) } : m
-                                              ))}
-                                              onBlur={(e) => handleUpdateLesson(lesson.id, mod.id, { video_url: e.target.value })}
+                                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = e.currentTarget.value; setModules(prev => prev.map(m =>
+                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, video_url: val } : l) } : m
+                                              )); }}
+                                              onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateLesson(lesson.id, mod.id, { video_url: e.currentTarget.value })}
                                             />
                                           </div>
                                         )}
-                                        {(lesson.type === 'text' || lesson.type === 'reflection') && (
-                                          <div className="space-y-4">
-                                            {/* Dual-Mode Lesson Editor CTA */}
+                                        {/* Dual-Mode Lesson Editor — available for all lesson types */}
+                                        <div className="space-y-4">
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                               {/* Standard Block Editor */}
                                               <div className="p-6 border border-dashed border-primary-200 dark:border-primary-900/50 rounded-xl bg-primary-50/50 dark:bg-primary-900/10 text-center hover:border-primary-400 dark:hover:border-primary-700 transition-all">
@@ -870,6 +913,7 @@ export const AdminCourseEditor: React.FC = () => {
                                                   variant="outline"
                                                   onClick={(e) => {
                                                     e.preventDefault();
+                                                    setEditingLesson(null);
                                                     setBlockEditorLesson({ id: lesson.id, moduleId: mod.id, title: lesson.title, content: lesson.content });
                                                   }}
                                                 >
@@ -888,6 +932,7 @@ export const AdminCourseEditor: React.FC = () => {
                                                   className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white border-0"
                                                   onClick={(e) => {
                                                     e.preventDefault();
+                                                    setEditingLesson(null);
                                                     setInteractiveEditorLesson({ id: lesson.id, moduleId: mod.id, title: lesson.title, content: lesson.content });
                                                   }}
                                                 >
@@ -895,7 +940,8 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </Button>
                                               </div>
                                             </div>
-                                            {/* Simple markdown fallback */}
+                                            {/* Simple markdown fallback — only for text/reflection lessons without block content */}
+                                            {(lesson.type === 'text' || lesson.type === 'reflection') && !(typeof lesson.content === 'object' && lesson.content?.blocks) && (
                                             <details className="group">
                                               <summary className="cursor-pointer text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300">
                                                 Or use simple markdown editor ↓
@@ -906,10 +952,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </div>
                                                 <div data-color-mode="light" className="dark:hidden">
                                                   <MDEditor
-                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || lesson.content?.blocks ? JSON.stringify(lesson.content) : '') : (lesson.content || '')}
+                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || '') : (lesson.content || '')}
                                                     onChange={(val) => {
                                                       const content = lesson.type === 'reflection' ? { prompt: val } : { body: val };
-                                                      setModules(modules.map(m =>
+                                                      setModules(prev => prev.map(m =>
                                                         m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                       ));
                                                     }}
@@ -924,10 +970,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </div>
                                                 <div data-color-mode="dark" className="hidden dark:block">
                                                   <MDEditor
-                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || lesson.content?.blocks ? JSON.stringify(lesson.content) : '') : (lesson.content || '')}
+                                                    value={typeof lesson.content === 'object' ? (lesson.content?.body || lesson.content?.prompt || '') : (lesson.content || '')}
                                                     onChange={(val) => {
                                                       const content = lesson.type === 'reflection' ? { prompt: val } : { body: val };
-                                                      setModules(modules.map(m =>
+                                                      setModules(prev => prev.map(m =>
                                                         m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                       ));
                                                     }}
@@ -938,8 +984,8 @@ export const AdminCourseEditor: React.FC = () => {
                                                 </div>
                                               </div>
                                             </details>
+                                            )}
                                           </div>
-                                        )}
                                         {(lesson.type === 'pdf') && (
                                           <div className="space-y-4">
                                             <div className="space-y-1">
@@ -948,7 +994,7 @@ export const AdminCourseEditor: React.FC = () => {
                                                 value={typeof lesson.content === 'object' ? lesson.content?.url : lesson.content || ''}
                                                 onChange={(url) => {
                                                   const content = { url, title: lesson.title, description: lesson.description || '' };
-                                                  setModules(modules.map(m =>
+                                                  setModules(prev => prev.map(m =>
                                                     m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                   ));
                                                   handleUpdateLesson(lesson.id, mod.id, { content });
@@ -967,16 +1013,16 @@ export const AdminCourseEditor: React.FC = () => {
                                                 className="w-full h-24 px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500 resize-none"
                                                 placeholder="Brief description of the PDF..."
                                                 value={typeof lesson.content === 'object' ? lesson.content?.description : ''}
-                                                onChange={(e) => {
+                                                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                                                   const currentUrl = typeof lesson.content === 'object' ? lesson.content?.url : lesson.content || '';
-                                                  const content = { url: currentUrl, title: lesson.title, description: e.target.value };
-                                                  setModules(modules.map(m =>
+                                                  const content = { url: currentUrl, title: lesson.title, description: e.currentTarget.value };
+                                                  setModules(prev => prev.map(m =>
                                                     m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                   ));
                                                 }}
-                                                onBlur={(e) => {
+                                                onBlur={(e: React.FocusEvent<HTMLTextAreaElement>) => {
                                                   const currentUrl = typeof lesson.content === 'object' ? lesson.content?.url : lesson.content || '';
-                                                  const content = { url: currentUrl, title: lesson.title, description: e.target.value };
+                                                  const content = { url: currentUrl, title: lesson.title, description: e.currentTarget.value };
                                                   handleUpdateLesson(lesson.id, mod.id, { content });
                                                 }}
                                               />
@@ -986,10 +1032,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                 type="checkbox"
                                                 id={`downloadable-${lesson.id}`}
                                                 checked={typeof lesson.content === 'object' ? lesson.content?.allowDownload !== false : true}
-                                                onChange={(e) => {
+                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { url: lesson.content };
-                                                  const content = { ...currentContent, allowDownload: e.target.checked };
-                                                  setModules(modules.map(m =>
+                                                  const content = { ...currentContent, allowDownload: e.currentTarget.checked };
+                                                  setModules(prev => prev.map(m =>
                                                     m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                   ));
                                                   handleUpdateLesson(lesson.id, mod.id, { content });
@@ -1010,16 +1056,16 @@ export const AdminCourseEditor: React.FC = () => {
                                                 className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                                 placeholder="e.g., Final Essay Submission"
                                                 value={typeof lesson.content === 'object' ? lesson.content?.assignmentTitle || '' : ''}
-                                                onChange={(e) => {
+                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                  const content = { ...currentContent, assignmentTitle: e.target.value };
-                                                  setModules(modules.map(m =>
+                                                  const content = { ...currentContent, assignmentTitle: e.currentTarget.value };
+                                                  setModules(prev => prev.map(m =>
                                                     m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                   ));
                                                 }}
-                                                onBlur={(e) => {
+                                                onBlur={(e: React.FocusEvent<HTMLInputElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                  const content = { ...currentContent, assignmentTitle: e.target.value };
+                                                  const content = { ...currentContent, assignmentTitle: e.currentTarget.value };
                                                   handleUpdateLesson(lesson.id, mod.id, { content });
                                                 }}
                                               />
@@ -1030,16 +1076,16 @@ export const AdminCourseEditor: React.FC = () => {
                                                 className="w-full h-32 px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500 resize-none"
                                                 placeholder="What should the student do for this assignment?"
                                                 value={typeof lesson.content === 'object' ? lesson.content?.prompt || '' : lesson.content || ''}
-                                                onChange={(e) => {
+                                                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { assignmentTitle: '' };
-                                                  const content = { ...currentContent, prompt: e.target.value };
-                                                  setModules(modules.map(m =>
+                                                  const content = { ...currentContent, prompt: e.currentTarget.value };
+                                                  setModules(prev => prev.map(m =>
                                                     m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                   ));
                                                 }}
-                                                onBlur={(e) => {
+                                                onBlur={(e: React.FocusEvent<HTMLTextAreaElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { assignmentTitle: '' };
-                                                  const content = { ...currentContent, prompt: e.target.value };
+                                                  const content = { ...currentContent, prompt: e.currentTarget.value };
                                                   handleUpdateLesson(lesson.id, mod.id, { content });
                                                 }}
                                               />
@@ -1050,10 +1096,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                   type="checkbox"
                                                   id={`require-file-${lesson.id}`}
                                                   checked={typeof lesson.content === 'object' ? lesson.content?.requireFileUpload : false}
-                                                  onChange={(e) => {
+                                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                     const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                    const content = { ...currentContent, requireFileUpload: e.target.checked };
-                                                    setModules(modules.map(m =>
+                                                    const content = { ...currentContent, requireFileUpload: e.currentTarget.checked };
+                                                    setModules(prev => prev.map(m =>
                                                       m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                     ));
                                                     handleUpdateLesson(lesson.id, mod.id, { content });
@@ -1069,10 +1115,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                   type="checkbox"
                                                   id={`allow-text-${lesson.id}`}
                                                   checked={typeof lesson.content === 'object' ? lesson.content?.allowTextSubmission !== false : true}
-                                                  onChange={(e) => {
+                                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                     const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                    const content = { ...currentContent, allowTextSubmission: e.target.checked };
-                                                    setModules(modules.map(m =>
+                                                    const content = { ...currentContent, allowTextSubmission: e.currentTarget.checked };
+                                                    setModules(prev => prev.map(m =>
                                                       m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                     ));
                                                     handleUpdateLesson(lesson.id, mod.id, { content });
@@ -1092,16 +1138,16 @@ export const AdminCourseEditor: React.FC = () => {
                                                   className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                                   placeholder="100"
                                                   value={typeof lesson.content === 'object' ? lesson.content?.maxScore || '' : ''}
-                                                  onChange={(e) => {
+                                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                     const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                    const content = { ...currentContent, maxScore: parseInt(e.target.value) || 0 };
-                                                    setModules(modules.map(m =>
+                                                    const content = { ...currentContent, maxScore: parseInt(e.currentTarget.value) || 0 };
+                                                    setModules(prev => prev.map(m =>
                                                       m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                     ));
                                                   }}
-                                                  onBlur={(e) => {
+                                                  onBlur={(e: React.FocusEvent<HTMLInputElement>) => {
                                                     const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                    const content = { ...currentContent, maxScore: parseInt(e.target.value) || 0 };
+                                                    const content = { ...currentContent, maxScore: parseInt(e.currentTarget.value) || 0 };
                                                     handleUpdateLesson(lesson.id, mod.id, { content });
                                                   }}
                                                 />
@@ -1111,10 +1157,10 @@ export const AdminCourseEditor: React.FC = () => {
                                                 <select
                                                   className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none"
                                                   value={typeof lesson.content === 'object' ? lesson.content?.gradingMethod || 'points' : 'points'}
-                                                  onChange={(e) => {
+                                                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                                                     const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                    const content = { ...currentContent, gradingMethod: e.target.value };
-                                                    setModules(modules.map(m =>
+                                                    const content = { ...currentContent, gradingMethod: e.currentTarget.value };
+                                                    setModules(prev => prev.map(m =>
                                                       m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                     ));
                                                     handleUpdateLesson(lesson.id, mod.id, { content });
@@ -1132,16 +1178,16 @@ export const AdminCourseEditor: React.FC = () => {
                                                 className="w-full h-20 px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500 resize-none"
                                                 placeholder="Notes for grading..."
                                                 value={typeof lesson.content === 'object' ? lesson.content?.instructorNotes || '' : ''}
-                                                onChange={(e) => {
+                                                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                  const content = { ...currentContent, instructorNotes: e.target.value };
-                                                  setModules(modules.map(m =>
+                                                  const content = { ...currentContent, instructorNotes: e.currentTarget.value };
+                                                  setModules(prev => prev.map(m =>
                                                     m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, content } : l) } : m
                                                   ));
                                                 }}
-                                                onBlur={(e) => {
+                                                onBlur={(e: React.FocusEvent<HTMLTextAreaElement>) => {
                                                   const currentContent = typeof lesson.content === 'object' ? lesson.content : { prompt: lesson.content };
-                                                  const content = { ...currentContent, instructorNotes: e.target.value };
+                                                  const content = { ...currentContent, instructorNotes: e.currentTarget.value };
                                                   handleUpdateLesson(lesson.id, mod.id, { content });
                                                 }}
                                               />
@@ -1175,10 +1221,10 @@ export const AdminCourseEditor: React.FC = () => {
                                               type="number"
                                               className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
                                               value={lesson.duration_minutes || ''}
-                                              onChange={(e) => setModules(modules.map(m =>
-                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, duration_minutes: parseInt(e.target.value) || 0 } : l) } : m
-                                              ))}
-                                              onBlur={(e) => handleUpdateLesson(lesson.id, mod.id, { duration_minutes: parseInt(e.target.value) || 0 })}
+                                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const val = parseInt(e.currentTarget.value) || 0; setModules(prev => prev.map(m =>
+                                                m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, duration_minutes: val } : l) } : m
+                                              )); }}
+                                              onBlur={(e: React.FocusEvent<HTMLInputElement>) => handleUpdateLesson(lesson.id, mod.id, { duration_minutes: parseInt(e.currentTarget.value) || 0 })}
                                             />
                                           </div>
                                           <div className="space-y-1">
@@ -1186,10 +1232,11 @@ export const AdminCourseEditor: React.FC = () => {
                                             <select
                                               className="w-full px-3 py-2 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none"
                                               value={lesson.type}
-                                              onChange={(e) => {
-                                                handleUpdateLesson(lesson.id, mod.id, { type: e.target.value });
-                                                setModules(modules.map(m =>
-                                                  m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, type: e.target.value } : l) } : m
+                                              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                                                const newType = e.currentTarget.value;
+                                                handleUpdateLesson(lesson.id, mod.id, { type: newType });
+                                                setModules(prev => prev.map(m =>
+                                                  m.id === mod.id ? { ...m, lessons: m.lessons.map((l: any) => l.id === lesson.id ? { ...l, type: newType } : l) } : m
                                                 ));
                                               }}
                                             >
@@ -1200,9 +1247,12 @@ export const AdminCourseEditor: React.FC = () => {
                                       </div>
                                     )}
                                   </div>
+                                  </SortableLessonItem>
                                 );
                               })}
                           </div>
+                          </SortableContext>
+                          </DndContext>
                         ) : (
                           <div className="py-6 text-center text-gray-400 text-sm mb-4">
                             No lessons in this module yet
@@ -1288,9 +1338,13 @@ export const AdminCourseEditor: React.FC = () => {
               })()}
               onSave={async (content: LessonContent) => {
                 // Save the block-based content
-                handleUpdateLesson(blockEditorLesson.id, blockEditorLesson.moduleId, { content });
-                setBlockEditorLesson(null);
-                toast.success('Lesson content saved!');
+                try {
+                  await handleUpdateLesson(blockEditorLesson.id, blockEditorLesson.moduleId, { content });
+                  setBlockEditorLesson(null);
+                  toast.success('Lesson content saved!');
+                } catch (err) {
+                  toast.error('Failed to save lesson content');
+                }
               }}
             />
           </div>
@@ -1329,15 +1383,17 @@ export const AdminCourseEditor: React.FC = () => {
                 return undefined;
               })()}
               onSave={async (content: InteractiveLesson) => {
-                // Save the interactive lesson content — mark it with type: 'interactive'
-                handleUpdateLesson(interactiveEditorLesson.id, interactiveEditorLesson.moduleId, {
-                  content: { ...content, type: 'interactive' }
-                });
-                setInteractiveEditorLesson(null);
-                toast.success('Interactive lesson saved!');
+                try {
+                  await handleUpdateLesson(interactiveEditorLesson.id, interactiveEditorLesson.moduleId, {
+                    content: { ...content, type: 'interactive' }
+                  });
+                  setInteractiveEditorLesson(null);
+                  toast.success('Interactive lesson saved!');
+                } catch (err) {
+                  toast.error('Failed to save interactive lesson');
+                }
               }}
               onPreview={(content: InteractiveLesson) => {
-                // Create a proper preview window with rendered content
                 const newWindow = window.open('', '_blank', 'width=1200,height=800');
                 if (newWindow) {
                   // Import the LessonBlockRenderer styles

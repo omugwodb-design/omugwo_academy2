@@ -34,6 +34,7 @@ export interface Lesson {
   id: string;
   moduleId: string;
   title: string;
+  type: 'video' | 'text' | 'quiz' | 'assignment' | 'pdf';
   content?: string;
   videoUrl?: string;
   durationMinutes?: number;

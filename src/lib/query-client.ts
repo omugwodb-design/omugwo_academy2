@@ -48,8 +48,7 @@ export const queryClient = new QueryClient({
       // Error handling
       throwOnError: false,
       
-      // Suspense configuration
-      suspense: false,
+      // Suspense is configured per-query via useSuspenseQuery in React Query v5
     },
     mutations: {
       retry: 2,

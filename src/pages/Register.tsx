@@ -22,6 +22,12 @@ export const Register: React.FC = () => {
     setIsLoading(true);
     setError('');
 
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
@@ -129,6 +135,7 @@ export const Register: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     leftIcon={<Lock className="w-5 h-5" />}
+                    minLength={6}
                     required
                   />
 

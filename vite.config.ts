@@ -123,8 +123,8 @@ export default defineConfig(({ mode }) => {
           comments: false,
         },
       },
-      // Source maps for production debugging
-      sourcemap: true,
+      // Source maps disabled in production to prevent exposing source code
+      sourcemap: false,
       // CSS optimization
       cssMinify: true,
       // Assets inline threshold

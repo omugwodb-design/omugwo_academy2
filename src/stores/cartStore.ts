@@ -232,11 +232,12 @@ export const useCartStore = create<CartState & CartActions>()(
     }),
     {
       name: 'omugwo_cart_v2',
-      storage: storage as Storage,
+      storage: storage as any,
       partialize: (state) => ({
         items: state.items,
         couponCode: state.couponCode,
         discountAmount: state.discountAmount,
+        isLoading: false,
         lastSyncedAt: state.lastSyncedAt,
         version: CART_VERSION,
       }),
