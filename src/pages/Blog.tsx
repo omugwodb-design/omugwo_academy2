@@ -12,13 +12,9 @@ import { Input } from '../components/ui/Input';
 import { Avatar } from '../components/ui/Avatar';
 import { supabase } from '../lib/supabase';
 
-const categories = [
+// Categories will be loaded dynamically
+const defaultCategories = [
   { id: 'all', label: 'All Posts' },
-  { id: 'education', label: 'Education' },
-  { id: 'wellness', label: 'Wellness' },
-  { id: 'nutrition', label: 'Nutrition' },
-  { id: 'community', label: 'Community' },
-  { id: 'culture', label: 'Culture' },
 ];
 
 const blogPosts = [
@@ -99,33 +95,65 @@ const blogPosts = [
 export const Blog: React.FC = () => {
   const { slug } = useParams();
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [categories, setCategories] = useState<any[]>(defaultCategories);
+  const [availableTags, setAvailableTags] = useState<string[]>([]);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
 
   const [dynamicPosts, setDynamicPosts] = useState<any[]>([]);
   const [selectedDynamicPost, setSelectedDynamicPost] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const run = async () => {
+    const fetchData = async () => {
       try {
         setIsLoading(true);
+        
+        // Load Categories
+        const { data: catData } = await supabase
+          .from('blog_categories')
+          .select('*')
+          .order('sort_order', { ascending: true });
+        
+        if (catData) {
+          setCategories([
+            { id: 'all', label: 'All Posts' },
+            ...catData.map(c => ({ id: c.slug, label: c.name }))
+          ]);
+        }
+
+        // Load Posts
         const { data, error } = await supabase
           .from('blog_posts')
-          .select('id, slug, title, excerpt, cover_image_url, category, published_at, author_id')
+          .select(`
+            *,
+            author:users(full_name, avatar_url),
+            category:blog_categories(name, slug, color)
+          `)
           .eq('status', 'published')
           .order('published_at', { ascending: false });
 
         if (error) throw error;
         setDynamicPosts(data || []);
+
+        // Extract unique tags
+        if (data) {
+          const tags = new Set<string>();
+          data.forEach(p => {
+            if (p.tags && Array.isArray(p.tags)) {
+              p.tags.forEach((t: string) => tags.add(t));
+            }
+          });
+          setAvailableTags(Array.from(tags).sort());
+        }
       } catch (e) {
-        console.error('Failed to load blog posts', e);
+        console.error('Failed to load blog page data', e);
         setDynamicPosts([]);
       } finally {
         setIsLoading(false);
       }
     };
 
-    run();
+    fetchData();
   }, []);
 
   useEffect(() => {
@@ -154,28 +182,33 @@ export const Blog: React.FC = () => {
     run();
   }, [slug]);
 
-  const effectivePosts = dynamicPosts.length > 0 ? dynamicPosts.map((p: any) => ({
+  const effectivePosts = dynamicPosts.map((p: any) => ({
     id: p.id,
     slug: p.slug,
     title: p.title,
     excerpt: p.excerpt || '',
-    image: p.cover_image_url || '',
-    category: p.category || 'education',
-    author: { name: 'Omugwo Academy', avatar: '' },
-    date: p.published_at || new Date().toISOString(),
-    readTime: 8,
-    featured: false,
-  })) : blogPosts;
+    image: p.cover_image_url || p.featured_image || '',
+    category: p.category?.name || p.category || 'education',
+    author: { 
+      name: p.author?.full_name || 'Omugwo Academy', 
+      avatar: p.author?.avatar_url || '' 
+    },
+    date: p.published_at || p.created_at || new Date().toISOString(),
+    readTime: p.read_time || 8,
+    featured: p.is_featured || false,
+  }));
 
   const filteredPosts = effectivePosts.filter((post: any) => {
     const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          post.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = activeCategory === 'all' || post.category === activeCategory;
-    return matchesSearch && matchesCategory;
+    const matchesCategory = activeCategory === 'all' || post.category === activeCategory || post.category?.name === activeCategory;
+    const matchesTag = !activeTag || post.tags?.includes(activeTag);
+    return matchesSearch && matchesCategory && matchesTag;
   });
 
-  const featuredPost = effectivePosts.find((p: any) => p.featured);
-  const regularPosts = filteredPosts.filter(p => !p.featured || activeCategory !== 'all');
+  // Featured post: find one with featured=true, fallback to most recent
+  const featuredPost = effectivePosts.find((p: any) => p.featured) || (activeCategory === 'all' && !activeTag ? effectivePosts[0] : null);
+  const regularPosts = filteredPosts.filter(p => p.id !== featuredPost?.id);
 
   const selectedPost = useMemo(() => {
     if (!slug) return null;
@@ -234,11 +267,19 @@ export const Blog: React.FC = () => {
               <Link to={`/blog/${featuredPost.slug}`}>
                 <Card hover padding="none" className="overflow-hidden">
                   <div className="grid md:grid-cols-2">
-                    <img
-                      src={featuredPost.image}
-                      alt={featuredPost.title}
-                      className="w-full h-64 md:h-full object-cover"
-                    />
+                    <div className="relative h-64 md:h-full">
+                      {featuredPost.image ? (
+                        <img
+                          src={featuredPost.image}
+                          alt={featuredPost.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-primary-100 flex items-center justify-center">
+                          <BookOpen className="w-12 h-12 text-primary-200" />
+                        </div>
+                      )}
+                    </div>
                     <div className="p-8 flex flex-col justify-center">
                       <Badge className="mb-4 w-fit">Featured</Badge>
                       <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-4">
@@ -291,6 +332,32 @@ export const Blog: React.FC = () => {
               />
             </div>
           </div>
+          
+          {/* Tags Filter */}
+          {availableTags.length > 0 && (
+            <div className="flex items-center gap-2 mt-6 pt-6 border-t border-gray-100 overflow-x-auto pb-2">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2">Tags:</span>
+              <button
+                onClick={() => setActiveTag(null)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+                  !activeTag ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                }`}
+              >
+                All
+              </button>
+              {availableTags.map(tag => (
+                <button
+                  key={tag}
+                  onClick={() => setActiveTag(tag)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                    activeTag === tag ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                  }`}
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -314,12 +381,18 @@ export const Blog: React.FC = () => {
                 >
                   <Link to={`/blog/${post.slug}`}>
                     <Card hover padding="none" className="h-full flex flex-col">
-                      <div className="relative">
-                        <img
-                          src={post.image}
-                          alt={post.title}
-                          className="w-full h-48 object-cover"
-                        />
+                      <div className="relative h-48 bg-gray-100">
+                        {post.image ? (
+                          <img
+                            src={post.image}
+                            alt={post.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <BookOpen className="w-8 h-8 text-gray-200" />
+                          </div>
+                        )}
                         <Badge className="absolute top-4 left-4 capitalize">
                           {post.category}
                         </Badge>

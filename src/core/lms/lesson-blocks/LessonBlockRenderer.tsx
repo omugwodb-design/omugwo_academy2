@@ -347,7 +347,7 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
   dragHandleProps,
   renderChildBlock,
 }) => {
-  const props = block.props;
+  const props = block.props || {};
   const isEditable = isEditing && (isSelected || selected);
 
   // View-only wrapper for non-editing mode
@@ -1487,7 +1487,13 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
         <Wrapper className="py-8">
           <div className="flex flex-col md:flex-row items-center gap-6 p-8 bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-950 border border-gray-100 dark:border-gray-800 rounded-3xl shadow-xl">
             <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-white dark:border-gray-800 shadow-lg flex-shrink-0">
-              <img src={props.avatar || 'https://ui-avatars.com/api/?name=Author&background=0D8ABC&color=fff'} alt={props.name} className="w-full h-full object-cover" />
+              {props.avatar ? (
+                <img src={props.avatar} alt={props.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-2xl">
+                  {props.name?.charAt(0) || 'A'}
+                </div>
+              )}
             </div>
             <div className="flex-1 text-center md:text-left">
               <div className="flex flex-col md:flex-row md:items-center gap-2 mb-2">

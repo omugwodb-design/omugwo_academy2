@@ -120,8 +120,9 @@ export const Home: React.FC = () => {
           .from('courses')
           .select('*')
           .eq('is_published', true)
+          .eq('is_featured', true)
           .order('created_at', { ascending: false })
-          .limit(6);
+          .limit(3);
 
         // Fetch active learning paths
         const { data: lpData } = await supabase
@@ -150,9 +151,9 @@ export const Home: React.FC = () => {
 
         // Fetch latest blogs
         const { data: blogData } = await supabase
-          .from('blogs')
+          .from('blog_posts')
           .select('*, author:users(full_name)')
-          .eq('status', 'PUBLISHED')
+          .eq('status', 'published')
           .order('published_at', { ascending: false })
           .limit(3);
         
