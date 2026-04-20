@@ -322,5 +322,134 @@ export const BLOG_TEMPLATES_EXTENDED: Template[] = [
             { id: id(), type: "features", label: "Key Takeaways", props: { title: "3 Things to Remember", columns: "3", features: [{ title: "Consistency is Key", description: "Start the routine at the same time daily.", icon: "clock" }, { title: "Environment Matters", description: "Keep it dark, cool, and quiet.", icon: "home" }] } },
             { id: id(), type: "footer", label: "Footer", props: FTR }
         ]
+    },
+    {
+        id: "premium-blog-postpartum-depression",
+        name: "Premium: Baby Blues vs PPD",
+        description: "Versatile layout with comparison table, symptoms accordion, and expert profile.",
+        thumbnail: "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "mental-health", "interactive"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "reading_progress", label: "Reading Progress", props: {} },
+            { id: id(), type: "breadcrumb", label: "Breadcrumb", props: { current: "Baby Blues vs. PPD" } },
+            { id: id(), type: "hero", label: "Hero", props: { variant: "minimal", title: "Baby Blues vs. Postpartum Depression", backgroundImage: "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?auto=format&fit=crop&q=80&w=1920", badgeText: "MENTAL HEALTH" } },
+            { id: id(), type: "table_of_contents", label: "ToC", props: { items: [{ text: "Distinguishing Between Baby Blues and Postpartum Depression", href: "#" }, { text: "Seeking Support and Understanding", href: "#" }, { text: "Navigating This Journey with Hope", href: "#" }] } },
+            { id: id(), type: "content", label: "Intro", props: { body: "We’ve all seen the idealized images of pregnancy and childbirth: the radiant mother, the joyous arrival, the instant bond. But the reality for new mothers can be far more complex, with a kaleidoscope of emotions that extend beyond the picture-perfect portrayal." } },
+            { id: id(), type: "comparison", label: "Comparison", props: { title: "Baby Blues vs. Postpartum Depression", options: [{ name: "Baby Blues", features: ["Lasts 2-3 weeks", "Mild mood swings", "Resolves on its own", "Related to sleep loss"] }, { name: "PPD", features: ["Lasts months", "Severe hopelessness", "Intense fatigue", "Requires professional help"] }] } },
+            { id: id(), type: "accordion", label: "Symptoms", props: { title: "Intense PPD Symptoms", items: [{ title: "Persistent sadness or emptiness", content: "This goes beyond occasional tearfulness and manifests as a pervasive sense of hopelessness and despair." }, { title: "Loss of interest in activities", content: "Activities that were once enjoyed become devoid of meaning, including caring for the baby." }, { title: "Changes in sleep and appetite", content: "Difficulty sleeping or sleeping excessively, along with drastic changes in appetite." }, { title: "Excessive fatigue", content: "Even with adequate sleep, a profound sense of weariness persists." }] } },
+            { id: id(), type: "pro_tip", label: "Expert Tip", props: { title: "Self-Care is Vital", content: "Sharing feelings, accepting help with caregiving tasks, and prioritizing self-care through adequate sleep and healthy eating can facilitate natural recovery." } },
+            { id: id(), type: "author_profile", label: "Author", props: { name: "Dr. Megor", bio: "Medical Director at Omugwo Academy and expert in maternal mental health.", avatar: "https://ui-avatars.com/api/?name=Dr+Megor" } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
+    },
+    {
+        id: "premium-blog-birthing-positions",
+        name: "Premium: Birthing Positions Guide",
+        description: "Interactive guide using bento grids and position flows.",
+        thumbnail: "https://images.unsplash.com/photo-1519446419071-70f806950275?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "birth", "positions"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "hero", label: "Hero", props: { variant: "minimal", title: "Optimal Birthing Positions for the Second Stage", backgroundImage: "https://images.unsplash.com/photo-1519446419071-70f806950275?auto=format&fit=crop&q=80&w=1920", badgeText: "PREGNANCY & BIRTH" } },
+            { id: id(), type: "content", label: "Intro", props: { body: "As expectant mothers approach the second stage of labor, understanding and exploring birthing positions become key factors in promoting both comfort and the efficiency of the pushing phase." } },
+            { id: id(), type: "bento_grid", label: "Positions Grid", props: { title: "Diverse Range of Positions", items: [{ title: "Upright Positions", description: "Utilize gravity for natural descent. Includes standing, squatting, or using a birthing stool." }, { title: "Hands & Knees", description: "Relieves back pain and facilitates optimal fetal positioning for a wider pelvic outlet." }, { title: "Side-Lying", content: "Encourages effective contractions while offering rest." }, { title: "Supported Positions", description: "Using props or a birthing partner for stability and focus during pushing." }] } },
+            { id: id(), type: "tabs", label: "Details", props: { title: "Detailed Benefits", items: [{ title: "Squatting Techniques", content: "Widens the pelvic opening and aligns the baby with the birth canal. Supported squatting adds stability." }, { title: "Water Birth", content: "Buoyancy alleviates pressure on joints and promotes weightlessness, enhancing relaxation." }] } },
+            { id: id(), type: "cta", label: "CTA", props: { title: "Empower Your Birth Journey", primaryText: "Find a Birth Partner" } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
+    },
+    {
+        id: "premium-blog-contractions",
+        name: "Premium: Contractions Guide",
+        description: "Timeline-focused guide for early stage labor understanding.",
+        thumbnail: "https://images.unsplash.com/photo-1544126592-807ade215a0b?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "labor", "timeline"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "hero", label: "Hero", props: { title: "Understanding Contractions", backgroundImage: "https://images.unsplash.com/photo-1544126592-807ade215a0b?auto=format&fit=crop&q=80&w=1920" } },
+            { id: id(), type: "content", label: "Intro", props: { body: "The countdown to your baby’s grand entrance has officially begun! How do you know when it’s truly go time? The key lies in understanding your contractions." } },
+            { id: id(), type: "comparison", label: "Braxton Hicks vs Real", props: { title: "Is it the Real Deal?", options: [{ name: "Braxton Hicks", features: ["Irregular and painless", "Nature's warmup", "Fades quickly"] }, { name: "Real Labor", features: ["Regular (every 5-10m)", "Intensifies over time", "Lasts 30-60 seconds"] }] } },
+            { id: id(), type: "timeline", label: "Progression", props: { title: "Signs Labor is Near", events: [{ date: "Ongoing", title: "Regular Contractions", description: "Becoming more frequent and harder to talk through." }, { date: "Varies", title: "Pelvic Pressure", description: "A feeling of your baby pushing down like a bowling ball." }, { date: "Crisis Mode", title: "Water Breaking", description: "A dramatic gush or slow trickle of amniotic fluid." }] } },
+            { id: id(), type: "pro_tip", label: "Early Stages", props: { title: "Onset & Frequency", content: "Early labor contractions are often mild sensations, like general tightening or menstrual cramps." } },
+            { id: id(), type: "author_profile", label: "Author", props: { name: "Dr. Megor" } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
+    },
+    {
+        id: "premium-blog-csection",
+        name: "Premium: C-Section Knowledge",
+        description: "Data-driven grid layout for surgical complications and recovery.",
+        thumbnail: "https://images.unsplash.com/photo-1538333921712-4f185858222e?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "surgery", "c-section"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "hero", label: "Hero", props: { variant: "centered", title: "Caesarean Section Complications", backgroundImage: "https://images.unsplash.com/photo-1538333921712-4f185858222e?auto=format&fit=crop&q=80&w=1920" } },
+            { id: id(), type: "content", label: "Intro", props: { body: "A Caesarean section is a surgical procedure to deliver a baby through cuts in the mother’s abdomen and uterus. Although it can be safe, it is a major surgery and carries some risks." } },
+            { id: id(), type: "grid", label: "Complications", props: { title: "Main Risks Involved", items: [{ title: "Infection", description: "Incision site can become infected. Treated with antibiotics." }, { title: "Haemorrhage", description: "Excessive bleeding during or after surgery. Can be life-threatening." }, { title: "Blood Clots", description: "Can form in the legs or lungs after surgery." }, { title: "Organ Injury", description: "Surgeon can injure other organs, such as the bladder or bowel." }] } },
+            { id: id(), type: "accordion", label: "Baby & Future", props: { title: "Risks for Baby & Future pregnancies", items: [{ title: "Respiratory Problems", content: "Babies born by C-section are more likely to have respiratory problems as they don't push against the birth canal." }, { title: "Uterine Rupture", content: "Condition in which the uterus tears during labor or delivery in future pregnancies." }, { title: "Placenta Previa", content: "Placenta attaches to the wall of the uterus too close to the cervix." }] } },
+            { id: id(), type: "pro_tip", label: "Tip", props: { title: "Talk to your Provider", content: "Always discuss the risks and benefits of a C-section before making a decision about your delivery." } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
+    },
+    {
+        id: "premium-blog-final-stage",
+        name: "Premium: Final Stage of Labor",
+        description: "Sequential flow for placental delivery and postnatal start.",
+        thumbnail: "https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "delivery", "placenta"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "hero", label: "Hero", props: { title: "Navigating the Final Stage of Labor", backgroundImage: "https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&q=80&w=1920" } },
+            { id: id(), type: "content", label: "Intro", props: { body: "The third stage of labor involves the delivery of the placenta. While typically shorter, it plays a vital role in ensuring both your and your baby’s health." } },
+            { id: id(), type: "timeline", label: "Process", props: { title: "Understanding the Release", events: [{ date: "Stage 3", title: "Placental Separation", description: "Blood vessels constrict, causing the placenta to detach from the uterine wall." }, { date: "Minute 5-10", title: "Placental Delivery", description: " Midwife or doctor gently guides the placenta out of the birth canal." }] } },
+            { id: id(), type: "checklist", label: "Body Support", props: { title: "Tips for Smooth Delivery", items: [{ text: "Conserve your energy between contractions.", checked: false }, { text: "Gentle massage and warm compresses.", checked: false }, { text: "Stay hydrated and consider a light snack.", checked: false }] } },
+            { id: id(), type: "pro_tip", label: "Warning", props: { title: "Prevent Hemorrhage", content: "Delayed placental delivery increases the risk of hemorrhage and retained fragments increase infection risk." } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
+    },
+    {
+        id: "premium-blog-pain-management",
+        name: "Premium: Pain Management Toolkit",
+        description: "Feature-rich toolkit for natural pain relief techniques.",
+        thumbnail: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "pain-management", "toolkit"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "hero", label: "Hero", props: { variant: "minimal", title: "Pain Management Techniques", backgroundImage: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&q=80&w=1920" } },
+            { id: id(), type: "bento_grid", label: "Techniques", props: { title: "The Natural Toolkit", items: [{ title: "Breathing Exercises", description: "Rhythmic breathing techniques designed to promote relaxation and focus." }, { title: "Visualization", description: "Create a calming mental space envisioning a peaceful scene." }, { title: "Massage", description: "Counterpressure applied by birthing partners to alleviate tension." }, { title: "Movement", description: "Rocking, swaying, or changing positions to offer relief." }] } },
+            { id: id(), type: "tabs", label: "More Options", props: { title: "Advanced Relief", items: [{ title: "Hydrotherapy", content: "Warm baths or showers ease muscular tension and promote relaxation." }, { title: "Hypnobirthing", content: "Self-hypnosis and relaxation techniques to reduce pain perception." }, { title: "Acupressure", content: "Applying gentle pressure to specific points to manage intensity." }] } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
+    },
+    {
+        id: "premium-blog-fainting-fathers",
+        name: "Premium: Fainting Fathers",
+        description: "Engaging, lighthearted layout with flip cards and humorous CTAs.",
+        thumbnail: "https://images.unsplash.com/photo-1536640712247-3a1f66c4a3f6?auto=format&fit=crop&q=80&w=400",
+        category: "content",
+        pageType: "blog",
+        tags: ["premium", "fathers", "humor"],
+        blocks: [
+            { id: id(), type: "navigation", label: "Header", props: NAV },
+            { id: id(), type: "hero", label: "Hero", props: { variant: "centered", title: "Fainting Fathers: Delivery Room Drama", backgroundImage: "https://images.unsplash.com/photo-1536640712247-3a1f66c4a3f6?auto=format&fit=crop&q=80&w=1920" } },
+            { id: id(), type: "quote", label: "Mom Says", props: { text: "Honey, I'm pushing a watermelon, not a fainting goat!", author: "A Warrior Queen Mom" } },
+            { id: id(), type: "content", label: "The Story", props: { body: "Suddenly, a wave of dizziness washes over you, your legs turn to Jello, and you take a dramatic tumble that would make a fainting goat proud. Cue the nurses rushing with smelling salts." } },
+            { id: id(), type: "flipCard", label: "Dad Types", props: { frontTitle: "Is it Weakness?", backTitle: "No, it's a badge of honor and a guaranteed source of family lore!" } },
+            { id: id(), type: "grid", label: "Tips", props: { title: "Survival Tactics", items: [{ title: "Pre-game Snacks", description: "Avoid anything labeled 'extra spicy'." }, { title: "Funny Socks", description: "Distraction is key! Wear something weird." }, { title: "Supportive Team", description: "Ensure the nurses know you're 'at risk'." }, { title: "Laughter", description: "The best medicine for everyone involved." }] } },
+            { id: id(), type: "footer", label: "Footer", props: FTR }
+        ]
     }
 ];

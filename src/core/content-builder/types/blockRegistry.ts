@@ -1210,6 +1210,102 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       { name: 'text', type: 'textarea', label: 'Text' },
     ],
   },
+
+  // Advanced Blog Blocks
+  table_of_contents: {
+    type: 'table_of_contents',
+    category: 'interactive',
+    label: 'Table of Contents',
+    description: 'Automatic list of page sections',
+    icon: 'list',
+    defaultContent: {
+      items: [],
+    },
+    defaultStyles: {},
+    allowedModes: ['blog', 'course'],
+    isMultiItem: true,
+    hasChildren: false,
+    editableInline: false,
+    properties: [],
+  },
+
+  reading_progress: {
+    type: 'reading_progress',
+    category: 'interactive',
+    label: 'Reading Progress Bar',
+    description: 'Visual indicator of scroll progress',
+    icon: 'activity',
+    defaultContent: {},
+    defaultStyles: {},
+    allowedModes: ['blog'],
+    isMultiItem: false,
+    hasChildren: false,
+    editableInline: false,
+    properties: [],
+  },
+
+  author_profile: {
+    type: 'author_profile',
+    category: 'content',
+    label: 'Author Profile',
+    description: 'Detailed author biography section',
+    icon: 'user',
+    defaultContent: {
+      name: '',
+      bio: '',
+      avatar: '',
+    },
+    defaultStyles: {},
+    allowedModes: ['blog'],
+    isMultiItem: false,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'name', type: 'text', label: 'Name' },
+      { name: 'bio', type: 'textarea', label: 'Biography' },
+      { name: 'avatar', type: 'image', label: 'Avatar URL' },
+    ],
+  },
+
+  breadcrumb: {
+    type: 'breadcrumb',
+    category: 'content',
+    label: 'Breadcrumb',
+    description: 'Navigation breadcrumbs',
+    icon: 'chevron-right',
+    defaultContent: {
+      current: '',
+    },
+    defaultStyles: {},
+    allowedModes: ['website', 'blog', 'course'],
+    isMultiItem: false,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'current', type: 'text', label: 'Current Page Name' },
+    ],
+  },
+
+  pro_tip: {
+    type: 'pro_tip',
+    category: 'content',
+    label: 'Pro Tip',
+    description: 'Highlighted tip or callout',
+    icon: 'lightbulb',
+    defaultContent: {
+      title: 'Pro Tip',
+      content: '',
+    },
+    defaultStyles: {},
+    allowedModes: ['blog', 'course'],
+    isMultiItem: false,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'title', type: 'text', label: 'Title' },
+      { name: 'content', type: 'textarea', label: 'Content' },
+    ],
+  },
 };
 
 // Helper function to create a new block from registry

@@ -87,7 +87,14 @@ export type UnifiedBlockType =
   | 'email_image'
   | 'email_text'
   // Button moved from interactive to marketing
-  | 'button';
+  | 'button'
+  
+  // Advanced Blog Content
+  | 'table_of_contents'
+  | 'reading_progress'
+  | 'author_profile'
+  | 'breadcrumb'
+  | 'pro_tip';
 
 // Block availability by mode
 export const BLOCKS_BY_MODE: Record<BuilderMode, UnifiedBlockType[]> = {
@@ -105,7 +112,8 @@ export const BLOCKS_BY_MODE: Record<BuilderMode, UnifiedBlockType[]> = {
     'hero', 'features', 'testimonials', 'pricing', 'cta', 'grid', 'columns', 'divider', 'spacer', 'container',
     'heading', 'paragraph', 'image', 'video', 'gallery', 'quote', 'list', 'table', 'code', 'embed', 'file', 'audio',
     'button', 'author_box', 'related_posts', 'newsletter_signup', 'divider', 'spacer', 'countdown',
-    'timeline', 'tabs', 'accordion', 'bento_grid', 'comparison', 'map', 'social_proof', 'trust_badges'
+    'timeline', 'tabs', 'accordion', 'bento_grid', 'comparison', 'map', 'social_proof', 'trust_badges',
+    'table_of_contents', 'reading_progress', 'author_profile', 'breadcrumb', 'pro_tip'
   ],
   landing: [
     'hero', 'features', 'testimonials', 'pricing', 'cta', 'grid', 'columns', 'divider', 'spacer',
@@ -135,7 +143,7 @@ export interface UnifiedBlock {
 
 // Multi-Item Block (complex blocks with multiple items)
 export interface MultiItemBlock extends UnifiedBlock {
-  type: 'hero' | 'features' | 'testimonials' | 'pricing' | 'grid' | 'gallery' | 'timeline' | 'step_flow';
+  type: 'hero' | 'features' | 'testimonials' | 'pricing' | 'grid' | 'gallery' | 'timeline' | 'step_flow' | 'bento_grid' | 'comparison' | 'table_of_contents' | 'social_proof' | 'gallery';
   items: BlockItem[];
   layout: BlockLayout;
 }
@@ -503,7 +511,7 @@ export interface BlockProperty {
 
 // Export helper functions
 export function isMultiItemBlock(block: UnifiedBlock): block is MultiItemBlock {
-  return ['hero', 'features', 'testimonials', 'pricing', 'grid', 'gallery', 'timeline', 'step_flow'].includes(block.type);
+  return ['hero', 'features', 'testimonials', 'pricing', 'grid', 'gallery', 'timeline', 'step_flow', 'bento_grid', 'comparison', 'table_of_contents', 'social_proof'].includes(block.type);
 }
 
 export function getAllowedBlocks(mode: BuilderMode): UnifiedBlockType[] {

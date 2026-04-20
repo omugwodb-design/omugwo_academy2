@@ -741,3 +741,103 @@ export const getInstructorStats = async (instructorId: string) => {
     completionRate: totalStudents > 0 ? Math.round((completedStudents / totalStudents) * 100) : 0,
   };
 };
+
+//  Learning Path CRUD 
+
+export const getLearningPaths = async (filters?: { active?: boolean }) => {
+  let query = supabase
+    .from("learning_paths")
+    .select("*, courses:learning_path_courses(course_id, sort_order, courses(*))")
+    .order("sort_order", { ascending: true });
+    
+  if (filters?.active) query = query.eq("is_active", true);
+  
+  const { data, error } = await query;
+  if (error) throw error;
+  
+  // Transform to match interface
+  return (data || []).map(lp => ({
+    ...transformLesson(lp),
+    courses: (lp.courses || [])
+      .sort((a: any, b: any) => a.sort_order - b.sort_order)
+      .map((c: any) => c.courses),
+    courseCount: lp.courses?.length || 0
+  }));
+};
+
+export const getLearningPath = async (id: string) => {
+  const { data, error } = await supabase
+    .from("learning_paths")
+    .select("*, courses:learning_path_courses(course_id, sort_order, courses(*))")
+    .eq("id", id)
+    .single();
+    
+  if (error) throw error;
+  
+  return {
+    ...transformLesson(data),
+    courses: (data.courses || [])
+      .sort((a: any, b: any) => a.sort_order - b.sort_order)
+      .map((c: any) => c.courses)
+  };
+};
+
+export const createLearningPath = async (path: Partial<any>) => {
+  const slug = path.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+  const { data, error } = await supabase
+    .from("learning_paths")
+    .insert({ ...path, slug })
+    .select()
+    .single();
+    
+  if (error) throw error;
+  return transformLesson(data);
+};
+
+export const updateLearningPath = async (id: string, updates: Partial<any>) => {
+  const { error } = await supabase
+    .from("learning_paths")
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq("id", id);
+    
+  if (error) throw error;
+};
+
+export const deleteLearningPath = async (id: string) => {
+  const { error } = await supabase
+    .from("learning_paths")
+    .delete()
+    .eq("id", id);
+    
+  if (error) throw error;
+};
+
+export const addCourseToLearningPath = async (learningPathId: string, courseId: string, sortOrder: number = 0) => {
+  const { error } = await supabase
+    .from("learning_path_courses")
+    .insert({ learning_path_id: learningPathId, course_id: courseId, sort_order: sortOrder });
+    
+  if (error) throw error;
+};
+
+export const removeCourseFromLearningPath = async (learningPathId: string, courseId: string) => {
+  const { error } = await supabase
+    .from("learning_path_courses")
+    .delete()
+    .eq("learning_path_id", learningPathId)
+    .eq("course_id", courseId);
+    
+  if (error) throw error;
+};
+
+export const reorderLearningPathCourses = async (learningPathId: string, courseOrders: { courseId: string, sortOrder: number }[]) => {
+  const promises = courseOrders.map(co => 
+    supabase
+      .from("learning_path_courses")
+      .update({ sort_order: co.sortOrder })
+      .eq("learning_path_id", learningPathId)
+      .eq("course_id", co.courseId)
+  );
+  
+  await Promise.all(promises);
+};

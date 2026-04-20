@@ -3,7 +3,7 @@ import {
   GripVertical, Trash2, Copy, Plus, Type, FileText, Image, Video, 
   MousePointer, Quote, List, Minus, Layout, Star, Users, BarChart, 
   ArrowRight, Shield, Globe, Clock, CheckSquare, ChevronDown, 
-  Map as MapIcon 
+  Map as MapIcon, ChevronRight, List as ListIcon, Activity, Sparkles, Lightbulb
 } from 'lucide-react';
 import type { UnifiedBlock, BlockStyles } from '../types/blocks';
 
@@ -13,6 +13,7 @@ interface BlockRendererProps {
   isSelected?: boolean;
   onClick?: (block: UnifiedBlock) => void;
   onUpdate?: (blockId: string, updates: Partial<UnifiedBlock>) => void;
+  onAddBlock?: (type: string, index: number) => void;
 }
 
 // Convert block styles to CSS properties
@@ -77,7 +78,7 @@ const convertStylesToCSS = (styles?: BlockStyles): React.CSSProperties => {
 };
 
 // Text Block Component
-const HeadingBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean }> = ({ block, isPreview }) => {
+const HeadingBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { text = 'Heading', level = 2 } = block.content;
   const styles = convertStylesToCSS(block.styles);
   const Tag = (`h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6');
@@ -92,6 +93,7 @@ const HeadingBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean }> = ({ b
       className="font-bold outline-none focus:ring-2 focus:ring-primary-500 rounded px-1 -mx-1"
       contentEditable
       suppressContentEditableWarning
+      onBlur={(e) => onUpdate?.({ text: e.currentTarget.textContent })}
     >
       {text}
     </Tag>
@@ -99,20 +101,21 @@ const HeadingBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean }> = ({ b
 };
 
 // Paragraph Block Component
-const ParagraphBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean }> = ({ block, isPreview }) => {
+const ParagraphBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { text = 'Start typing...' } = block.content;
   const styles = convertStylesToCSS(block.styles);
   
   if (isPreview) {
-    return <p style={styles} className="leading-relaxed">{text}</p>;
+    return <p style={styles} className="leading-relaxed whitespace-pre-wrap">{text}</p>;
   }
   
   return (
     <p 
       style={styles} 
-      className="leading-relaxed outline-none focus:ring-2 focus:ring-primary-500 rounded px-1 -mx-1"
+      className="leading-relaxed outline-none focus:ring-2 focus:ring-primary-500 rounded px-1 -mx-1 whitespace-pre-wrap"
       contentEditable
       suppressContentEditableWarning
+      onBlur={(e) => onUpdate?.({ text: e.currentTarget.textContent })}
     >
       {text}
     </p>
@@ -315,18 +318,30 @@ const EmbedBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
 };
 
 // Author Box Block Component
-const AuthorBoxBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+const AuthorBoxBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { name = 'Author Name', bio = '', avatar = '' } = block.content;
   const styles = convertStylesToCSS(block.styles);
   
   return (
-    <div style={styles} className="flex items-center gap-6 p-8 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700 my-12">
-      {avatar && (
-        <img src={avatar} alt={name} className="w-20 h-20 rounded-full object-cover" />
-      )}
-      <div>
-        <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{name}</h4>
-        <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{bio}</p>
+    <div style={styles} className="flex flex-col md:flex-row items-center gap-6 p-8 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-700 my-12">
+      <div className="w-24 h-24 rounded-full overflow-hidden flex-shrink-0 border-4 border-white dark:border-gray-700 shadow-lg">
+        <img src={avatar || 'https://ui-avatars.com/api/?name=Author&background=random'} alt={name} className="w-full h-full object-cover" />
+      </div>
+      <div className="text-center md:text-left">
+        <h4 
+          className="text-xl font-bold text-gray-900 dark:text-white mb-2 outline-none"
+          contentEditable={!isPreview}
+          onBlur={(e) => onUpdate?.({ name: e.currentTarget.textContent })}
+        >
+          {name}
+        </h4>
+        <p 
+          className="text-gray-600 dark:text-gray-400 leading-relaxed outline-none"
+          contentEditable={!isPreview}
+          onBlur={(e) => onUpdate?.({ bio: e.currentTarget.textContent })}
+        >
+          {bio || 'Expert bio goes here...'}
+        </p>
       </div>
     </div>
   );
@@ -376,21 +391,26 @@ const NewsletterSignupBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => 
 };
 
 // Timeline Block Component
-const TimelineBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+const TimelineBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { title = 'Timeline', subtitle = '' } = block.content;
-  const items = (block as any).timelineItems || [
-    { id: '1', date: 'Step 1', title: 'Begin Your Journey', description: 'Description for step 1' },
-    { id: '2', date: 'Step 2', title: 'Deep Dive', description: 'Description for step 2' }
+  const items = block.content.events || block.content.items || [
+    { date: 'Step 1', title: 'Begin Journey', description: 'Description' }
   ];
   const styles = convertStylesToCSS(block.styles);
   
   return (
     <div style={styles} className="py-12">
-      {title && <h3 className="text-2xl font-bold mb-2">{title}</h3>}
+      <h3 
+        className="text-2xl font-bold mb-2 outline-none"
+        contentEditable={!isPreview}
+        onBlur={(e) => onUpdate?.({ title: e.currentTarget.textContent })}
+      >
+        {title}
+      </h3>
       {subtitle && <p className="text-gray-500 mb-8">{subtitle}</p>}
       <div className="space-y-8 relative before:absolute before:inset-0 before:left-8 before:w-0.5 before:bg-gray-200 dark:before:bg-gray-700">
         {items.map((item: any, i: number) => (
-          <div key={item.id} className="relative pl-16">
+          <div key={i} className="relative pl-16">
             <div className="absolute left-6 top-1.5 w-4 h-4 bg-primary-600 rounded-full border-4 border-white dark:border-gray-900" />
             <div className="text-sm font-bold text-primary-600 mb-1">{item.date}</div>
             <h4 className="text-lg font-bold mb-1">{item.title}</h4>
@@ -403,54 +423,78 @@ const TimelineBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
 };
 
 // Bento Grid Block Component
-const BentoGridBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+const BentoGridBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { title = '', subtitle = '' } = block.content;
+  const items = block.content.items || [];
   const styles = convertStylesToCSS(block.styles);
   
   return (
     <div style={styles} className="py-12">
-      {title && <h3 className="text-3xl font-bold text-center mb-2">{title}</h3>}
+      <h3 
+        className="text-3xl font-bold text-center mb-2 outline-none"
+        contentEditable={!isPreview}
+        onBlur={(e) => onUpdate?.({ title: e.currentTarget.textContent })}
+      >
+        {title}
+      </h3>
       {subtitle && <p className="text-center text-gray-500 mb-12">{subtitle}</p>}
-      <div className="grid grid-cols-4 grid-rows-2 gap-4 h-[500px]">
-        <div className="col-span-2 row-span-2 bg-gray-100 rounded-3xl p-8 flex flex-col justify-end">
-          <h4 className="text-2xl font-bold mb-2">Primary Feature</h4>
-          <p className="text-gray-600">The core of our platform experience.</p>
-        </div>
-        <div className="col-span-2 row-span-1 bg-primary-600 text-white rounded-3xl p-8">
-          <h4 className="text-xl font-bold mb-2">Modern Learning</h4>
-        </div>
-        <div className="col-span-1 row-span-1 bg-amber-100 rounded-3xl p-6">
-          <h4 className="font-bold">24/7 Support</h4>
-        </div>
-        <div className="col-span-1 row-span-1 bg-emerald-100 rounded-3xl p-6">
-          <h4 className="font-bold">Global Village</h4>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 h-auto md:h-[500px]">
+        {items.slice(0, 4).map((item: any, i: number) => (
+          <div key={i} className={`
+            p-8 rounded-3xl flex flex-col justify-end transition-all
+            ${i === 0 ? 'md:col-span-2 md:row-span-2 bg-gray-100 dark:bg-gray-800' : 
+              i === 1 ? 'md:col-span-2 bg-primary-600 text-white' : 
+              i === 2 ? 'bg-amber-100 dark:bg-amber-900/30' : 'bg-emerald-100 dark:bg-emerald-900/30'}
+          `}>
+            <h4 className="text-xl font-bold mb-2">{item.title}</h4>
+            <p className="text-sm opacity-80">{item.description}</p>
+          </div>
+        ))}
+        {items.length === 0 && (
+          <div className="col-span-4 py-20 border-2 border-dashed border-gray-200 rounded-3xl flex items-center justify-center text-gray-400">
+            Add bento items in the sidebar
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
 // Comparison Block Component
-const ComparisonBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+const ComparisonBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { title = '', subtitle = '' } = block.content;
+  const options = block.content.options || [
+    { name: 'Option A', features: ['Feature 1', 'Feature 2'] },
+    { name: 'Option B', features: ['Feature 1', 'Feature 2'] }
+  ];
   const styles = convertStylesToCSS(block.styles);
   
   return (
     <div style={styles} className="py-12">
-      {title && <h3 className="text-3xl font-bold text-center mb-2">{title}</h3>}
+      <h3 
+        className="text-3xl font-bold text-center mb-2 outline-none"
+        contentEditable={!isPreview}
+        onBlur={(e) => onUpdate?.({ title: e.currentTarget.textContent })}
+      >
+        {title}
+      </h3>
       {subtitle && <p className="text-center text-gray-500 mb-12">{subtitle}</p>}
-      <div className="grid grid-cols-3 gap-0 border border-gray-200 rounded-2xl overflow-hidden shadow-xl">
-        <div className="bg-gray-50 p-6 flex items-center font-bold">Feature</div>
-        <div className="bg-white p-6 text-center font-bold">Basic</div>
-        <div className="bg-indigo-50 p-6 text-center font-bold">Premium</div>
-        
-        <div className="bg-gray-50/50 p-4 border-t border-gray-200">Video Content</div>
-        <div className="bg-white p-4 text-center border-t border-gray-200 text-emerald-500">âœ“</div>
-        <div className="bg-indigo-50/50 p-4 text-center border-t border-gray-200 text-emerald-500">âœ“</div>
-        
-        <div className="bg-gray-50/50 p-4 border-t border-gray-200">Personal Coaching</div>
-        <div className="bg-white p-4 text-center border-t border-gray-200 text-red-400">âœ•</div>
-        <div className="bg-indigo-50/50 p-4 text-center border-t border-gray-200 text-emerald-500">âœ“</div>
+      <div className="grid grid-cols-2 gap-8 max-w-4xl mx-auto">
+        {options.map((option: any, i: number) => (
+          <div key={i} className={`p-8 rounded-3xl border ${i === 1 ? 'bg-primary-50 border-primary-100' : 'bg-white border-gray-100'}`}>
+            <h4 className="text-xl font-bold mb-6 text-primary-600 uppercase tracking-wider">{option.name}</h4>
+            <ul className="space-y-4">
+              {option.features?.map((feat: string, j: number) => (
+                <li key={j} className="flex items-start gap-3 text-gray-600">
+                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <CheckSquare className="w-3 h-3" />
+                  </div>
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -472,6 +516,70 @@ const MapBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
           </div>
         </div>
       </div>
+    </div>
+  );
+};
+
+// Reading Progress Block Component
+const ReadingProgressBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  return (
+    <div className="w-full h-1 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden my-4">
+      <div className="h-full bg-primary-600 w-1/3" />
+    </div>
+  );
+};
+
+// Breadcrumb Block Component
+const BreadcrumbBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { current = 'Current Page' } = block.content;
+  return (
+    <div className="flex items-center gap-2 text-sm text-gray-500 my-4">
+      <span>Home</span>
+      <ChevronRight className="w-4 h-4" />
+      <span>Blog</span>
+      <ChevronRight className="w-4 h-4" />
+      <span className="text-gray-900 dark:text-white font-medium">{current}</span>
+    </div>
+  );
+};
+
+// Table of Contents Block Component
+const TableOfContentsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = 'Table of Contents' } = block.content;
+  const items = (block.content as any).items || [
+    { text: 'Section 1', href: '#' },
+    { text: 'Section 2', href: '#' }
+  ];
+  
+  return (
+    <div className="p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl my-8">
+      <h4 className="text-lg font-bold mb-4 flex items-center gap-2">
+        <ListIcon className="w-5 h-5 text-primary-600" />
+        {title}
+      </h4>
+      <div className="space-y-2">
+        {items.map((item: any, i: number) => (
+          <div key={i} className="text-gray-600 dark:text-gray-400 hover:text-primary-600 cursor-pointer pl-4 border-l-2 border-transparent hover:border-primary-600">
+            {item.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Pro Tip Block Component
+const ProTipBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+  const { title = 'Pro Tip', content = 'Add your tip here...' } = block.content;
+  return (
+    <div className="p-8 bg-gradient-to-br from-primary-600 to-indigo-700 rounded-3xl text-white my-8 relative overflow-hidden">
+      <Sparkles className="absolute top-4 right-4 w-12 h-12 opacity-20" />
+      <div className="flex items-center gap-2 mb-4">
+        <Lightbulb className="w-6 h-6 text-yellow-300" />
+        <span className="text-sm font-bold uppercase tracking-widest">Pro Tip</span>
+      </div>
+      <h4 className="text-2xl font-bold mb-2">{title}</h4>
+      <p className="text-primary-50 leading-relaxed">{content}</p>
     </div>
   );
 };
@@ -591,9 +699,9 @@ const TestimonialsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
 };
 
 // Tabs Block Component
-const TabsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+const TabsBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { title = 'Table of Contents' } = block.content;
-  const items = (block as any).items || [
+  const items = (block.content as any).items || (block as any).items || [
     { id: '1', title: 'Chapter 1' },
     { id: '2', title: 'Chapter 2' }
   ];
@@ -602,11 +710,17 @@ const TabsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   
   return (
     <div style={styles} className="my-10">
-      {title && <h3 className="text-xl font-bold mb-4">{title}</h3>}
+      <h3 
+        className="text-xl font-bold mb-4 outline-none"
+        contentEditable={!isPreview}
+        onBlur={(e) => onUpdate?.({ title: e.currentTarget.textContent })}
+      >
+        {title}
+      </h3>
       <div className="flex border-b border-gray-100 dark:border-gray-800 mb-6 overflow-x-auto">
         {items.map((item: any, i: number) => (
           <button
-            key={item.id}
+            key={item.id || i}
             onClick={() => setActiveTab(i)}
             className={`px-6 py-3 text-sm font-bold transition-all border-b-2 whitespace-nowrap ${activeTab === i ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
           >
@@ -615,17 +729,18 @@ const TabsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
         ))}
       </div>
       <div className="p-6 bg-gray-50/50 dark:bg-gray-800/30 rounded-2xl min-h-[100px]">
-        {/* Children would normally go here in a real nested implementation */}
-        <p className="text-gray-500 italic">Tab content for {items[activeTab]?.title} goes here...</p>
+        <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+          {items[activeTab]?.content || `Content for ${items[activeTab]?.title || 'tab'} goes here...`}
+        </p>
       </div>
     </div>
   );
 };
 
 // Accordion Block Component
-const AccordionBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
+const AccordionBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
   const { title = 'Frequently Asked Questions' } = block.content;
-  const items = (block as any).items || [
+  const items = (block.content as any).items || (block as any).items || [
     { id: '1', title: 'What is the recovery period?', content: 'Usually 6 to 8 weeks.' },
     { id: '2', title: 'Can I exercise immediately?', content: 'Consult your doctor first.' }
   ];
@@ -634,10 +749,16 @@ const AccordionBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   
   return (
     <div style={styles} className="my-10">
-      {title && <h3 className="text-2xl font-bold mb-6">{title}</h3>}
+      <h3 
+        className="text-2xl font-bold mb-6 outline-none"
+        contentEditable={!isPreview}
+        onBlur={(e) => onUpdate?.({ title: e.currentTarget.textContent })}
+      >
+        {title}
+      </h3>
       <div className="space-y-3">
         {items.map((item: any, i: number) => (
-          <div key={item.id} className="border border-gray-100 dark:border-gray-700 rounded-2xl overflow-hidden shadow-sm">
+          <div key={item.id || i} className="border border-gray-100 dark:border-gray-700 rounded-2xl overflow-hidden shadow-sm">
             <button
               onClick={() => setOpenIndex(openIndex === i ? null : i)}
               className="w-full flex items-center justify-between p-5 text-left font-bold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
@@ -772,11 +893,15 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
   };
 
   const renderBlock = () => {
+    const handleBlockUpdate = (updates: any) => {
+      onUpdate?.(block.id, { content: { ...block.content, ...updates } });
+    };
+
     switch (block.type) {
       case 'heading':
-        return <HeadingBlock block={block} isPreview={isPreview} />;
+        return <HeadingBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'paragraph':
-        return <ParagraphBlock block={block} isPreview={isPreview} />;
+        return <ParagraphBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'image':
         return <ImageBlock block={block} />;
       case 'video':
@@ -798,21 +923,30 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
       case 'embed':
         return <EmbedBlock block={block} />;
       case 'author_box':
-        return <AuthorBoxBlock block={block} />;
+      case 'author_profile':
+        return <AuthorBoxBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'related_posts':
         return <RelatedPostsBlock block={block} />;
       case 'newsletter_signup':
         return <NewsletterSignupBlock block={block} />;
       case 'timeline':
-        return <TimelineBlock block={block} />;
+        return <TimelineBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'bento_grid':
-        return <BentoGridBlock block={block} />;
+        return <BentoGridBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'comparison':
-        return <ComparisonBlock block={block} />;
+        return <ComparisonBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'map':
         return <MapBlock block={block} />;
       case 'hero':
         return <HeroBlock block={block} />;
+      case 'reading_progress':
+        return <ReadingProgressBlock block={block} />;
+      case 'breadcrumb':
+        return <BreadcrumbBlock block={block} />;
+      case 'table_of_contents':
+        return <TableOfContentsBlock block={block} />;
+      case 'pro_tip':
+        return <ProTipBlock block={block} />;
 
       case 'features':
         return <FeaturesBlock block={block} />;
@@ -825,9 +959,9 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
       case 'poll':
         return <div className="p-8 bg-gray-50 rounded-xl text-center">Interactive Poll Block</div>;
       case 'tabs':
-        return <TabsBlock block={block} />;
+        return <TabsBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'accordion':
-        return <AccordionBlock block={block} />;
+        return <AccordionBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
       case 'container':
 
       case 'columns':

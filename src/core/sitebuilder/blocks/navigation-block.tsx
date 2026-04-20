@@ -5,6 +5,8 @@ import { BlockComponentProps, PropSchema } from "../types";
 import { Heart, Menu } from "lucide-react";
 import { AnimationWrapper, animationSchemaFields, getAnimationConfig, sizingSchemaFields } from "./animation-wrapper";
 import { BrandLogo } from "../../../components/branding/BrandLogo";
+import { getLearningPaths } from "../../lms/lms-service";
+import { LearningPath } from "../../lms/types";
 
 export const navigationBlockSchema: PropSchema[] = [
   { name: "brandName", label: "Brand Name", type: "text", group: "Content" },
@@ -45,6 +47,20 @@ export const NavigationBlock: React.FC<BlockComponentProps> = ({ block, onChange
     paddingY = "py-4",
     containerSize = "max-w-7xl",
   } = block.props;
+
+  const [learningPaths, setLearningPaths] = React.useState<LearningPath[]>([]);
+
+  React.useEffect(() => {
+    const fetchPaths = async () => {
+      try {
+        const paths = await getLearningPaths({ active: true });
+        setLearningPaths(paths);
+      } catch (err) {
+        console.error("Failed to fetch learning paths for nav:", err);
+      }
+    };
+    fetchPaths();
+  }, []);
 
   const bg = variant === "dark" ? "bg-gray-900" : variant === "transparent" ? "bg-transparent" : "bg-white";
   const textClass = variant === "dark" || variant === "transparent" ? "text-white" : "text-gray-700";
@@ -108,20 +124,29 @@ export const NavigationBlock: React.FC<BlockComponentProps> = ({ block, onChange
                 <div className="absolute top-full left-1/2 -translate-x-1/2 pt-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                   <div className="w-[600px] bg-white rounded-2xl shadow-xl border border-gray-100 p-6 grid grid-cols-2 gap-6">
                     <div>
-                      <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-4">Popular Programs</p>
+                      <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-4">Learning Paths</p>
                       <div className="space-y-4">
-                        <a href="#" className="block group/item">
-                          <p className="text-sm font-bold text-gray-900 group-hover/item:text-primary-600">The Omugwo Masterclass</p>
-                          <p className="text-xs text-gray-500 mt-1">Complete postnatal guide for new mothers</p>
-                        </a>
-                        <a href="#" className="block group/item">
-                          <p className="text-sm font-bold text-gray-900 group-hover/item:text-primary-600">Partner Support Training</p>
-                          <p className="text-xs text-gray-500 mt-1">Essential knowledge for fathers and partners</p>
-                        </a>
-                        <a href="#" className="block group/item">
-                          <p className="text-sm font-bold text-gray-900 group-hover/item:text-primary-600">Essential Postnatal Care</p>
-                          <p className="text-xs text-gray-500 mt-1">Core fundamentals for a healthy journey</p>
-                        </a>
+                        {learningPaths.length > 0 ? learningPaths.map((lp) => (
+                          <a href={`/courses?path=${lp.slug}`} key={lp.id} className="block group/item">
+                            <p className="text-sm font-bold text-gray-900 group-hover/item:text-primary-600">{lp.title}</p>
+                            <p className="text-xs text-gray-500 mt-1 line-clamp-1">{lp.description}</p>
+                          </a>
+                        )) : (
+                          <>
+                            <div className="animate-pulse flex space-x-4">
+                              <div className="flex-1 space-y-2 py-1">
+                                <div className="h-2 bg-gray-200 rounded w-3/4"></div>
+                                <div className="h-2 bg-gray-200 rounded"></div>
+                              </div>
+                            </div>
+                            <div className="animate-pulse flex space-x-4 pt-4">
+                              <div className="flex-1 space-y-2 py-1">
+                                <div className="h-2 bg-gray-200 rounded w-1/2"></div>
+                                <div className="h-2 bg-gray-200 rounded"></div>
+                              </div>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                     <div className="bg-primary-50 rounded-xl p-5 border border-primary-100 flex flex-col justify-center">

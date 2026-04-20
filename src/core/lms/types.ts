@@ -279,3 +279,26 @@ export interface InstructorActivity {
   detail: string;
   timestamp: string;
 }
+
+//  Learning Paths 
+export interface LearningPath {
+  id: string;
+  title: string;
+  description: string;
+  slug: string;
+  imageUrl?: string;
+  icon?: string;
+  isActive: boolean;
+  sortOrder: number;
+  courses?: Course[];
+  courseCount?: number;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: string;
+}
+
+export interface LearningPathCourse {
+  learningPathId: string;
+  courseId: string;
+  sortOrder: number;
+}

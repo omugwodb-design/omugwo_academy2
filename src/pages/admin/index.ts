@@ -17,3 +17,4 @@ export * from './AdminBlogEditor';
 export * from './AdminContentBuilder';
 export * from './AdminEmails';
 export * from './AdminFunnelAnalytics';
+export * from './AdminLearningPaths';

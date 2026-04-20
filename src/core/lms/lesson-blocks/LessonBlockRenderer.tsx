@@ -85,6 +85,7 @@ import {
   Lightbulb,
   ExternalLink,
   Maximize,
+  BadgeCheck,
 } from 'lucide-react';
 
 // ============================================
@@ -992,6 +993,7 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
         </Wrapper>
       );
 
+    case 'flip_card':
     case 'flipCard':
       return (
         <Wrapper className="py-4">
@@ -1439,6 +1441,182 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
             isEditing={isEditing}
             onUpdate={onUpdate}
           />
+        </Wrapper>
+      );
+
+    case 'table_of_contents':
+      return (
+        <Wrapper className="py-4">
+          <div className="bg-white dark:bg-gray-950 border border-gray-100 dark:border-gray-800 rounded-2xl p-6 shadow-sm">
+            <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+              <List className="w-5 h-5 text-blue-600" />
+              Table of Contents
+            </h4>
+            <nav className="space-y-2">
+              {props.items?.map((item: any, i: number) => (
+                <a 
+                  key={i} 
+                  href={item.href || '#'} 
+                  className="block text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 transition-colors pl-4 border-l border-gray-100 dark:border-gray-800"
+                >
+                  {item.text}
+                </a>
+              )) || (
+                <p className="text-sm text-gray-400 italic">No items added to table of contents.</p>
+              )}
+            </nav>
+          </div>
+        </Wrapper>
+      );
+
+    case 'reading_progress':
+      return (
+        <Wrapper className="py-0 sticky top-0 z-50">
+          <div className="w-full h-1 bg-gray-100 dark:bg-gray-800">
+            <div 
+              className="h-full bg-gradient-to-r from-blue-600 to-purple-600 transition-all duration-300"
+              style={{ width: '30%' }} // Mock progress for builder
+            />
+          </div>
+        </Wrapper>
+      );
+
+    case 'author_box':
+    case 'author_profile':
+      return (
+        <Wrapper className="py-8">
+          <div className="flex flex-col md:flex-row items-center gap-6 p-8 bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-950 border border-gray-100 dark:border-gray-800 rounded-3xl shadow-xl">
+            <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-white dark:border-gray-800 shadow-lg flex-shrink-0">
+              <img src={props.avatar || 'https://ui-avatars.com/api/?name=Author&background=0D8ABC&color=fff'} alt={props.name} className="w-full h-full object-cover" />
+            </div>
+            <div className="flex-1 text-center md:text-left">
+              <div className="flex flex-col md:flex-row md:items-center gap-2 mb-2">
+                <h4 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{props.name || 'Dr. Megor'}</h4>
+                <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 text-[10px] font-bold rounded uppercase w-fit mx-auto md:mx-0">Author</span>
+              </div>
+              <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4">
+                {props.bio || 'Medical professional and founder of Omugwo Academy.'}
+              </p>
+              <div className="flex items-center justify-center md:justify-start gap-4">
+                 {/* Social icons placeholder */}
+                 <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 hover:text-blue-600 transition-colors cursor-pointer">
+                   <Palette className="w-4 h-4" />
+                 </div>
+              </div>
+            </div>
+          </div>
+        </Wrapper>
+      );
+
+    case 'breadcrumb':
+      return (
+        <Wrapper className="py-4">
+          <nav className="flex items-center gap-2 text-xs font-medium text-gray-500">
+            <a href="/" className="hover:text-blue-600">Home</a>
+            <ChevronRight className="w-3 h-3" />
+            <a href="/blog" className="hover:text-blue-600">Blog</a>
+            <ChevronRight className="w-3 h-3" />
+            <span className="text-gray-900 dark:text-white truncate">{props.current || 'Current Article'}</span>
+          </nav>
+        </Wrapper>
+      );
+
+    case 'pro_tip':
+      return (
+        <Wrapper className="py-6">
+          <div className="relative overflow-hidden rounded-3xl p-8 bg-gradient-to-br from-indigo-600 via-purple-600 to-primary-600 text-white shadow-2xl group/protip">
+            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/protip:opacity-20 transition-opacity">
+              <Sparkles className="w-24 h-24 rotate-12" />
+            </div>
+            <div className="relative z-10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
+                  <Lightbulb className="w-6 h-6 text-amber-300" />
+                </div>
+                <span className="text-sm font-black uppercase tracking-widest text-indigo-100">Pro Tip</span>
+              </div>
+              <h4 className="text-2xl font-black mb-3 leading-tight">{props.title || 'Master the Technique'}</h4>
+              <p className="text-indigo-50 leading-relaxed font-medium">
+                {props.content || 'Implement this strategy to see immediate results in your postpartum recovery and baby bonding.'}
+              </p>
+            </div>
+          </div>
+        </Wrapper>
+      );
+
+    case 'comparison':
+      const options = props.options || [];
+      return (
+        <Wrapper className="py-8">
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl p-8 shadow-xl">
+             <h4 className="text-2xl font-black text-gray-900 dark:text-white mb-8 text-center">{props.title || 'Direct Comparison'}</h4>
+             <div className="grid md:grid-cols-2 gap-8 relative">
+                <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px bg-gray-100 dark:bg-gray-800 -translate-x-1/2" />
+                {options.map((opt: any, i: number) => (
+                  <div key={i} className="space-y-4">
+                    <h5 className={cn("text-xl font-bold uppercase tracking-tight", i === 0 ? "text-blue-600" : "text-purple-600")}>{opt.name}</h5>
+                    <ul className="space-y-3">
+                      {opt.features?.map((feat: string, j: number) => (
+                        <li key={j} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
+                          <CheckCircle className="w-4 h-4 mt-0.5 shrink-0 text-gray-300" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+             </div>
+          </div>
+        </Wrapper>
+      );
+
+    case 'trust_badges':
+      return (
+        <Wrapper className="py-4">
+          <div className="flex flex-wrap justify-center gap-6 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
+            {props.badges?.map((badge: any, i: number) => (
+              <div key={i} className="flex flex-col items-center gap-2">
+                <div className="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                  <BadgeCheck className="w-6 h-6 text-gray-400" />
+                </div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-gray-500">{badge.label}</span>
+              </div>
+            )) || (
+              <div className="text-xs text-gray-400">Trusted by Medical Professionals & Leading Universities</div>
+            )}
+          </div>
+        </Wrapper>
+      );
+
+    case 'bento_grid':
+      return (
+        <Wrapper className="py-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-4 h-[500px]">
+            {props.items?.slice(0, 4).map((item: any, i: number) => (
+              <div key={i} className={cn(
+                "rounded-3xl p-6 flex flex-col justify-end transition-all hover:scale-[1.02] cursor-pointer shadow-lg",
+                i === 0 ? "md:col-span-2 md:row-span-2 bg-gradient-to-br from-blue-600 to-indigo-700 text-white" : 
+                i === 1 ? "md:col-span-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700" :
+                i === 2 ? "bg-purple-600 text-white" : "bg-gray-900 text-white"
+              )}>
+                <h5 className="font-bold text-lg mb-1">{item.title}</h5>
+                <p className="text-xs opacity-80">{item.description}</p>
+              </div>
+            )) || <div className="col-span-4 flex items-center justify-center border-2 border-dashed rounded-3xl text-gray-400">Add bento items</div>}
+          </div>
+        </Wrapper>
+      );
+
+    case 'container':
+      return (
+        <Wrapper className="py-4">
+          <div className={cn(
+            "max-w-4xl mx-auto rounded-3xl",
+            props.background ? `bg-[${props.background}]` : "bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800",
+            props.padding || "p-8"
+          )}>
+            {props.children || renderChildBlock?.(block.id, 0)}
+          </div>
         </Wrapper>
       );
 

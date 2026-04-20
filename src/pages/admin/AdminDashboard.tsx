@@ -5,7 +5,7 @@ import {
   LayoutDashboard, BookOpen, Users, DollarSign, MessageSquare,
   Video, Award, Mail, Settings, ChevronRight, TrendingUp,
   TrendingDown, ArrowUpRight, Bell, Search, Menu, X, Workflow,
-  LayoutTemplate, Sun, Moon, Ticket, BarChart3, LogOut, User, ChevronDown, FileText
+  LayoutTemplate, Sun, Moon, Ticket, BarChart3, LogOut, User, ChevronDown, FileText, Layers
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -24,6 +24,7 @@ const sidebarItems = [
   { id: 'site-builder', label: 'Site Builder', icon: LayoutTemplate, path: '/admin/site-builder' },
   { id: 'blogs', label: 'Blog', icon: FileText, path: '/admin/blogs' },
   { id: 'courses', label: 'Course Catalog', icon: BookOpen, path: '/admin/courses' },
+  { id: 'learning-paths', label: 'Learning Paths', icon: Layers, path: '/admin/learning-paths' },
   { id: 'course-analytics', label: 'Course Analytics', icon: BarChart3, path: '/admin/analytics/courses' },
   { id: 'users', label: 'Users & Staff', icon: Users, path: '/admin/users' },
   { id: 'payments', label: 'Sales & Revenue', icon: DollarSign, path: '/admin/payments' },
