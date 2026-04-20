@@ -26,6 +26,21 @@ export const getWebinars = async (filters?: {
   }));
 };
 
+export const getWebinarBySlug = async (slug: string) => {
+  const { data, error } = await supabase
+    .from("webinars")
+    .select("*, speakers:webinar_speakers(*), agenda:webinar_agenda(*), registrations:webinar_registrations(count)")
+    .eq("slug", slug)
+    .single();
+  if (error) throw error;
+  return {
+    ...data,
+    registered: data.registrations?.[0]?.count || 0,
+    speakers: data.speakers || [],
+    agenda: (data.agenda || []).sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0)),
+  };
+};
+
 export const getWebinar = async (webinarId: string) => {
   const { data, error } = await supabase
     .from("webinars")
@@ -45,6 +60,7 @@ export const createWebinar = async (webinar: {
   title: string;
   description?: string;
   type?: string;
+  access_type?: string;
   status?: string;
   scheduled_at: string;
   duration_minutes?: number;
@@ -52,30 +68,36 @@ export const createWebinar = async (webinar: {
   banner_url?: string;
   thumbnail_url?: string;
   price?: number;
+  is_paid?: boolean;
   host_id?: string;
-  created_by?: string;
+  video_url?: string;
 }) => {
+  const slug = webinar.title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
   const payload: Record<string, any> = {
     title: webinar.title,
+    slug,
     description: webinar.description,
-    type: webinar.type || "free",
-    status: webinar.status || "upcoming",
+    type: webinar.type || "live",
+    access_type: webinar.access_type || "free",
+    status: webinar.status || "scheduled",
     scheduled_at: webinar.scheduled_at,
     duration_minutes: webinar.duration_minutes ?? 60,
     max_attendees: webinar.max_attendees ?? 500,
-    price: webinar.price ?? null,
+    price: webinar.price ?? 0,
+    is_paid: webinar.is_paid ?? false,
     banner_url: webinar.banner_url,
     thumbnail_url: webinar.thumbnail_url,
     host_id: webinar.host_id,
-    created_by: webinar.created_by,
+    video_url: webinar.video_url,
     updated_at: new Date().toISOString(),
   };
 
   const { data, error } = await supabase
     .from("webinars")
     .insert(payload)
-    .select('id, title, slug, description, scheduled_at, duration_minutes, host_id, status, created_at')
+    .select()
     .single();
+    
   if (error) throw error;
   return data;
 };
@@ -85,7 +107,7 @@ export const updateWebinar = async (webinarId: string, updates: Record<string, a
     .from("webinars")
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq("id", webinarId)
-    .select('id, title, slug, description, scheduled_at, duration_minutes, host_id, status, updated_at')
+    .select()
     .single();
   if (error) throw error;
   return data;
@@ -98,10 +120,10 @@ export const deleteWebinar = async (webinarId: string) => {
 
 //  Registration 
 
-export const registerForWebinar = async (webinarId: string, userId: string) => {
+export const registerForWebinar = async (webinarId: string, userId: string, paymentStatus: 'pending' | 'paid' | 'free' = 'free') => {
   const { data: existing } = await supabase
     .from("webinar_registrations")
-    .select("id")
+    .select("id, payment_status")
     .eq("webinar_id", webinarId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -113,9 +135,10 @@ export const registerForWebinar = async (webinarId: string, userId: string) => {
     .insert({
       webinar_id: webinarId,
       user_id: userId,
+      payment_status: paymentStatus,
       registered_at: new Date().toISOString(),
     })
-    .select('id, webinar_id, user_id, registered_at')
+    .select()
     .single();
   if (error) throw error;
   return data;
@@ -143,11 +166,11 @@ export const getRegistrations = async (webinarId: string) => {
 export const isRegistered = async (webinarId: string, userId: string) => {
   const { data } = await supabase
     .from("webinar_registrations")
-    .select("id")
+    .select("id, payment_status")
     .eq("webinar_id", webinarId)
     .eq("user_id", userId)
     .maybeSingle();
-  return !!data;
+  return data;
 };
 
 //  Speakers 

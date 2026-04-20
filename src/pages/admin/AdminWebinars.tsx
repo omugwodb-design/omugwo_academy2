@@ -22,13 +22,16 @@ export const AdminWebinars: React.FC = () => {
   // Form state
   const [formTitle, setFormTitle] = useState('');
   const [formDesc, setFormDesc] = useState('');
-  const [formType, setFormType] = useState('free');
+  const [formType, setFormType] = useState('live');
+  const [formAccessType, setFormAccessType] = useState('free');
   const [formDate, setFormDate] = useState('');
   const [formTime, setFormTime] = useState('');
   const [formDuration, setFormDuration] = useState('60');
   const [formCapacity, setFormCapacity] = useState('500');
   const [formPrice, setFormPrice] = useState('');
+  const [formVideoUrl, setFormVideoUrl] = useState('');
   const [formBanner, setFormBanner] = useState('');
+  const [formIsFeatured, setFormIsFeatured] = useState(false);
   const [bannerMode, setBannerMode] = useState<'upload' | 'url'>('upload');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -49,8 +52,9 @@ export const AdminWebinars: React.FC = () => {
 
   const openCreate = () => {
     setEditingWebinar(null);
-    setFormTitle(''); setFormDesc(''); setFormType('free'); setFormDate('');
+    setFormTitle(''); setFormDesc(''); setFormType('free');    setFormDate('');
     setFormTime(''); setFormDuration('60'); setFormCapacity('500'); setFormPrice(''); setFormBanner('');
+    setFormIsFeatured(false);
     setBannerMode('upload');
     setShowModal(true);
   };
@@ -58,10 +62,14 @@ export const AdminWebinars: React.FC = () => {
   const openEdit = (w: any) => {
     setEditingWebinar(w);
     setFormTitle(w.title || ''); setFormDesc(w.description || '');
-    setFormType(w.is_free ? 'free' : 'paid'); setFormDate(w.scheduled_at || '');
+    setFormType(w.type || 'live');
+    setFormAccessType(w.access_type || (w.is_free ? 'free' : 'paid'));
+    setFormDate(w.scheduled_at || '');
     setFormTime(w.time || ''); setFormDuration(String(w.duration_minutes || 60));
     setFormCapacity(String(w.max_attendees || 500)); setFormPrice(String(w.price || ''));
     setFormBanner(w.thumbnail_url || w.banner_url || '');
+    setFormVideoUrl(w.video_url || '');
+    setFormIsFeatured(w.is_featured_in_menu || false);
     setBannerMode(w.thumbnail_url || w.banner_url ? 'url' : 'upload');
     setShowModal(true);
   };
@@ -73,22 +81,35 @@ export const AdminWebinars: React.FC = () => {
       const scheduledAt = formDate ? new Date(formDate).toISOString() : '';
       if (editingWebinar) {
         await updateWebinar(editingWebinar.id, {
-          title: formTitle, description: formDesc, is_free: formType === 'free',
-          scheduled_at: scheduledAt, duration_minutes: parseInt(formDuration) || 60,
-          max_attendees: parseInt(formCapacity) || 500, price: formPrice ? parseFloat(formPrice) : null,
+          title: formTitle, 
+          description: formDesc, 
+          type: formType,
+          access_type: formAccessType,
+          is_paid: formAccessType === 'paid',
+          scheduled_at: scheduledAt, 
+          duration_minutes: parseInt(formDuration) || 60,
+          max_attendees: parseInt(formCapacity) || 500, 
+          price: formPrice ? parseFloat(formPrice) : 0,
           thumbnail_url: formBanner,
+          video_url: formVideoUrl,
+          is_featured_in_menu: formIsFeatured
         });
         toast.success('Webinar updated');
       } else {
         await createWebinar({
           title: formTitle,
           description: formDesc,
-          type: formType === 'free' ? 'free' : 'paid',
-          scheduled_at: scheduledAt, duration_minutes: parseInt(formDuration) || 60,
-          max_attendees: parseInt(formCapacity) || 500, price: formPrice ? parseFloat(formPrice) : undefined,
+          type: formType,
+          access_type: formAccessType,
+          is_paid: formAccessType === 'paid',
+          scheduled_at: scheduledAt, 
+          duration_minutes: parseInt(formDuration) || 60,
+          max_attendees: parseInt(formCapacity) || 500, 
+          price: formPrice ? parseFloat(formPrice) : 0,
           thumbnail_url: formBanner,
+          video_url: formVideoUrl,
           host_id: user?.id || undefined,
-          created_by: user?.id || undefined,
+          is_featured_in_menu: formIsFeatured
         });
         toast.success('Webinar created');
       }
@@ -150,8 +171,9 @@ export const AdminWebinars: React.FC = () => {
             <div className="relative aspect-video">
               <img src={w.banner_url || w.thumbnail_url || 'https://images.unsplash.com/photo-1591115765373-520b7a217294?auto=format&fit=crop&q=80&w=800'} alt={w.title} className="w-full h-full object-cover" />
               <div className="absolute top-3 left-3 flex gap-2">
-                <Badge variant={statusColor(w.status)} size="sm">{(w.status || 'draft').toUpperCase()}</Badge>
-                {w.type === 'paid' && w.price && <Badge size="sm">₦{Number(w.price).toLocaleString()}</Badge>}
+                 <Badge variant={statusColor(w.status)} size="sm">{(w.status || 'draft').toUpperCase()}</Badge>
+                 {w.is_featured_in_menu && <Badge variant="warning" size="sm">FEATURED IN MENU</Badge>}
+                 {w.type === 'paid' && w.price && <Badge size="sm">₦{Number(w.price).toLocaleString()}</Badge>}
                 {w.type === 'free' && <Badge variant="warning" size="sm">FREE</Badge>}
               </div>
             </div>
@@ -203,10 +225,19 @@ export const AdminWebinars: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div><label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">Type</label>
                   <select className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm outline-none" value={formType} onChange={e => setFormType(e.target.value)}>
-                    <option value="free">Free</option><option value="paid">Paid</option><option value="members_only">Members Only</option><option value="cohort">Cohort</option>
+                    <option value="live">Live Stream</option>
+                    <option value="recorded">Recorded / Replay</option>
                   </select>
                 </div>
-                {formType === 'paid' && <div><label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">Price (₦)</label><Input type="number" value={formPrice} onChange={e => setFormPrice(e.target.value)} placeholder="5000" /></div>}
+                <div><label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">Access</label>
+                  <select className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl text-sm outline-none" value={formAccessType} onChange={e => setFormAccessType(e.target.value)}>
+                    <option value="free">Free</option><option value="paid">Paid</option><option value="members_only">Members Only</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {formAccessType === 'paid' && <div><label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">Price (₦)</label><Input type="number" value={formPrice} onChange={e => setFormPrice(e.target.value)} placeholder="5000" /></div>}
+                {formType === 'recorded' && <div className={formAccessType !== 'paid' ? 'col-span-2' : ''}><label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">Recording URL</label><Input value={formVideoUrl} onChange={e => setFormVideoUrl(e.target.value)} placeholder="Vimeo/YouTube URL" /></div>}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div><label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">Date</label><Input type="date" value={formDate} onChange={e => setFormDate(e.target.value)} /></div>
@@ -253,6 +284,17 @@ export const AdminWebinars: React.FC = () => {
                     <img src={formBanner} alt="Banner preview" className="w-full h-24 object-cover" />
                   </div>
                 )}
+              </div>
+              <div className="pt-2">
+                <label className="flex items-center gap-2 cursor-pointer group">
+                  <input 
+                    type="checkbox" 
+                    checked={formIsFeatured}
+                    onChange={e => setFormIsFeatured(e.target.checked)}
+                    className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" 
+                  />
+                  <span className="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-primary-600 transition-colors">Feature in Website Mega Menu</span>
+                </label>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">

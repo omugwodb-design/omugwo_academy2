@@ -16,7 +16,8 @@ import {
   Login, Register, ForgotPassword, ResetPassword, PremiumLearningExperience, Community, Webinars,
   Contact, Blog, BlogPost, Podcast, Cart, Checkout, CheckoutSuccess,
   Certificate, VerifyCertificate, PrivacyPolicy, TermsOfService,
-  RefundPolicy, Team, Careers, DynamicSitePage, SmartHome, CompleteAccount, InvitePage
+  RefundPolicy, Team, Careers, DynamicSitePage, SmartHome, CompleteAccount, InvitePage,
+  LearningPathDetail
 } from './pages/index';
 import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './pages/courses/index';
 import {
@@ -112,6 +113,9 @@ export const App: React.FC = () => {
 
                   {/* Public Course Detail Page */}
                   <Route path="/courses/:courseId" element={<CourseDetail />} />
+
+                  {/* Learning Path Detail Page */}
+                  <Route path="/learning-paths/:slug" element={<LearningPathDetail />} />
 
                   {/* Course Student Preview (Instructor/Admin) */}
                   <Route element={<ProtectedRoute allowedRoles={['instructor', 'admin', 'super_admin']} />}>

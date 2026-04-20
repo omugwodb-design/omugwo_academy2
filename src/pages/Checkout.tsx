@@ -23,6 +23,9 @@ const testimonials = [
 
 export const Checkout: React.FC = () => {
   const { courseId } = useParams<{ courseId: string }>();
+  const query = new URLSearchParams(window.location.search);
+  const webinarId = query.get('webinarId');
+  const pathId = query.get('pathId');
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const { items, addCourse } = useCartStore();
@@ -62,6 +65,49 @@ export const Checkout: React.FC = () => {
     const loadCourses = async () => {
       try {
         setIsLoadingCourses(true);
+        // Load Webinar if applicable
+        if (webinarId) {
+          const { data: webinarData, error: webinarError } = await supabase
+            .from('webinars')
+            .select('id, title, price, thumbnail_url, banner_url, slug')
+            .eq('id', webinarId)
+            .single();
+
+          if (!webinarError && webinarData) {
+            setCourses([{
+              id: webinarData.id,
+              title: webinarData.title,
+              price: webinarData.price || 0,
+              thumbnail_url: webinarData.thumbnail_url || webinarData.banner_url,
+              slug: webinarData.slug,
+              isWebinar: true
+            }]);
+            setIsLoadingCourses(false);
+            return;
+          }
+        }
+
+        // Load Learning Path Bundle if applicable
+        if (pathId) {
+          const { data: lpData, error: lpError } = await supabase
+            .from('learning_paths')
+            .select('id, title, price, original_price')
+            .eq('id', pathId)
+            .single();
+
+          if (!lpError && lpData) {
+            setCourses([{
+              id: lpData.id,
+              title: lpData.title,
+              price: lpData.price || 0,
+              thumbnail_url: '', 
+              isBundle: true
+            }]);
+            setIsLoadingCourses(false);
+            return;
+          }
+        }
+
         const ids = items.map((i) => i.courseId).filter(Boolean);
         if (ids.length === 0) {
           setCourses([]);
@@ -202,9 +248,11 @@ export const Checkout: React.FC = () => {
         }
 
         // Navigate to success page for logged-in users
-        navigate(
-          `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=FREE_ORDER&paymentId=`
-        );
+        const successUrl = webinarId 
+          ? `/webinars` 
+          : `/checkout/success?courseId=${encodeURIComponent(courses[0].id)}&ref=FREE_ORDER&paymentId=`;
+        
+        navigate(successUrl);
         return;
       }
 
@@ -214,7 +262,8 @@ export const Checkout: React.FC = () => {
         currency: 'NGN',
         metadata: {
           userId: user.id,
-          courseIds: courses.map((c) => c.id),
+          courseIds: !webinarId ? courses.map((c) => c.id) : [],
+          webinarId: webinarId || null,
           couponCode: appliedCoupon?.code || null,
           discount: discount || 0,
         },

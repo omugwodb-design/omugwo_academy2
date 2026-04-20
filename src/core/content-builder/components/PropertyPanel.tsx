@@ -2,7 +2,7 @@ import React from 'react';
 import { useBuilder } from '../store/builderStore';
 import { 
   Type, Palette, Layout, MousePointer, Box,
-  ChevronDown, ChevronRight, Image, Link, Settings
+  ChevronDown, ChevronRight, Image, Link, Settings, X
 } from 'lucide-react';
 
 interface PropertyPanelProps {
@@ -45,62 +45,78 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({ className = '' }) 
   ];
 
   return (
-    <div className={`w-80 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 h-full flex flex-col ${className}`}>
+    <div className={`w-80 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 h-full flex flex-col shadow-2xl z-40 ${className}`}>
       {/* Header */}
-      <div className="p-4 border-b border-gray-200 dark:border-gray-800">
-        <div className="flex items-center gap-2 mb-1">
-          <Box className="w-5 h-5 text-primary-600" />
-          <h2 className="font-semibold text-gray-900 dark:text-white capitalize">
-            {selectedBlock.type.replace(/_/g, ' ')}
-          </h2>
+      <div className="p-5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-800/20">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 bg-primary-100 dark:bg-primary-900/30 rounded-lg">
+              <Box className="w-4 h-4 text-primary-600" />
+            </div>
+            <h2 className="font-bold text-gray-900 dark:text-white capitalize tracking-tight">
+              {selectedBlock.type.replace(/_/g, ' ')}
+            </h2>
+          </div>
+          <button className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded">
+            <Settings className="w-4 h-4 text-gray-400" />
+          </button>
         </div>
-        <p className="text-xs text-gray-500">ID: {selectedBlockId?.slice(0, 8)}...</p>
+        <div className="flex items-center gap-2 text-[10px] font-mono text-gray-400 uppercase tracking-widest">
+          <span>Block ID:</span>
+          <span className="bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded italic lowercase">{selectedBlockId?.slice(0, 8)}</span>
+        </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-800">
+      <div className="flex px-2 pt-2 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
         {tabs.map((tab) => {
           const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-colors ${
-                activeTab === tab.id
-                  ? 'text-primary-600 border-b-2 border-primary-600'
-                  : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+              className={`flex-1 flex flex-col items-center gap-1.5 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-all relative ${
+                isActive
+                  ? 'text-primary-600'
+                  : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-4 h-4 ${isActive ? 'scale-110' : ''} transition-transform`} />
               {tab.label}
+              {isActive && (
+                <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary-600 rounded-t-full" />
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
-        {activeTab === 'content' && (
-          <ContentTab 
-            block={selectedBlock} 
-            onUpdate={(content) => updateBlockContent(selectedBlock.id, content)}
-          />
-        )}
-        {activeTab === 'style' && (
-          <StyleTab 
-            block={selectedBlock} 
-            onUpdate={(styles) => updateBlockStyles(selectedBlock.id, styles)}
-          />
-        )}
-        {activeTab === 'layout' && (
-          <LayoutTab 
-            block={selectedBlock} 
-            onUpdate={(styles) => updateBlockStyles(selectedBlock.id, styles)}
-          />
-        )}
-        {activeTab === 'advanced' && (
-          <AdvancedTab block={selectedBlock} />
-        )}
+      {/* Content Scroll Area */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar">
+        <div className="p-5 space-y-6">
+          {activeTab === 'content' && (
+            <ContentTab 
+              block={selectedBlock} 
+              onUpdate={(content) => updateBlockContent(selectedBlock.id, content)}
+            />
+          )}
+          {activeTab === 'style' && (
+            <StyleTab 
+              block={selectedBlock} 
+              onUpdate={(styles) => updateBlockStyles(selectedBlock.id, styles)}
+            />
+          )}
+          {activeTab === 'layout' && (
+            <LayoutTab 
+              block={selectedBlock} 
+              onUpdate={(styles) => updateBlockStyles(selectedBlock.id, styles)}
+            />
+          )}
+          {activeTab === 'advanced' && (
+            <AdvancedTab block={selectedBlock} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -108,7 +124,7 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({ className = '' }) 
 
 // Content Tab
 const ContentTab: React.FC<{ block: any; onUpdate: (content: any) => void }> = ({ block, onUpdate }) => {
-  const contentFields: Record<string, { label: string; type: 'text' | 'textarea' | 'url' | 'number' | 'select' }> = {
+  const contentFields: Record<string, { label: string; type: 'text' | 'textarea' | 'url' | 'number' | 'select' | 'color' | 'icon' }> = {
     text: { label: 'Text', type: 'textarea' },
     heading: { label: 'Heading', type: 'text' },
     subheading: { label: 'Subheading', type: 'text' },
@@ -119,51 +135,145 @@ const ContentTab: React.FC<{ block: any; onUpdate: (content: any) => void }> = (
     buttonText: { label: 'Button Text', type: 'text' },
     buttonUrl: { label: 'Button URL', type: 'url' },
     author: { label: 'Author', type: 'text' },
+    title: { label: 'Title', type: 'text' },
+    subtitle: { label: 'Subtitle', type: 'text' },
+    description: { label: 'Description', type: 'textarea' },
+    name: { label: 'Name', type: 'text' },
+    price: { label: 'Price', type: 'text' },
+    period: { label: 'Period (e.g. /mo)', type: 'text' },
+    ctaText: { label: 'CTA Text', type: 'text' },
+    ctaUrl: { label: 'CTA URL', type: 'url' },
+    bio: { label: 'Bio', type: 'textarea' },
+    embedCode: { label: 'Embed Code', type: 'textarea' },
+    code: { label: 'Code', type: 'textarea' },
+    language: { label: 'Language', type: 'text' },
+    address: { label: 'Address', type: 'text' },
+    date: { label: 'Date/Label', type: 'text' },
+    label: { label: 'Label', type: 'text' },
+    placeholder: { label: 'Placeholder', type: 'text' },
+    icon: { label: 'Icon (Lucide name)', type: 'text' },
+    iconColor: { label: 'Icon Color', type: 'color' },
+    iconBgColor: { label: 'Icon Bg Color', type: 'color' },
+    innerBgColor: { label: 'Inner Color', type: 'color' },
+    innerTextColor: { label: 'Inner Text Color', type: 'color' },
+    primaryColor: { label: 'Primary Color', type: 'color' },
+    secondaryColor: { label: 'Secondary Color', type: 'color' },
+    accentColor: { label: 'Accent Color', type: 'color' },
+    authorImage: { label: 'Author Image URL', type: 'url' },
+    avatar: { label: 'Avatar URL', type: 'url' },
+    imageUrl: { label: 'Image URL', type: 'url' },
+  };
+
+  const renderField = (key: string, value: any, onChange: (val: any) => void) => {
+    const field = contentFields[key];
+    if (!field && typeof value !== 'object') return null;
+
+    if (Array.isArray(value)) {
+      return (
+        <div key={key} className="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+          <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{key} Items</h4>
+          {value.map((item, index) => (
+            <div key={index} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono text-gray-400">Item #{index + 1}</span>
+                <button 
+                  onClick={() => {
+                    const newValue = [...value];
+                    newValue.splice(index, 1);
+                    onChange(newValue);
+                  }}
+                  className="text-red-500 hover:text-red-600 p-1"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+              {Object.entries(item).map(([iKey, iValue]) => {
+                if (iKey === 'fields' && typeof iValue === 'object' && iValue !== null) {
+                  return Object.entries(iValue).map(([fKey, fValue]) => (
+                    renderField(fKey, fValue, (newVal) => {
+                      const newValue = [...value];
+                      newValue[index] = { ...item, fields: { ...iValue, [fKey]: newVal } };
+                      onChange(newValue);
+                    })
+                  ));
+                }
+                if (typeof iValue === 'object') return null;
+                return renderField(iKey, iValue, (newVal) => {
+                  const newValue = [...value];
+                  newValue[index] = { ...item, [iKey]: newVal };
+                  onChange(newValue);
+                });
+              })}
+            </div>
+          ))}
+          <button 
+            onClick={() => onChange([...value, { id: Math.random().toString(36).substr(2, 9), title: 'New Item', content: 'New Content', fields: {} }])}
+            className="w-full py-2 px-3 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-500 hover:border-primary-500 hover:text-primary-500 transition-all font-bold"
+          >
+            + Add {key.slice(0, -1)}
+          </button>
+        </div>
+      );
+    }
+
+    if (!field) return null;
+
+    return (
+      <div key={key}>
+        <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 uppercase tracking-tight">
+          {field.label}
+        </label>
+        {field.type === 'textarea' ? (
+          <textarea
+            value={value as string}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.currentTarget.value)}
+            rows={3}
+            className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+          />
+        ) : field.type === 'color' ? (
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={value as string || '#000000'}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.currentTarget.value)}
+              className="w-10 h-10 rounded-xl border border-gray-200 dark:border-gray-700 cursor-pointer overflow-hidden p-0"
+            />
+            <input
+              type="text"
+              value={value as string || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.currentTarget.value)}
+              className="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-mono"
+            />
+          </div>
+        ) : (
+          <input
+            type={field.type === 'number' ? 'number' : 'text'}
+            value={value as string}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.currentTarget.value)}
+            className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+          />
+        )}
+      </div>
+    );
   };
 
   return (
-    <div className="space-y-4">
-      {Object.entries(block.content).map(([key, value]) => {
-        const field = contentFields[key];
-        if (!field) return null;
-
-        return (
-          <div key={key}>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              {field.label}
-            </label>
-            {field.type === 'textarea' ? (
-              <textarea
-                value={value as string}
-                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onUpdate({ [key]: e.currentTarget.value })}
-                rows={3}
-                className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            ) : (
-              <input
-                type={field.type === 'number' ? 'number' : 'text'}
-                value={value as string}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ [key]: e.currentTarget.value })}
-                className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            )}
-          </div>
-        );
-      })}
+    <div className="space-y-5">
+      {Object.entries(block.content).map(([key, value]) => renderField(key, value, (val) => onUpdate({ [key]: val })))}
 
       {/* Quick Actions */}
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
-        <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
+      <div className="pt-6 border-t border-gray-100 dark:border-gray-800">
+        <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">
           Quick Actions
         </h4>
         <div className="grid grid-cols-2 gap-2">
           {block.type === 'image' && (
-            <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+            <button className="flex items-center justify-center gap-2 px-3 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-900/20 transition-all">
               <Image className="w-4 h-4" />
               Replace
             </button>
           )}
-          <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+          <button className="flex items-center justify-center gap-2 px-3 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-900/20 transition-all">
             <Link className="w-4 h-4" />
             Add Link
           </button>
@@ -242,34 +352,89 @@ const StyleTab: React.FC<{ block: any; onUpdate: (styles: any) => void }> = ({ b
         </div>
       </div>
 
-      {/* Colors Section */}
+      {/* Background Section */}
       <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
         <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
           Background
         </h4>
         
-        <div>
-          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">Background Color</label>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={styles.backgroundColor || '#ffffff'}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ backgroundColor: e.currentTarget.value })}
-              className="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 cursor-pointer"
-            />
-            <input
-              type="text"
-              value={styles.backgroundColor || '#ffffff'}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ backgroundColor: e.currentTarget.value })}
-              className="flex-1 px-2 py-1.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs"
-            />
-            <button
-              onClick={() => onUpdate({ backgroundColor: undefined })}
-              className="px-2 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
-            >
-              Clear
-            </button>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">Background Color</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={styles.backgroundColor || '#ffffff'}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ backgroundColor: e.currentTarget.value })}
+                className="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 cursor-pointer"
+              />
+              <input
+                type="text"
+                value={styles.backgroundColor || '#ffffff'}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ backgroundColor: e.currentTarget.value })}
+                className="flex-1 px-2 py-1.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs px-2"
+              />
+              <button
+                onClick={() => onUpdate({ backgroundColor: undefined })}
+                className="px-2 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+              >
+                Clear
+              </button>
+            </div>
           </div>
+
+          <div>
+            <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-2">
+              <Image className="w-3 h-3" />
+              Background Image URL
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="https://..."
+                value={styles.backgroundImage || ''}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ backgroundImage: e.currentTarget.value })}
+                className="flex-1 px-2 py-1.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs"
+              />
+              {styles.backgroundImage && (
+                <button
+                  onClick={() => onUpdate({ backgroundImage: undefined })}
+                  className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded border border-red-100"
+                >
+                   <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {styles.backgroundImage && (
+            <div className="grid grid-cols-2 gap-3 pb-2">
+              <div>
+                <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">Size</label>
+                <select
+                  value={styles.backgroundSize || 'cover'}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onUpdate({ backgroundSize: e.currentTarget.value })}
+                  className="w-full px-2 py-1.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs"
+                >
+                  <option value="cover">Cover</option>
+                  <option value="contain">Contain</option>
+                  <option value="auto">Auto</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">Position</label>
+                <select
+                  value={styles.backgroundPosition || 'center'}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onUpdate({ backgroundPosition: e.currentTarget.value })}
+                  className="w-full px-2 py-1.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded text-xs"
+                >
+                  <option value="center">Center</option>
+                  <option value="top">Top</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -489,12 +654,87 @@ const StyleTab: React.FC<{ block: any; onUpdate: (styles: any) => void }> = ({ b
 // Layout Tab
 const LayoutTab: React.FC<{ block: any; onUpdate: (styles: any) => void }> = ({ block, onUpdate }) => {
   const styles = block.styles || {};
+  const meta = block.meta || {};
+  const { updateBlock } = useBuilder();
+
+  const handleLayoutModeToggle = (mode: 'structured' | 'freeform') => {
+    updateBlock(block.id, { 
+      meta: { ...meta, layoutMode: mode },
+      styles: { 
+        ...styles, 
+        position: mode === 'freeform' ? 'absolute' : 'relative',
+        left: mode === 'freeform' ? (styles.left || '0px') : undefined,
+        top: mode === 'freeform' ? (styles.top || '0px') : undefined,
+      } 
+    });
+  };
 
   return (
     <div className="space-y-4">
+      {/* Layout Mode Canvas Controls */}
       <div>
         <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
-          Width & Height
+          Design Canvas Mode
+        </h4>
+        <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-4">
+          <button
+            onClick={() => handleLayoutModeToggle('structured')}
+            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors ${
+              meta.layoutMode !== 'freeform'
+                ? 'bg-white dark:bg-gray-700 text-primary-600 shadow-sm'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+            }`}
+          >
+            Structured
+          </button>
+          <button
+            onClick={() => handleLayoutModeToggle('freeform')}
+            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors ${
+              meta.layoutMode === 'freeform'
+                ? 'bg-white dark:bg-gray-700 text-primary-600 shadow-sm'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+            }`}
+          >
+            Freeform
+          </button>
+        </div>
+
+        {meta.layoutMode === 'freeform' && (
+          <div className="grid grid-cols-2 gap-3 mb-4 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <div>
+              <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">X Position</label>
+              <input
+                type="text"
+                value={styles.left || '0px'}
+                onChange={(e) => onUpdate({ left: e.currentTarget.value })}
+                className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">Y Position</label>
+              <input
+                type="text"
+                value={styles.top || '0px'}
+                onChange={(e) => onUpdate({ top: e.currentTarget.value })}
+                className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1.5">Z-Index</label>
+              <input
+                type="number"
+                value={styles.zIndex || 0}
+                onChange={(e) => onUpdate({ zIndex: parseInt(e.currentTarget.value) })}
+                className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
+        <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
+          Dimensions
         </h4>
         
         <div className="space-y-3">

@@ -12,6 +12,14 @@ import { useAuthStore } from '../../stores/authStore';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 import { NotificationBell } from '../notifications/NotificationBell';
+import * as Lucide from 'lucide-react';
+
+interface LearningPathMenuItem {
+  id: string;
+  title: string;
+  slug: string;
+  icon: string;
+}
 
 interface CourseMenuItem {
   id: string;
@@ -31,6 +39,7 @@ const staticNavItems = [
     ],
   },
   { label: 'Webinars', href: '/webinars' },
+  { label: 'Blog', href: '/blog' },
   { label: 'About', href: '/about' },
 ];
 
@@ -39,28 +48,29 @@ export const Header: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [courses, setCourses] = useState<CourseMenuItem[]>([]);
+  const [learningPaths, setLearningPaths] = useState<LearningPathMenuItem[]>([]);
+  const [featuredWebinar, setFeaturedWebinar] = useState<any>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
 
-  // Fetch courses for mega menu
+  // Fetch courses and learning paths for mega menu
   useEffect(() => {
-    const fetchCourses = async () => {
+    const fetchData = async () => {
       try {
-        const { data, error } = await supabase
-          .from('courses')
-          .select('id, title, thumbnail_url, price, category, difficulty_level')
-          .eq('is_published', true)
-          .order('created_at', { ascending: false })
-          .limit(6);
-
-        if (error) throw error;
-        setCourses(data || []);
+        // Fetch Data
+        const { data: pathData } = await supabase.from('learning_paths').select('*').eq('is_active', true).order('sort_order');
+        const { data: courseData } = await supabase.from('courses').select('id, title, thumbnail_url, price, category, difficulty_level').eq('is_published', true).eq('is_featured', true).limit(4);
+        const { data: webinarData } = await supabase.from('webinars').select('*').eq('is_featured_in_menu', true).maybeSingle();
+        
+        setLearningPaths(pathData || []);
+        setCourses(courseData || []);
+        setFeaturedWebinar(webinarData);
       } catch (err) {
-        console.error('Error fetching courses for menu:', err);
+        console.error('Error fetching menu data:', err);
       }
     };
-    fetchCourses();
+    fetchData();
   }, []);
 
   const handleSignOut = async () => {
@@ -94,7 +104,7 @@ export const Header: React.FC = () => {
     <header
       className={cn(
         'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-        isScrolled ? 'bg-white/95 backdrop-blur-md shadow-soft py-3' : 'bg-transparent py-5'
+        isScrolled ? 'bg-white shadow-soft py-3' : 'bg-transparent py-5'
       )}
     >
       <div className="max-w-7xl mx-auto px-4 md:px-8">
@@ -136,29 +146,35 @@ export const Header: React.FC = () => {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 12, scale: 0.98 }}
                     transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-                    className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[720px] bg-white/98 backdrop-blur-xl rounded-[2rem] shadow-[0_32px_120px_-20px_rgba(0,0,0,0.12)] border border-gray-100 overflow-hidden z-50 flex"
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-[720px] bg-white rounded-[2rem] shadow-[0_32px_120px_-20px_rgba(0,0,0,0.12)] border border-gray-100 overflow-hidden z-50 flex"
                   >
                     {/* Left Sidebar: Categories */}
-                    <div className="w-[280px] bg-gray-50/50 border-r border-gray-100 p-6 flex flex-col gap-6">
+                    <div className="w-[280px] bg-gray-50 border-r border-gray-100 p-6 flex flex-col gap-6">
                       <div>
-                        <h4 className="text-[10px] font-black text-primary-600 uppercase tracking-[0.2em] mb-4 opacity-70">Learning Paths</h4>
                         <div className="space-y-0.5">
-                          {[
-                            { label: 'Postnatal Wellness', icon: Heart, color: 'text-rose-500', bg: 'bg-rose-50/50' },
-                            { label: 'The Business of Care', icon: TrendingUp, color: 'text-blue-500', bg: 'bg-blue-50/50' },
-                            { label: 'Tradition & Culture', icon: Sparkles, color: 'text-amber-500', bg: 'bg-amber-50/50' },
-                            { label: 'Certifications', icon: Crown, color: 'text-purple-500', bg: 'bg-purple-50/50' },
-                          ].map((cat) => (
-                            <button 
-                              key={cat.label}
-                              className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white hover:shadow-sm transition-all group text-left"
-                            >
-                              <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-colors", cat.bg)}>
-                                <cat.icon className={cn("w-4 h-4", cat.color)} />
-                              </div>
-                              <span className="text-xs font-bold text-gray-600 group-hover:text-primary-600 transition-colors uppercase tracking-tight">{cat.label}</span>
-                            </button>
-                          ))}
+                          {learningPaths.map((path) => {
+                            const IconComponent = (Lucide as any)[path.icon || 'GraduationCap'] || Lucide.GraduationCap;
+                            return (
+                              <button 
+                                key={path.id}
+                                onClick={() => {
+                                  navigate(`/learning-paths/${path.slug}`);
+                                  setActiveDropdown(null);
+                                }}
+                                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white hover:shadow-sm transition-all group text-left"
+                              >
+                                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary-50/50 group-hover:bg-primary-100 transition-colors">
+                                  <IconComponent className="w-4 h-4 text-primary-600" />
+                                </div>
+                                <span className="text-xs font-bold text-gray-600 group-hover:text-primary-600 transition-colors uppercase tracking-tight line-clamp-1">{path.title}</span>
+                              </button>
+                            );
+                          })}
+                          {learningPaths.length === 0 && (
+                             <div className="p-4 text-center">
+                               <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">No Paths Yet</p>
+                             </div>
+                          )}
                         </div>
                       </div>
 
@@ -166,10 +182,16 @@ export const Header: React.FC = () => {
                         <div className="p-5 rounded-2xl bg-gray-900 text-white relative overflow-hidden group/featured">
                           <div className="absolute top-0 right-0 w-24 h-24 bg-primary-500/20 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
                           <h4 className="text-[9px] font-black text-primary-400 uppercase tracking-widest mb-1">Live Training</h4>
-                          <p className="font-bold text-xs mb-3 leading-tight text-gray-100">Mastering Traditional Recovery</p>
-                          <button className="flex items-center gap-1.5 text-[10px] font-black bg-white text-gray-900 px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors">
-                            JOIN <Play className="w-2.5 h-2.5 fill-current" />
-                          </button>
+                          <p className="font-bold text-xs mb-3 leading-tight text-gray-100 line-clamp-2">
+                            {featuredWebinar?.title || 'Mastering Traditional Recovery'}
+                          </p>
+                          <Link 
+                            to={featuredWebinar ? `/webinars/${featuredWebinar.id}` : '/webinars'}
+                            onClick={() => setActiveDropdown(null)}
+                            className="inline-flex items-center gap-1.5 text-[10px] font-black bg-white text-gray-900 px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors"
+                          >
+                            {featuredWebinar?.status === 'live' ? 'JOIN NOW' : 'LEARN MORE'} <Play className="w-2.5 h-2.5 fill-current" />
+                          </Link>
                         </div>
                       </div>
                     </div>

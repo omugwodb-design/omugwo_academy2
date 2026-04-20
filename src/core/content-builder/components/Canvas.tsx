@@ -3,6 +3,7 @@ import { useBuilder } from '../store/builderStore';
 import { BlockRenderer } from './BlockRenderer';
 import { BLOCKS_BY_MODE } from '../types/blocks';
 import type { UnifiedBlockType } from '../types/blocks';
+import { VisualBlockWrapper } from './VisualBlockWrapper';
 
 interface CanvasProps {
   className?: string;
@@ -211,6 +212,7 @@ export const Canvas: React.FC<CanvasProps> = ({ className = '' }) => {
     addBlock,
     deleteBlock,
     duplicateBlock,
+    updateBlock,
     mode,
     showBlockMenu,
     toggleBlockMenu,
@@ -321,39 +323,21 @@ export const Canvas: React.FC<CanvasProps> = ({ className = '' }) => {
                 </button>
               </div>
             ) : (
-              <div className="space-y-4 p-8">
-                {blocks.map((block, index) => (
-                  <div key={block.id} className="relative group">
-                    {/* Block actions */}
-                    {selectedBlockId === block.id && (
-                      <div className="absolute -right-12 top-0 flex flex-col gap-1">
-                        <button
-                          onClick={() => duplicateBlock(block.id)}
-                          className="p-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
-                          title="Duplicate"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => deleteBlock(block.id)}
-                          className="p-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600"
-                          title="Delete"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    )}
-                    
-                    <BlockRenderer
-                      block={block}
-                      isSelected={selectedBlockId === block.id}
-                      onClick={() => selectBlock(block.id)}
-                    />
-                  </div>
+              <div className="relative min-h-full p-8 transition-all duration-300 pointer-events-auto">
+                {blocks.map((block) => (
+                  <VisualBlockWrapper
+                    key={block.id}
+                    block={block}
+                    isSelected={selectedBlockId === block.id}
+                    onSelect={() => selectBlock(block.id)}
+                    onUpdate={updateBlock}
+                    onDuplicate={() => duplicateBlock(block.id)}
+                    onDelete={() => deleteBlock(block.id)}
+                    snapToGrid={settings.snapToGrid}
+                    gridSize={settings.gridSize}
+                  >
+                    <BlockRenderer block={block} isPreview={false} />
+                  </VisualBlockWrapper>
                 ))}
               </div>
             )}

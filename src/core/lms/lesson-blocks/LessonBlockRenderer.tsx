@@ -1644,18 +1644,6 @@ export const LessonBlockRenderer: React.FC<LessonBlockRendererProps> = ({
         </Wrapper>
       );
 
-    case 'checklist':
-      return (
-        <Wrapper className="py-4">
-          <Checklist
-            title={props.title || 'Action Items'}
-            items={props.items || []}
-            isEditing={isEditing}
-            onUpdate={onUpdate}
-          />
-        </Wrapper>
-      );
-
     default:
       return (
         <Wrapper className="py-4">

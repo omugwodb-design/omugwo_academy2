@@ -149,6 +149,9 @@ export const WebinarSystem: React.FC = () => {
   const [selectedWebinar, setSelectedWebinar] = useState<Webinar | null>(null);
   const [filterType, setFilterType] = useState<'all' | WebinarType>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | WebinarStatus>('all');
+  const [isPreview, setIsPreview] = useState(false);
+
+  const isAdmin = webinarData.user?.role === 'admin' || webinarData.user?.role === 'super_admin';
 
   // Use Supabase data directly
   const liveWebinars: Webinar[] = webinarData.webinars.map((w: any) => ({
@@ -179,12 +182,27 @@ export const WebinarSystem: React.FC = () => {
     return true;
   });
 
-  const handleRegister = async (webinarId: string) => {
-    try {
-      await webinarData.register(webinarId);
-      toast.success('Registered successfully!');
-    } catch {
+  const handleRegister = async (webinar: Webinar) => {
+    if (!webinarData.user) {
       toast.error('Please sign in to register');
+      return;
+    }
+
+    if (webinar.type === 'paid' && webinar.price) {
+      // Redirect to checkout with webinar item in cart or as direct param
+      // For now, let's assume we can pass webinarId to checkout
+      navigate(`/checkout?webinarId=${webinar.id}`);
+      return;
+    }
+
+    try {
+      await webinarData.register(webinar.id);
+      toast.success('Registered successfully!');
+      // Refresh registration status
+      const reg = await webinarData.checkRegistration(webinar.id);
+      setRegistration(reg);
+    } catch {
+      toast.error('Failed to register');
     }
   };
 
@@ -198,11 +216,11 @@ export const WebinarSystem: React.FC = () => {
   }
 
   if (activeView === 'detail' && selectedWebinar) {
-    return <WebinarDetailView webinar={selectedWebinar} onBack={() => setActiveView('list')} onGoLive={() => setActiveView('live')} />;
+    return <WebinarDetailView webinar={selectedWebinar} onBack={() => setActiveView('list')} onGoLive={() => setActiveView('live')} isPreview={isPreview} setIsPreview={setIsPreview} isAdmin={isAdmin} />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pt-20">
       {/* Header */}
       <div className="bg-white border-b">
         <div className="max-w-7xl mx-auto px-4 py-6">
@@ -211,9 +229,11 @@ export const WebinarSystem: React.FC = () => {
               <h1 className="text-2xl font-black text-gray-900">Webinars & Live Events</h1>
               <p className="text-gray-500 mt-1">Learn live from experts and access replays</p>
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-sm font-bold rounded-xl hover:bg-primary-700">
-              <Video className="w-4 h-4" />Create Webinar
-            </button>
+            {isAdmin && (
+              <button className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-sm font-bold rounded-xl hover:bg-primary-700">
+                <Video className="w-4 h-4" />Create Webinar
+              </button>
+            )}
           </div>
 
           {/* Filters */}
@@ -288,10 +308,12 @@ export const WebinarSystem: React.FC = () => {
                       <p className="text-[10px] text-gray-400">{webinar.speakers[0]?.title}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 text-xs text-gray-500">
-                    <Users className="w-3 h-3" />
-                    {webinar.registered}/{webinar.capacity}
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <Users className="w-3 h-3" />
+                      {webinar.registered}/{webinar.capacity}
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -303,18 +325,52 @@ export const WebinarSystem: React.FC = () => {
 };
 
 //  Webinar Detail View 
-const WebinarDetailView: React.FC<{ webinar: Webinar; onBack: () => void; onGoLive: () => void; }> = ({ webinar, onBack, onGoLive }) => {
+const WebinarDetailView: React.FC<{ 
+  webinar: Webinar; 
+  onBack: () => void; 
+  onGoLive: () => void; 
+  isPreview: boolean;
+  setIsPreview: (v: boolean) => void;
+  isAdmin: boolean;
+}> = ({ webinar, onBack, onGoLive, isPreview, setIsPreview, isAdmin }) => {
   const [countdown, setCountdown] = useState({ days: 12, hours: 8, mins: 45, secs: 30 });
+  const webinarData = useWebinarData();
+  const [registration, setRegistration] = useState<any>(null);
+
+  useEffect(() => {
+    if (webinarData.user) {
+      webinarData.checkRegistration(webinar.id).then(setRegistration);
+    }
+  }, [webinar.id, webinarData.user]);
+
+  const hasAccess = isPreview || (registration && (registration.payment_status === 'paid' || registration.payment_status === 'free'));
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pt-20">
       {/* Banner */}
       <div className="relative h-[400px]">
         <img src={webinar.banner} alt={webinar.title} className="w-full h-full object-cover" />
+        <div className="absolute top-0 left-0 right-0 p-8 flex justify-between items-start z-20">
+          <button onClick={onBack} className="bg-black/50 backdrop-blur-md text-white px-4 py-2 rounded-full text-sm font-bold border border-white/20 hover:bg-black/70 transition-all flex items-center gap-2">
+            <ArrowRight className="w-4 h-4 rotate-180" /> Back
+          </button>
+          {isAdmin && (
+            <button 
+              onClick={() => setIsPreview(!isPreview)}
+              className={cn(
+                "px-4 py-2 rounded-full text-sm font-bold border backdrop-blur-md transition-all flex items-center gap-2",
+                isPreview ? "bg-primary-600 text-white border-primary-500" : "bg-white/20 text-white border-white/30 hover:bg-white/30"
+              )}
+            >
+              {isPreview ? <CheckCircle className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {isPreview ? "Exit Preview" : "Preview as Student"}
+            </button>
+          )}
+        </div>
+        
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-8">
           <div className="max-w-4xl mx-auto">
-            <button onClick={onBack} className="text-white/70 text-sm mb-4 hover:text-white">← Back to Webinars</button>
             <div className="flex gap-2 mb-3">
               <span className={cn("px-3 py-1 text-xs font-bold rounded-full", webinar.type === 'free' ? "bg-yellow-400 text-yellow-900" : "bg-white text-gray-700")}>
                 {webinar.type === 'free' ? 'FREE' : `₦${webinar.price?.toLocaleString()}`}
@@ -405,22 +461,42 @@ const WebinarDetailView: React.FC<{ webinar: Webinar; onBack: () => void; onGoLi
                     </div>
                   ))}
                 </div>
-                <button className="w-full mt-4 py-3 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-700 transition-colors">
-                  Register Now — Free
-                </button>
-                <p className="text-xs text-gray-400 text-center mt-2">
-                  {webinar.capacity - webinar.registered} spots remaining
-                </p>
+                {hasAccess ? (
+                  <button onClick={onGoLive} className="w-full mt-4 py-4 bg-primary-600 text-white font-black rounded-2xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-500/30 flex items-center justify-center gap-2">
+                    <Play className="w-5 h-5 fill-current" /> ENTER WEBINAR
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => handleRegister(webinar)}
+                    className="w-full mt-4 py-4 bg-primary-600 text-white font-black rounded-2xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-500/30"
+                  >
+                    {webinar.type === 'paid' ? `REGISTER FOR ₦${webinar.price?.toLocaleString()}` : 'REGISTER NOW — FREE'}
+                  </button>
+                )}
+                {isAdmin && !isPreview && (
+                   <p className="text-xs text-gray-400 text-center mt-3 font-medium">
+                    {webinar.capacity - webinar.registered} spots remaining
+                  </p>
+                )}
               </div>
             )}
 
             {/* Replay */}
             {webinar.status === 'replay' && (
-              <div className="bg-white rounded-2xl p-6 shadow-sm">
-                <h3 className="text-sm font-bold text-gray-900 mb-3">Watch Replay</h3>
-                <button onClick={onGoLive} className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center gap-2">
-                  <Play className="w-5 h-5" />Watch Now
-                </button>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <h3 className="text-sm font-bold text-gray-900 mb-3 tracking-tight">Watch Replay</h3>
+                {hasAccess ? (
+                  <button onClick={onGoLive} className="w-full py-4 bg-primary-600 text-white font-black rounded-2xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-500/30 flex items-center justify-center gap-2">
+                    <Play className="w-5 h-5 fill-current" /> WATCH REPLAY
+                  </button>
+                ) : (
+                   <button 
+                    onClick={() => handleRegister(webinar)}
+                    className="w-full py-4 bg-primary-600 text-white font-black rounded-2xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-500/30"
+                  >
+                    {webinar.type === 'paid' ? `UNLOCK REPLAY — ₦${webinar.price?.toLocaleString()}` : 'UNLOCK REPLAY — FREE'}
+                  </button>
+                )}
                 {webinar.replayExpiry && (
                   <p className="text-xs text-red-500 text-center mt-2 font-medium">
                     â° Expires: {webinar.replayExpiry}
@@ -443,22 +519,24 @@ const WebinarDetailView: React.FC<{ webinar: Webinar; onBack: () => void; onGoLi
             )}
 
             {/* Stats */}
-            <div className="bg-white rounded-2xl p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-gray-900 mb-3">Registration Stats</h3>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Registered</span>
-                  <span className="font-bold text-gray-900">{webinar.registered}</span>
-                </div>
-                <div className="w-full bg-gray-100 rounded-full h-2">
-                  <div className="bg-primary-600 h-2 rounded-full" style={{ width: `${(webinar.registered / webinar.capacity) * 100}%` }} />
-                </div>
-                <div className="flex items-center justify-between text-xs text-gray-500">
-                  <span>{Math.round((webinar.registered / webinar.capacity) * 100)}% full</span>
-                  <span>{webinar.capacity} capacity</span>
+            {isAdmin && !isPreview && (
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <h3 className="text-sm font-bold text-gray-900 mb-3 tracking-tight">Registration Stats</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">Registered</span>
+                    <span className="font-bold text-gray-900">{webinar.registered}</span>
+                  </div>
+                  <div className="w-full bg-gray-100 rounded-full h-2">
+                    <div className="bg-primary-600 h-2 rounded-full" style={{ width: `${(webinar.registered / webinar.capacity) * 100}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-gray-500">
+                    <span>{Math.round((webinar.registered / webinar.capacity) * 100)}% full</span>
+                    <span>{webinar.capacity} capacity</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -469,11 +547,35 @@ const WebinarDetailView: React.FC<{ webinar: Webinar; onBack: () => void; onGoLi
 //  Live Webinar View 
 const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ webinar, onBack }) => {
   const webinarData = useWebinarData();
+  const isAdmin = webinarData.user?.role === 'admin' || webinarData.user?.role === 'super_admin';
+  const isHost = webinarData.user?.id === (webinar as any).host_id || isAdmin;
+  
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [status, setStatus] = useState(webinar.status);
   const [newMessage, setNewMessage] = useState('');
   const [showOffer, setShowOffer] = useState(false);
   const [viewerCount] = useState(289);
   const [activePoll, setActivePoll] = useState<Poll | null>(null);
+
+  const handleStartWebinar = async () => {
+    try {
+      await webinarData.updateStatus(webinar.id, 'live');
+      setStatus('live');
+      toast.success('Webinar is now LIVE!');
+    } catch {
+      toast.error('Failed to start webinar');
+    }
+  };
+
+  const handleEndWebinar = async () => {
+    try {
+      await webinarData.updateStatus(webinar.id, 'replay');
+      setStatus('replay');
+      toast.success('Webinar ended. Replay is now available.');
+    } catch {
+      toast.error('Failed to end webinar');
+    }
+  };
 
   useEffect(() => {
     let unsubscribeChat: () => void;
@@ -542,6 +644,26 @@ const LiveWebinarView: React.FC<{ webinar: Webinar; onBack: () => void; }> = ({ 
         <div className="flex items-center gap-4 text-sm text-gray-400">
           <span className="flex items-center gap-1"><Eye className="w-4 h-4" />{viewerCount} watching</span>
           <span className="flex items-center gap-1"><Clock className="w-4 h-4" />42:15</span>
+          {isHost && (
+            <div className="flex gap-2 ml-4">
+              {status === 'upcoming' && (
+                 <button 
+                   onClick={() => handleStartWebinar()}
+                   className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5"
+                 >
+                   <Play className="w-3.5 h-3.5 fill-current" /> START
+                 </button>
+              )}
+              {status === 'live' && (
+                 <button 
+                   onClick={() => handleEndWebinar()}
+                   className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5"
+                 >
+                   <Pause className="w-3.5 h-3.5 fill-current" /> END
+                 </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

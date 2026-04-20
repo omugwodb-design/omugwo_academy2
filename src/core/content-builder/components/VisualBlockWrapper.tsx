@@ -62,42 +62,72 @@ export const VisualBlockWrapper: React.FC<VisualBlockWrapperProps> = ({
     setResizeHandle(handle);
   }, []);
 
+  // Handle drag start
+  const handleDragStart = useCallback((e: React.MouseEvent) => {
+    const isFreeform = block.meta?.layoutMode === 'freeform' || block.styles?.position === 'absolute';
+    if (!isFreeform || isPreview) return;
+    // Don't drag if clicking resize handle or input/textarea
+    if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA' || (e.target as HTMLElement).closest('.resize-handle')) return;
+    
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+    onSelect(); // Ensure selected when dragging
+  }, [block, isPreview, onSelect]);
+
+  const resizeState = useRef({ startX: 0, startY: 0, initialWidth: 0, initialHeight: 0 });
+
   // Handle mouse move for resize
   useEffect(() => {
     if (!isResizing || !resizeHandle || !blockRef.current) return;
 
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = blockRef.current?.getBoundingClientRect();
-      if (!rect) return;
+    // Capture initial state ONCE when resize starts
+    const rect = blockRef.current.getBoundingClientRect();
+    resizeState.current = {
+      startX: 0,
+      startY: 0,
+      initialWidth: rect.width,
+      initialHeight: rect.height
+    };
 
-      let newWidth = rect.width;
-      let newHeight = rect.height;
-      const deltaX = e.movementX;
-      const deltaY = e.movementY;
+    const handleMouseMove = (e: MouseEvent) => {
+      // Initialize start position on first move
+      if (resizeState.current.startX === 0 && resizeState.current.startY === 0) {
+        resizeState.current.startX = e.clientX;
+        resizeState.current.startY = e.clientY;
+        return;
+      }
+
+      const { startX, startY, initialWidth, initialHeight } = resizeState.current;
+      const deltaX = e.clientX - startX;
+      const deltaY = e.clientY - startY;
+
+      let newWidth = initialWidth;
+      let newHeight = initialHeight;
 
       // Calculate new dimensions based on handle
       if (resizeHandle.includes('e')) {
-        newWidth = snapToGridValue(rect.width + deltaX);
+        newWidth = snapToGridValue(initialWidth + deltaX);
       }
       if (resizeHandle.includes('w')) {
-        newWidth = snapToGridValue(rect.width - deltaX);
+        newWidth = snapToGridValue(initialWidth - deltaX);
       }
       if (resizeHandle.includes('s')) {
-        newHeight = snapToGridValue(rect.height + deltaY);
+        newHeight = snapToGridValue(initialHeight + deltaY);
       }
       if (resizeHandle.includes('n')) {
-        newHeight = snapToGridValue(rect.height - deltaY);
+        newHeight = snapToGridValue(initialHeight - deltaY);
       }
 
       // Minimum size constraints
-      newWidth = Math.max(100, newWidth);
-      newHeight = Math.max(50, newHeight);
+      newWidth = Math.max(50, newWidth);
+      newHeight = Math.max(20, newHeight);
 
-      // Update block styles
+      // Update block styles - updateBlock in builderStore will merge these automatically
       onUpdate(block.id, {
         styles: {
-          ...block.styles,
           width: `${newWidth}px`,
+          height: `${newHeight}px`,
           minHeight: `${newHeight}px`,
         },
       });
@@ -115,7 +145,40 @@ export const VisualBlockWrapper: React.FC<VisualBlockWrapperProps> = ({
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isResizing, resizeHandle, block.id, block.styles, onUpdate, snapToGridValue]);
+  }, [isResizing, resizeHandle, block.id, onUpdate, snapToGridValue]); // Removed block.styles
+  // Handle mouse move for drag
+  useEffect(() => {
+    if (!isDragging || !blockRef.current) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const currentLeft = parseFloat(block.styles?.left as string || '0');
+      const currentTop = parseFloat(block.styles?.top as string || '0');
+      
+      const newLeft = snapToGridValue(currentLeft + e.movementX);
+      const newTop = snapToGridValue(currentTop + e.movementY);
+
+      onUpdate(block.id, {
+        styles: {
+          ...block.styles,
+          position: 'absolute',
+          left: `${newLeft}px`,
+          top: `${newTop}px`,
+        },
+      });
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging, block.id, block.styles, onUpdate, snapToGridValue]);
 
   // Handle context menu
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
@@ -169,7 +232,7 @@ export const VisualBlockWrapper: React.FC<VisualBlockWrapperProps> = ({
         {handles.map(({ position, cursor, className }) => (
           <div
             key={position}
-            className={`absolute w-3 h-3 bg-white border-2 border-primary-500 rounded-sm ${className}`}
+            className={`resize-handle absolute w-3 h-3 bg-white border-2 border-primary-500 rounded-sm ${className}`}
             style={{ cursor }}
             onMouseDown={(e) => handleResizeStart(e, position)}
           />
@@ -310,10 +373,14 @@ export const VisualBlockWrapper: React.FC<VisualBlockWrapperProps> = ({
       className={`relative transition-all duration-150 ${isSelected ? 'z-10' : ''}`}
       style={{
         position: block.styles?.position,
+        left: block.styles?.left,
+        top: block.styles?.top,
         width: block.styles?.width,
         minHeight: block.styles?.minHeight,
         zIndex: block.styles?.zIndex,
+        padding: '2px', // Add slight padding to make clicking borders easier
       }}
+      onMouseDown={handleDragStart}
       onClick={(e) => {
         e.stopPropagation();
         onSelect();

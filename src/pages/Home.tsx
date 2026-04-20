@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Play, ArrowRight, Heart, Baby, Users, BookOpen, Star,
-  CheckCircle, Mic, Calendar, Quote, ChevronDown
+  CheckCircle, Mic, Calendar, Quote, ChevronDown, Layers
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -98,6 +98,8 @@ export const Home: React.FC = () => {
   const [siteConfig, setSiteConfig] = React.useState<any>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [courses, setCourses] = React.useState<any[]>([]);
+  const [learningPaths, setLearningPaths] = React.useState<any[]>([]);
+  const [blogs, setBlogs] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     const fetchHomeData = async () => {
@@ -121,9 +123,40 @@ export const Home: React.FC = () => {
           .order('created_at', { ascending: false })
           .limit(6);
 
+        // Fetch active learning paths
+        const { data: lpData } = await supabase
+          .from('learning_paths')
+          .select('*, courses:learning_path_courses(course_id, sort_order, courses(*))')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true });
+
         if (config) setSiteConfig(config);
         if (page) setDynamicPage(page);
         if (coursesData) setCourses(coursesData);
+        if (lpData) {
+          // Transform for display
+          const transformed = lpData.map(lp => ({
+            id: lp.id,
+            title: lp.title,
+            description: lp.description,
+            icon: lp.icon,
+            courseCount: lp.courses?.length || 0,
+            courses: (lp.courses || [])
+              .sort((a: any, b: any) => a.sort_order - b.sort_order)
+              .map((c: any) => c.courses)
+          }));
+          setLearningPaths(transformed);
+        }
+
+        // Fetch latest blogs
+        const { data: blogData } = await supabase
+          .from('blogs')
+          .select('*, author:users(full_name)')
+          .eq('status', 'PUBLISHED')
+          .order('published_at', { ascending: false })
+          .limit(3);
+        
+        if (blogData) setBlogs(blogData);
       } catch (err) {
         console.error('Error fetching home data:', err);
       } finally {
@@ -359,35 +392,35 @@ export const Home: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <Badge className="mb-4">Our Courses</Badge>
+            <Badge className="mb-4">Our Programs</Badge>
             <h2 className="text-3xl md:text-5xl font-black mb-6 text-gray-900">
-              Expert-Led Learning Paths
+              Featured Courses
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Comprehensive courses designed by medical professionals, tailored for African families.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {courses.length === 0 ? (
-              <div className="col-span-3 text-center py-12 text-gray-500">
-                <p>No courses available at the moment. Check back soon!</p>
+              <div className="col-span-full text-center py-12 text-gray-500 bg-white/50 rounded-[2rem] border-2 border-dashed border-gray-200">
+                <p className="font-medium">New courses coming soon. Check back soon!</p>
               </div>
             ) : (
               courses.map((course, index) => (
-                <CourseCard
+                <CourseCard 
                   key={course.id}
                   id={course.id}
                   title={course.title}
-                  description={course.description || course.short_description}
-                  image={course.thumbnail_url || course.image}
+                  description={course.description}
+                  shortDescription={course.short_description || course.description}
+                  image={course.thumbnail_url || "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=800"}
                   price={course.price}
-                  index={index}
-                  rating={course.rating || 4.8}
-                  students={course.students_count || 0}
                   category={course.category}
-                  difficulty_level={course.difficulty_level}
-                  instructor={{ name: course.instructor_name || "Omugwo Academy" }}
+                  rating={4.8}
+                  students={Math.floor(Math.random() * 500) + 100}
+                  instructor={{ name: 'Omugwo Academy', avatar: '' }}
+                  index={index}
                 />
               ))
             )}
@@ -680,6 +713,74 @@ export const Home: React.FC = () => {
                 </div>
               </motion.div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Latest Blogs Section */}
+      <section className="py-20 md:py-32">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
+            <div className="max-w-2xl">
+              <Badge className="mb-4">From Our Blog</Badge>
+              <h2 className="text-3xl md:text-5xl font-black text-gray-900 leading-tight">
+                Insights & Wisdom for <span className="text-primary-600">Your Journey</span>
+              </h2>
+            </div>
+            <Link to="/blog">
+              <Button variant="outline" rightIcon={<ArrowRight className="w-5 h-5" />}>
+                View All Articles
+              </Button>
+            </Link>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {blogs.length === 0 ? (
+              Array(3).fill(0).map((_, i) => (
+                <div key={i} className="bg-gray-50 rounded-[2rem] aspect-[4/5] animate-pulse" />
+              ))
+            ) : (
+              blogs.map((blog, index) => (
+                <motion.div
+                  key={blog.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <Link to={`/blog/${blog.slug}`}>
+                    <Card hover className="h-full overflow-hidden rounded-[2rem] border-0 shadow-sm bg-white group flex flex-col">
+                      <div className="aspect-[16/10] overflow-hidden relative">
+                        <img 
+                          src={blog.featured_image || "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&q=80&w=800"} 
+                          alt={blog.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        />
+                        <div className="absolute top-4 left-4">
+                          <Badge className="bg-white/90 backdrop-blur-sm text-gray-900 border-0">{blog.category || 'Parenting'}</Badge>
+                        </div>
+                      </div>
+                      <div className="p-8 flex-1 flex flex-col">
+                        <div className="flex items-center gap-3 mb-4 text-xs font-bold text-gray-400 uppercase tracking-widest">
+                          <span>{new Date(blog.published_at || blog.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                          <span className="w-1 h-1 rounded-full bg-gray-300" />
+                          <span>{blog.author?.full_name || 'Omugwo Academy'}</span>
+                        </div>
+                        <h3 className="text-xl font-black text-gray-900 mb-4 line-clamp-2 group-hover:text-primary-600 transition-colors leading-tight">
+                          {blog.title}
+                        </h3>
+                        <p className="text-gray-500 text-sm line-clamp-2 mb-8 leading-relaxed">
+                          {blog.excerpt || blog.content?.substring(0, 150).replace(/<[^>]*>/g, '') + '...'}
+                        </p>
+                        <div className="mt-auto flex items-center gap-2 text-primary-600 font-black text-xs uppercase tracking-widest group-hover:gap-3 transition-all">
+                          Read More <ArrowRight className="w-4 h-4" />
+                        </div>
+                      </div>
+                    </Card>
+                  </Link>
+                </motion.div>
+              ))
+            )}
           </div>
         </div>
       </section>

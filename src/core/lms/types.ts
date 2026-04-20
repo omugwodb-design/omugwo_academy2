@@ -289,6 +289,9 @@ export interface LearningPath {
   imageUrl?: string;
   icon?: string;
   isActive: boolean;
+  isBundle: boolean;
+  price: number;
+  originalPrice?: number;
   sortOrder: number;
   courses?: Course[];
   courseCount?: number;

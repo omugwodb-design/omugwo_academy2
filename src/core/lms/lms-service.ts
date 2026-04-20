@@ -1,4 +1,5 @@
 import { supabase } from "../../lib/supabase";
+import { awardPoints } from "../community/community-service";
 
 // Helper to convert snake_case to camelCase
 const snakeToCamel = (str: string): string => {
@@ -466,6 +467,13 @@ export const markLessonComplete = async (userId: string, courseId: string, lesso
     if (error) {
       console.warn("Could not mark lesson complete in database:", error.message);
       // We don't throw the error so the UI can still update optimistically
+    } else {
+      // Award points for lesson completion
+      try {
+        await awardPoints(userId, 5, "lesson_completion", lessonId);
+      } catch (e) {
+        console.warn("Could not award points for lesson:", e);
+      }
     }
   } catch (err) {
     console.warn("Exception marking lesson complete:", err);
@@ -517,6 +525,13 @@ export const recalculateCourseProgress = async (userId: string, courseId: string
 
     // Trigger certificate generation
     await generateCertificate(userId, courseId);
+
+    // Award points for course completion
+    try {
+      await awardPoints(userId, 50, "course_completion", courseId);
+    } catch (e) {
+      console.warn("Could not award points for course:", e);
+    }
   }
 
   return percentage;
@@ -757,11 +772,11 @@ export const getLearningPaths = async (filters?: { active?: boolean }) => {
   
   // Transform to match interface
   return (data || []).map(lp => ({
-    ...transformLesson(lp),
+    ...lp,
+    courseCount: lp.courses?.length || 0,
     courses: (lp.courses || [])
       .sort((a: any, b: any) => a.sort_order - b.sort_order)
-      .map((c: any) => c.courses),
-    courseCount: lp.courses?.length || 0
+      .map((c: any) => c.courses)
   }));
 };
 
@@ -775,23 +790,46 @@ export const getLearningPath = async (id: string) => {
   if (error) throw error;
   
   return {
-    ...transformLesson(data),
+    ...data,
     courses: (data.courses || [])
       .sort((a: any, b: any) => a.sort_order - b.sort_order)
       .map((c: any) => c.courses)
   };
 };
 
-export const createLearningPath = async (path: Partial<any>) => {
+export const getLearningPathBySlug = async (slug: string) => {
+  const { data, error } = await supabase
+    .from("learning_paths")
+    .select("*, courses:learning_path_courses(course_id, sort_order, courses(*))")
+    .eq("slug", slug)
+    .single();
+    
+  if (error) throw error;
+  
+  return {
+    ...data,
+    courses: (data.courses || [])
+      .sort((a: any, b: any) => a.sort_order - b.sort_order)
+      .map((c: any) => c.courses)
+  };
+};
+
+export const createLearningPath = async (path: {
+  title: string;
+  description?: string;
+  icon?: string;
+  image_url?: string;
+  is_active?: boolean;
+  sort_order?: number;
+}) => {
   const slug = path.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
   const { data, error } = await supabase
     .from("learning_paths")
     .insert({ ...path, slug })
     .select()
     .single();
-    
   if (error) throw error;
-  return transformLesson(data);
+  return data;
 };
 
 export const updateLearningPath = async (id: string, updates: Partial<any>) => {
@@ -799,23 +837,33 @@ export const updateLearningPath = async (id: string, updates: Partial<any>) => {
     .from("learning_paths")
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq("id", id);
-    
   if (error) throw error;
 };
 
 export const deleteLearningPath = async (id: string) => {
-  const { error } = await supabase
-    .from("learning_paths")
-    .delete()
-    .eq("id", id);
-    
+  const { error } = await supabase.from("learning_paths").delete().eq("id", id);
   if (error) throw error;
 };
 
-export const addCourseToLearningPath = async (learningPathId: string, courseId: string, sortOrder: number = 0) => {
+// Course mapping functions
+export const addCourseToLearningPath = async (learningPathId: string, courseId: string) => {
+  // Get current max order
+  const { data } = await supabase
+    .from("learning_path_courses")
+    .select("sort_order")
+    .eq("learning_path_id", learningPathId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+    
+  const nextOrder = data && data[0] ? data[0].sort_order + 1 : 0;
+  
   const { error } = await supabase
     .from("learning_path_courses")
-    .insert({ learning_path_id: learningPathId, course_id: courseId, sort_order: sortOrder });
+    .insert({
+      learning_path_id: learningPathId,
+      course_id: courseId,
+      sort_order: nextOrder
+    });
     
   if (error) throw error;
 };
@@ -830,14 +878,45 @@ export const removeCourseFromLearningPath = async (learningPathId: string, cours
   if (error) throw error;
 };
 
-export const reorderLearningPathCourses = async (learningPathId: string, courseOrders: { courseId: string, sortOrder: number }[]) => {
+export const reorderLearningPathCourses = async (learningPathId: string, courseOrders: { courseId: string, order_index: number }[]) => {
   const promises = courseOrders.map(co => 
     supabase
       .from("learning_path_courses")
-      .update({ sort_order: co.sortOrder })
+      .update({ sort_order: co.order_index })
       .eq("learning_path_id", learningPathId)
       .eq("course_id", co.courseId)
   );
   
   await Promise.all(promises);
+};
+
+export const getCourseLearningPaths = async (courseId: string) => {
+  const { data, error } = await supabase
+    .from("learning_path_courses")
+    .select("learning_path_id, learning_paths(id, title)")
+    .eq("course_id", courseId);
+    
+  if (error) throw error;
+  return (data || []).map(d => d.learning_paths);
+};
+
+export const updateCourseLearningPaths = async (courseId: string, learningPathIds: string[]) => {
+  // 1. Remove existing
+  await supabase
+    .from("learning_path_courses")
+    .delete()
+    .eq("course_id", courseId);
+    
+  if (learningPathIds.length === 0) return;
+  
+  // 2. Add new
+  const { error } = await supabase
+    .from("learning_path_courses")
+    .insert(learningPathIds.map(id => ({
+      learning_path_id: id,
+      course_id: courseId,
+      sort_order: 0 // Default order
+    })));
+    
+  if (error) throw error;
 };

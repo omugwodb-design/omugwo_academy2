@@ -393,6 +393,7 @@ export interface BlockMeta {
   updatedAt?: string;
   author?: string;
   version?: number;
+  layoutMode?: 'structured' | 'freeform';
 }
 
 // Template System

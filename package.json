@@ -59,6 +59,7 @@
     "react-hook-form": "^7.54.0",
     "react-hot-toast": "^2.4.1",
     "react-router-dom": "^7.1.0",
+    "recharts": "^3.8.1",
     "rehype-sanitize": "^6.0.0",
     "tailwind-merge": "^2.6.0",
     "uuid": "^9.0.0",

@@ -104,6 +104,13 @@ export function useWebinarData() {
     return await votePoll(pollId, user.id, optionIndex);
   }, [user]);
 
+  const updateStatus = useCallback(async (webinarId: string, status: string) => {
+    if (!user) throw new Error('Must be logged in');
+    const updated = await updateWebinar(webinarId, { status });
+    setWebinars(prev => prev.map(w => w.id === webinarId ? { ...w, status } : w));
+    return updated;
+  }, [user]);
+
   return {
     webinars,
     isLoading,
@@ -121,5 +128,6 @@ export function useWebinarData() {
     subscribePolls,
     subscribePollVotes,
     submitVote,
+    updateStatus,
   };
 }

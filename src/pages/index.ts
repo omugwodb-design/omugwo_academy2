@@ -29,4 +29,5 @@ export * from './DynamicSitePage';
 export * from './SmartHome';
 export * from './CompleteAccount';
 export * from './InvitePage';
+export * from './LearningPathDetail';
 export * from './lms/PremiumLearningExperience';

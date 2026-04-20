@@ -19,6 +19,9 @@ export const Courses: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTags, setActiveTags] = useState<string[]>([]);
+  const [allTags, setAllTags] = useState<string[]>([]);
+  const [currentPath, setCurrentPath] = useState<any>(null);
 
   useEffect(() => {
     fetchCourses();
@@ -55,6 +58,17 @@ export const Courses: React.FC = () => {
       });
 
       setCourses(transformedCourses);
+
+      // Extract all unique tags
+      const tags = new Set<string>();
+      transformedCourses.forEach(c => {
+        if (Array.isArray(c.tags)) {
+          c.tags.forEach((t: string) => tags.add(t));
+        } else if (typeof c.tags === 'string' && c.tags) {
+          c.tags.split(',').forEach(t => tags.add(t.trim()));
+        }
+      });
+      setAllTags(Array.from(tags).sort());
     } catch (err) {
       console.error('Error fetching courses:', err);
     } finally {
@@ -74,8 +88,37 @@ export const Courses: React.FC = () => {
     const matchesCategory = activeCategory === 'all' || course.category === activeCategory;
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    
+    // Tag matching
+    let matchesTags = true;
+    if (activeTags.length > 0) {
+      const courseTags = Array.isArray(course.tags) 
+        ? course.tags 
+        : (typeof course.tags === 'string' ? course.tags.split(',').map(t => t.trim()) : []);
+      matchesTags = activeTags.every(tag => courseTags.includes(tag));
+    }
+
+    return matchesCategory && matchesSearch && matchesTags;
   });
+
+  const query = new URLSearchParams(window.location.search);
+  const pathId = query.get('path');
+
+  useEffect(() => {
+    if (pathId) {
+      supabase.from('learning_paths').select('*').eq('id', pathId).single().then(({ data }) => {
+        if (data) setCurrentPath(data);
+      });
+    } else {
+      setCurrentPath(null);
+    }
+  }, [pathId]);
+
+  const toggleTag = (tag: string) => {
+    setActiveTags(prev => 
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  };
 
   return (
     <div className="pt-20">
@@ -127,12 +170,70 @@ export const Courses: React.FC = () => {
               />
             </div>
           </div>
+
+          {/* Tags Cloud */}
+          {allTags.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2 flex items-center">
+                Filter by Topic:
+              </span>
+              {allTags.map(tag => (
+                <button
+                  key={tag}
+                  onClick={() => toggleTag(tag)}
+                  className={cn(
+                    "px-3 py-1 rounded-lg text-xs font-bold transition-all border",
+                    activeTags.includes(tag)
+                      ? "bg-primary-600 text-white border-primary-600 shadow-md"
+                      : "bg-white text-gray-600 border-gray-200 hover:border-primary-300 hover:text-primary-600"
+                  )}
+                >
+                  {tag}
+                </button>
+              ))}
+              {activeTags.length > 0 && (
+                <button 
+                  onClick={() => setActiveTags([])}
+                  className="text-xs font-bold text-gray-400 hover:text-gray-600 ml-2"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
       {/* Courses Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
+          {currentPath && currentPath.is_bundle && (
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-12 p-8 bg-gradient-to-r from-primary-600 to-indigo-600 rounded-[2.5rem] shadow-xl text-white flex flex-col md:flex-row items-center justify-between gap-6"
+            >
+              <div>
+                <Badge variant="secondary" className="mb-4 bg-white/20 text-white border-0">Path Bundle Available</Badge>
+                <h2 className="text-2xl md:text-3xl font-black mb-2">Get the {currentPath.title} Bundle</h2>
+                <p className="text-primary-100 max-w-xl">Enroll in all {courses.length} courses in this path at a discounted price and save {currentPath.original_price ? `₦${currentPath.original_price - currentPath.price}` : 'big'}!</p>
+              </div>
+              <div className="flex flex-col items-center md:items-end gap-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-black">₦{currentPath.price?.toLocaleString()}</span>
+                  {currentPath.original_price && (
+                    <span className="text-lg text-primary-200 line-through opacity-70">₦{currentPath.original_price?.toLocaleString()}</span>
+                  )}
+                </div>
+                <Link to={`/checkout?pathId=${currentPath.id}`}>
+                  <Button variant="secondary" size="lg" className="px-10 h-14 rounded-2xl font-black shadow-lg hover:shadow-xl transition-all">
+                    BUY BUNDLE NOW
+                  </Button>
+                </Link>
+              </div>
+            </motion.div>
+          )}
+
           {filteredCourses.length === 0 ? (
             <div className="text-center py-16">
               <p className="text-gray-500 text-lg">No courses found matching your criteria.</p>

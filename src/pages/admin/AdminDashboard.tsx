@@ -54,6 +54,17 @@ export const AdminDashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   const isOverview = location.pathname === '/admin';
+  const isBuilderMode = location.pathname.includes('/builder') || 
+                        location.pathname.includes('/site-builder') || 
+                        location.pathname.includes('/blogs/') || 
+                        location.pathname.includes('/funnels/') || 
+                        location.pathname.includes('/emails/');
+
+  useEffect(() => {
+    if (isBuilderMode) {
+      setSidebarOpen(false);
+    }
+  }, [isBuilderMode]);
 
   useEffect(() => {
     // Fetch current user
@@ -320,44 +331,59 @@ export const AdminDashboard: React.FC = () => {
       </header>
 
       {/* Sidebar */}
-      <aside className={`fixed top-16 left-0 bottom-0 w-64 bg-white/50 dark:bg-gray-950/50 backdrop-blur-xl border-r border-gray-200/50 dark:border-gray-800/50 z-40 transition-transform duration-300 lg:translate-x-0 ${mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
-        }`}>
-        <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100%-80px)] scrollbar-hide">
-          {sidebarItems.map((item) => {
-            const isActive = location.pathname === item.path ||
-              (item.path !== '/admin' && location.pathname.startsWith(item.path));
+      <aside className={`fixed top-16 left-0 bottom-0 bg-white/50 dark:bg-gray-950/50 backdrop-blur-xl border-r border-gray-200/50 dark:border-gray-800/50 z-40 transition-all duration-300 ${
+        sidebarOpen ? 'w-64' : 'w-20'
+      } lg:translate-x-0 ${mobileMenuOpen ? 'translate-x-0 shadow-2xl w-64' : '-translate-x-full'}`}>
+        <div className="flex flex-col h-full relative">
+          {/* Sidebar Toggle Button (Desktop) */}
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="absolute -right-3 top-4 hidden lg:flex w-6 h-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-full items-center justify-center shadow-md hover:bg-primary-50 dark:hover:bg-primary-900/20 text-gray-500 hover:text-primary-600 transition-all z-50"
+          >
+            {sidebarOpen ? <X className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+          </button>
 
-            return (
-              <Link
-                key={item.id}
-                to={item.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group relative overflow-hidden ${isActive
-                  ? 'text-primary-700 dark:text-primary-300 bg-primary-50/80 dark:bg-primary-500/10 font-semibold shadow-sm border border-primary-100 dark:border-primary-500/20'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-gray-800/50 border border-transparent'
+          <nav className="p-4 space-y-1 overflow-y-auto flex-1 scrollbar-hide">
+            {sidebarItems.map((item) => {
+              const isActive = location.pathname === item.path ||
+                (item.path !== '/admin' && location.pathname.startsWith(item.path));
+
+              return (
+                <Link
+                  key={item.id}
+                  to={item.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group relative overflow-hidden ${
+                    isActive
+                      ? 'text-primary-700 dark:text-primary-300 bg-primary-50/80 dark:bg-primary-500/10 font-semibold shadow-sm border border-primary-100 dark:border-primary-500/20'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100/80 dark:hover:bg-gray-800/50 border border-transparent'
                   }`}
-              >
-                {isActive && (
-                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-primary-400 to-primary-600 rounded-r-full"></div>
-                )}
-                <item.icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
-                <span className="text-sm">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+                  title={!sidebarOpen ? item.label : undefined}
+                >
+                  {isActive && (
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-primary-400 to-primary-600 rounded-r-full"></div>
+                  )}
+                  <item.icon className={`w-5 h-5 transition-transform duration-300 shrink-0 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
+                  <span className={`text-sm transition-opacity duration-300 ${sidebarOpen || mobileMenuOpen ? 'opacity-100' : 'opacity-0 lg:hidden'}`}>
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
 
-        <div className="absolute bottom-6 left-4 right-4">
-          <Link to="/">
-            <Button variant="outline" className="w-full bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 shadow-sm text-sm">
-              View Live Site
-            </Button>
-          </Link>
+          <div className={`p-4 transition-all duration-300 ${sidebarOpen || mobileMenuOpen ? 'opacity-100' : 'opacity-0 lg:hidden'}`}>
+            <Link to="/">
+              <Button variant="outline" className="w-full bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 shadow-sm text-sm">
+                View Live Site
+              </Button>
+            </Link>
+          </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className={`pt-16 transition-all duration-300 ${sidebarOpen ? 'lg:pl-64' : ''}`}>
+      <main className={`pt-16 transition-all duration-300 ${sidebarOpen ? 'lg:pl-64' : 'lg:pl-20'}`}>
         {isOverview ? (
           <div className="p-6 md:p-8 space-y-8">
             {/* Page Header */}

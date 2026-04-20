@@ -54,13 +54,18 @@ export function useKarmaSystem(userId?: string) {
 
     setIsLoading(true);
     try {
-      // Fetch user points from various activities
-      const { data: userPoints, error: pointsError } = await supabase
+      // Fetch user points summary
+      const { data: summary } = await supabase
         .from('user_points')
-        .select('points, source')
-        .eq('user_id', targetUserId);
+        .select('total_points, level')
+        .eq('user_id', targetUserId)
+        .maybeSingle();
 
-      if (pointsError) throw pointsError;
+      // Fetch points history for breakdown
+      const { data: history } = await supabase
+        .from('point_history')
+        .select('points, reason')
+        .eq('user_id', targetUserId);
 
       // Calculate breakdown
       const breakdown = {
@@ -71,27 +76,31 @@ export function useKarmaSystem(userId?: string) {
         courseCompletion: 0,
       };
 
-      (userPoints || []).forEach((point: any) => {
-        switch (point.source) {
+      (history || []).forEach((item: any) => {
+        switch (item.reason) {
           case 'post':
-            breakdown.posts += point.points;
+            breakdown.posts += item.points;
             break;
           case 'comment':
-            breakdown.comments += point.points;
+            breakdown.comments += item.points;
             break;
           case 'like':
-            breakdown.likes += point.points;
+            breakdown.likes += item.points;
             break;
           case 'webinar':
-            breakdown.webinarAttendance += point.points;
+            breakdown.webinarAttendance += item.points;
             break;
           case 'course_completion':
-            breakdown.courseCompletion += point.points;
+            breakdown.courseCompletion += item.points;
+            break;
+          case 'lesson_completion':
+            // Add lesson completion to course progress or just track it
+            breakdown.courseCompletion += item.points;
             break;
         }
       });
 
-      const totalPoints = Object.values(breakdown).reduce((a, b) => a + b, 0);
+      const totalPoints = summary?.total_points || 0;
       const level = calculateLevel(totalPoints);
 
       // Fetch badges
@@ -129,16 +138,16 @@ export function useKarmaSystem(userId?: string) {
   // Award points to user
   const awardPoints = useCallback(async (
     points: number,
-    source: string,
+    reason: string,
     sourceId?: string
   ) => {
     if (!user) return;
 
     try {
-      await supabase.from('user_points').insert({
+      await supabase.from('point_history').insert({
         user_id: user.id,
         points,
-        source,
+        reason,
         source_id: sourceId,
       });
 

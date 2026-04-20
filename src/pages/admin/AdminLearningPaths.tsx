@@ -4,6 +4,15 @@ import {
   Plus, Search, Edit, Trash2, BookOpen, Layers, 
   ChevronRight, X, Check, GripVertical, Info
 } from 'lucide-react';
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -16,6 +25,41 @@ import {
 import { toast } from 'react-hot-toast';
 import { useConfirm } from '../../hooks/useConfirm';
 
+const SortableItem: React.FC<{ course: any; onRemove: () => void }> = ({ course, onRemove }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: course.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : 0,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div 
+      ref={setNodeRef} 
+      style={style}
+      className="flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-2xl border border-primary-200 dark:border-primary-900/50 shadow-sm"
+    >
+      <div className="flex items-center gap-3">
+        <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-400">
+          <GripVertical className="w-5 h-5" />
+        </div>
+        <img src={course.thumbnail_url} className="w-10 h-10 rounded-lg object-cover" />
+        <div>
+          <p className="text-sm font-bold text-gray-900 dark:text-white">{course.title}</p>
+          <p className="text-xs text-gray-500">₦{course.price}</p>
+        </div>
+      </div>
+      <button 
+        onClick={onRemove}
+        className="w-10 h-10 rounded-xl flex items-center justify-center bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all shadow-sm"
+      >
+        <Trash2 className="w-5 h-5" />
+      </button>
+    </div>
+  );
+};
+
 export const AdminLearningPaths: React.FC = () => {
   const [learningPaths, setLearningPaths] = useState<any[]>([]);
   const [availableCourses, setAvailableCourses] = useState<any[]>([]);
@@ -24,27 +68,66 @@ export const AdminLearningPaths: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPath, setEditingPath] = useState<any>(null);
   const [selectedPathForCourses, setSelectedPathForCourses] = useState<any>(null);
+  const [coursesInPath, setCoursesInPath] = useState<any[]>([]);
   
   const { confirm, ConfirmDialog } = useConfirm();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
+    console.log('AdminLearningPaths: Fetching data...');
     try {
       setIsLoading(true);
       const [paths, courses] = await Promise.all([
         getLearningPaths(),
         getCourses({ published: true })
       ]);
+      console.log('AdminLearningPaths: Data fetched successfully', { pathsCount: paths.length, coursesCount: courses.length });
       setLearningPaths(paths);
       setAvailableCourses(courses);
+      
+      // Sync selected path if one was active
+      if (selectedPathForCourses) {
+        const updated = paths.find(p => p.id === selectedPathForCourses.id);
+        if (updated) {
+          setSelectedPathForCourses(updated);
+          setCoursesInPath(updated.courses || []);
+        }
+      }
     } catch (err) {
-      console.error('Error fetching learning paths:', err);
+      console.error('AdminLearningPaths: Error fetching data:', err);
       toast.error('Failed to load data');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = coursesInPath.findIndex(c => c.id === active.id);
+    const newIndex = coursesInPath.findIndex(c => c.id === over.id);
+
+    const reordered = arrayMove(coursesInPath, oldIndex, newIndex);
+    setCoursesInPath(reordered);
+
+    try {
+      await reorderLearningPathCourses(selectedPathForCourses.id, reordered.map((c, i) => ({
+        courseId: c.id,
+        order_index: i
+      })));
+      toast.success('Sequence updated');
+    } catch (err) {
+      toast.error('Failed to save order');
+      fetchData();
     }
   };
 
@@ -55,7 +138,10 @@ export const AdminLearningPaths: React.FC = () => {
       title: formData.get('title') as string,
       description: formData.get('description') as string,
       icon: formData.get('icon') as string,
-      is_active: true
+      is_active: true,
+      is_bundle: formData.get('is_bundle') === 'true',
+      price: parseFloat(formData.get('price') as string || '0'),
+      original_price: parseFloat(formData.get('original_price') as string || '0'),
     };
 
     try {
@@ -138,11 +224,14 @@ export const AdminLearningPaths: React.FC = () => {
 
           {isLoading ? (
             <div className="py-20 flex justify-center"><div className="w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full animate-spin" /></div>
-          ) : learningPaths.filter(p => p.title.toLowerCase().includes(searchQuery.toLowerCase())).map(lp => (
+          ) : learningPaths.filter(p => (p.title || '').toLowerCase().includes(searchQuery.toLowerCase())).map(lp => (
             <Card 
               key={lp.id} 
               className={`p-5 cursor-pointer transition-all border-2 ${selectedPathForCourses?.id === lp.id ? 'border-primary-500 shadow-lg ring-1 ring-primary-500/20' : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800'}`}
-              onClick={() => setSelectedPathForCourses(lp)}
+              onClick={() => {
+                setSelectedPathForCourses(lp);
+                setCoursesInPath(lp.courses || []);
+              }}
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-4">
@@ -154,6 +243,7 @@ export const AdminLearningPaths: React.FC = () => {
                     <p className="text-sm text-gray-500 line-clamp-1 mt-1">{lp.description || 'No description'}</p>
                     <div className="flex items-center gap-3 mt-2">
                        <Badge variant="outline" className="text-[10px] uppercase font-black tracking-widest">{lp.courseCount} Courses</Badge>
+                       {lp.is_bundle && <Badge variant="warning" className="text-[10px] uppercase">Bundle: ₦{lp.price}</Badge>}
                        {lp.isActive ? <Badge variant="success" className="text-[10px] uppercase">Active</Badge> : <Badge variant="secondary" className="text-[10px] uppercase">Inactive</Badge>}
                     </div>
                   </div>
@@ -187,29 +277,33 @@ export const AdminLearningPaths: React.FC = () => {
               </div>
               
               <div className="space-y-3 overflow-y-auto pr-2 max-h-[600px] fancy-scrollbar">
-                {availableCourses.map(course => {
-                  const isInPath = (selectedPathForCourses.courses || []).some((c: any) => c.id === course.id);
-                  return (
-                    <div 
-                      key={course.id} 
-                      className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${isInPath ? 'bg-white dark:bg-gray-800 border-primary-200 dark:border-primary-900/50 shadow-sm' : 'bg-gray-100/50 dark:bg-gray-800/30 border-transparent opacity-60 hover:opacity-100'}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <img src={course.thumbnail_url} className="w-10 h-10 rounded-lg object-cover" />
-                        <div>
-                          <p className="text-sm font-bold text-gray-900 dark:text-white">{course.title}</p>
-                          <p className="text-xs text-gray-500">₦{course.price}</p>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                  <SortableContext items={coursesInPath.map(c => c.id)} strategy={verticalListSortingStrategy}>
+                    {coursesInPath.map((course, idx) => (
+                      <SortableItem key={course.id} course={course} onRemove={() => toggleCourseInPath(selectedPathForCourses.id, course.id, true)} />
+                    ))}
+                  </SortableContext>
+                </DndContext>
+
+                <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-800">
+                  <h4 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-4">Add More Courses</h4>
+                  <div className="space-y-2">
+                    {availableCourses.filter(ac => !coursesInPath.some(cip => cip.id === ac.id)).map(course => (
+                      <div key={course.id} className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-800">
+                        <div className="flex items-center gap-3">
+                          <img src={course.thumbnail_url} className="w-8 h-8 rounded object-cover" />
+                          <span className="text-sm font-bold text-gray-700 dark:text-gray-300">{course.title}</span>
                         </div>
+                        <button 
+                          onClick={() => toggleCourseInPath(selectedPathForCourses.id, course.id, false)}
+                          className="p-1.5 hover:bg-primary-50 text-gray-400 hover:text-primary-600 rounded-lg transition-colors"
+                        >
+                          <Plus className="w-5 h-5" />
+                        </button>
                       </div>
-                      <button 
-                        onClick={() => toggleCourseInPath(selectedPathForCourses.id, course.id, isInPath)}
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${isInPath ? 'bg-primary-600 text-white shadow-lg' : 'bg-gray-200 dark:bg-gray-700 text-gray-400 hover:text-primary-600'}`}
-                      >
-                        {isInPath ? <Check className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
-                      </button>
-                    </div>
-                  );
-                })}
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           ) : (
@@ -265,6 +359,28 @@ export const AdminLearningPaths: React.FC = () => {
                   <div>
                     <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Icon (Lucide name)</label>
                     <Input name="icon" defaultValue={editingPath?.icon} placeholder="layers, heart, book..." />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 border-t border-gray-100 dark:border-gray-800 pt-6">
+                    <div className="col-span-2">
+                      <label className="flex items-center gap-2 cursor-pointer group">
+                        <input 
+                          type="checkbox" 
+                          name="is_bundle" 
+                          value="true"
+                          defaultChecked={editingPath?.is_bundle} 
+                          className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" 
+                        />
+                        <span className="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-primary-600 transition-colors">Implement as sellable Bundle</span>
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Bundle Price (₦)</label>
+                      <Input name="price" type="number" defaultValue={editingPath?.price} placeholder="0" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Original Value (₦)</label>
+                      <Input name="original_price" type="number" defaultValue={editingPath?.original_price} placeholder="0" />
+                    </div>
                   </div>
                   <div className="pt-4">
                     <Button type="submit" className="w-full h-14 text-lg font-black" size="lg">

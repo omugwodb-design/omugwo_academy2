@@ -160,7 +160,13 @@ export const CommunityApp: React.FC = () => {
   const liveLeaderboard = (community.leaderboard || []).map((l: any, i: number) => ({
     rank: i + 1, name: l.user?.full_name || 'User', points: l.total_points || 0, badge: '', avatar: l.user?.avatar_url || '',
   }));
-  const liveBadges = community.badges || [];
+  const liveBadges = (community.badges || []).map((ub: any) => ({
+    id: ub.badge?.id || ub.id,
+    name: ub.badge?.name || ub.name,
+    icon: ub.badge?.icon || ub.icon,
+    description: ub.badge?.description || ub.description,
+    earnedAt: ub.earned_at
+  }));
 
   useEffect(() => {
     if (!community.user?.id) {
@@ -287,7 +293,7 @@ export const CommunityApp: React.FC = () => {
   }, [postId]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 pt-[72px] lg:pt-[88px]">
       {/* Header */}
       <div className="bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 sticky top-[72px] lg:top-[88px] z-30">
         <div className="max-w-7xl mx-auto px-4 py-3">

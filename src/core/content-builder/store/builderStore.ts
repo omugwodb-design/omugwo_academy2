@@ -11,6 +11,8 @@ import type {
   UnifiedBlockType
 } from '../types/blocks';
 import { createBlock } from '../types/blockRegistry';
+import { supabase } from '../../../lib/supabase';
+import { useAuthStore } from '../../../stores/authStore';
 
 // Generate UUID compatible with all browsers
 const generateId = () => {
@@ -38,7 +40,11 @@ interface BuilderState {
   description: string;
   blocks: UnifiedBlock[];
   globalStyles: Record<string, any>;
-  status: 'draft' | 'published' | 'archived' | 'scheduled';
+  status: 'draft' | 'published' | 'archived';
+  publishedAt: string | null;
+  isSaving: boolean;
+  isLoading: boolean;
+  error: string | null;
   
   // UI State
   selectedBlockId: string | null;
@@ -64,8 +70,6 @@ interface BuilderState {
   templates: ContentTemplate[];
   
   // Loading States
-  isLoading: boolean;
-  isSaving: boolean;
   lastSavedAt: string | null;
   hasUnsavedChanges: boolean;
 }
@@ -129,6 +133,7 @@ interface BuilderActions {
   
   // Data Persistence
   saveContent: () => Promise<void>;
+  publishContent: () => Promise<void>;
   loadContent: (contentId: string) => Promise<void>;
   markAsSaved: () => void;
   markAsUnsaved: () => void;
@@ -208,6 +213,7 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
     blocks: [],
     globalStyles: {},
     status: 'draft',
+    publishedAt: null,
     
     selectedBlockId: null,
     hoveredBlockId: null,
@@ -618,38 +624,103 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
       set((s) => { s.isSaving = true; });
       
       try {
-        // API call would go here
-        console.log('Saving content:', {
-          id: state.contentId,
+        const table = state.contentType === 'post' ? 'blog_posts' : 
+                      state.contentType === 'page' ? 'site_pages' : null;
+        
+        if (!table) throw new Error(`Unsupported content type: ${state.contentType}`);
+
+        const authUser = useAuthStore.getState().user;
+        
+        const saveData: any = {
           title: state.title,
-          slug: state.slug,
-          blocks: state.blocks,
+          slug: state.slug || state.generateSlug(state.title),
+          content: { blocks: state.blocks },
           status: state.status,
-        });
+          updated_at: new Date().toISOString(),
+        };
+
+        if (state.status === 'published' && !state.publishedAt) {
+          saveData.published_at = new Date().toISOString();
+        }
+
+        if (!state.contentId && authUser) {
+          saveData.author_id = authUser.id;
+        }
+
+        if (state.description) {
+          if (state.contentType === 'post') saveData.excerpt = state.description;
+          else if (state.contentType === 'page') saveData.description = state.description;
+        }
+
+        // Add ID if it exists and we're updating
+        if (state.contentId) {
+          saveData.id = state.contentId;
+        }
+
+        const { data, error } = await supabase
+          .from(table)
+          .upsert(saveData)
+          .select()
+          .single();
+
+        if (error) throw error;
         
         set((s) => {
+          if (data) {
+            if (!s.contentId) s.contentId = data.id;
+            if (data.published_at) s.publishedAt = data.published_at;
+          }
           s.isSaving = false;
           s.lastSavedAt = new Date().toISOString();
           s.hasUnsavedChanges = false;
         });
       } catch (error) {
+        console.error('Save failed:', error);
         set((s) => { s.isSaving = false; });
         throw error;
       }
     },
 
+    publishContent: async () => {
+      set((s) => { s.status = 'published'; });
+      await get().saveContent();
+    },
+
     loadContent: async (contentId) => {
       set((s) => { s.isLoading = true; });
+      const state = get();
       
       try {
-        // API call would go here
-        console.log('Loading content:', contentId);
+        const table = state.contentType === 'post' ? 'blog_posts' : 
+                      state.contentType === 'page' ? 'site_pages' : null;
         
-        set((s) => {
-          s.contentId = contentId;
-          s.isLoading = false;
-        });
+        if (!table) throw new Error(`Unsupported content type: ${state.contentType}`);
+
+        const { data, error } = await supabase
+          .from(table)
+          .select('*')
+          .eq('id', contentId)
+          .single();
+
+        if (error) throw error;
+        
+        if (data) {
+          set((s) => {
+            s.contentId = data.id;
+            s.title = data.title || '';
+            s.slug = data.slug || '';
+            s.description = data.excerpt || data.description || '';
+            s.blocks = data.content?.blocks || [];
+            s.status = data.status || 'draft';
+            s.publishedAt = data.published_at || null;
+            s.isLoading = false;
+            s.hasUnsavedChanges = false;
+          });
+          // Initialize history after loading
+          get().saveToHistory();
+        }
       } catch (error) {
+        console.error('Load failed:', error);
         set((s) => { s.isLoading = false; });
         throw error;
       }

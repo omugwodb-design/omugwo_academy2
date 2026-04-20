@@ -25,6 +25,7 @@ import {
   getCourse, createCourse, updateCourse, publishCourse,
   getModules, createModule, updateModule, deleteModule, reorderModules,
   createLesson, updateLesson, deleteLesson, reorderLessons,
+  getLearningPaths, getCourseLearningPaths, updateCourseLearningPaths
 } from '../../core/lms/lms-service';
 import { QuizBuilder } from './QuizBuilder';
 import { LessonEditor as BlockLessonEditor } from '../../core/lms/lesson-blocks/LessonEditor';
@@ -102,6 +103,8 @@ export const AdminCourseEditor: React.FC = () => {
   const [newInstructorName, setNewInstructorName] = useState('');
   const [newInstructorEmail, setNewInstructorEmail] = useState('');
   const [isCreatingInstructor, setIsCreatingInstructor] = useState(false);
+  const [availableLearningPaths, setAvailableLearningPaths] = useState<any[]>([]);
+  const [selectedLearningPaths, setSelectedLearningPaths] = useState<string[]>([]);
 
   // Curriculum state
   const [modules, setModules] = useState<any[]>([]);
@@ -147,10 +150,20 @@ export const AdminCourseEditor: React.FC = () => {
   // Load course data if editing
   useEffect(() => {
     fetchInstructors();
+    fetchLearningPaths();
     if (courseId) {
       loadCourse(courseId);
     }
   }, [courseId]);
+
+  const fetchLearningPaths = async () => {
+    try {
+      const paths = await getLearningPaths({ active: true });
+      setAvailableLearningPaths(paths);
+    } catch (err) {
+      console.error('Error fetching learning paths:', err);
+    }
+  };
 
   const fetchInstructors = async () => {
     try {
@@ -231,6 +244,10 @@ export const AdminCourseEditor: React.FC = () => {
         setIsPublished(course.is_published || false);
         setInstructorId(course.instructor_id || '');
         setTags(Array.isArray(course.tags) ? course.tags.join(', ') : (course.tags || ''));
+
+        // Load course learning paths
+        const currentPaths = await getCourseLearningPaths(id);
+        setSelectedLearningPaths(currentPaths.map((p: any) => p.id));
       }
       const mods = await getModules(id);
       const parsedMods = mods?.map(m => ({
@@ -269,10 +286,17 @@ export const AdminCourseEditor: React.FC = () => {
       };
 
       if (isEditing && courseId) {
+        // Update course
         await updateCourse(courseId, courseData);
+        // Update learning paths
+        await updateCourseLearningPaths(courseId, selectedLearningPaths);
         toast.success('Course updated!');
       } else {
         const course = await createCourse(courseData);
+        
+        // Update learning paths for new course
+        await updateCourseLearningPaths(course.id, selectedLearningPaths);
+        
         toast.success('Course created!');
         
         // Auto-create sales page for the new course
@@ -750,6 +774,39 @@ export const AdminCourseEditor: React.FC = () => {
                       value={tags} 
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTags(e.currentTarget.value)}
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-primary-600" />
+                      Learning Paths
+                    </label>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl space-y-2">
+                      {availableLearningPaths.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          {availableLearningPaths.map(path => (
+                            <label key={path.id} className="flex items-center gap-3 p-2 hover:bg-white dark:hover:bg-gray-800 rounded-lg cursor-pointer transition-colors group">
+                              <input 
+                                type="checkbox" 
+                                className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                checked={selectedLearningPaths.includes(path.id)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedLearningPaths([...selectedLearningPaths, path.id]);
+                                  } else {
+                                    setSelectedLearningPaths(selectedLearningPaths.filter(id => id !== path.id));
+                                  }
+                                }}
+                              />
+                              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">{path.title}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-500 italic">No active learning paths found. Create one in the Learning Paths section.</p>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold tracking-wider">Assign this course to structured learning journeys</p>
                   </div>
                 </div>
               </Card>

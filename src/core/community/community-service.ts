@@ -1,5 +1,20 @@
 import { supabase } from "../../lib/supabase";
 
+export interface Community {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  icon?: string;
+  banner_url?: string;
+  course_id?: string;
+  status: 'active' | 'archived' | 'draft';
+  access_type: 'open' | 'course_based' | 'invite_only' | 'approval_based';
+  memberCount?: number;
+  postCount?: number;
+  createdAt: string;
+}
+
 const getProfilesByIds = async (userIds: (string | null | undefined)[]) => {
   const ids = Array.from(new Set((userIds || []).filter(Boolean))) as string[];
   if (ids.length === 0) return new Map<string, any>();
@@ -28,13 +43,67 @@ const getProfilesByIds = async (userIds: (string | null | undefined)[]) => {
   return map;
 };
 
+//  Communities 
+
+export const getCommunities = async () => {
+  const { data, error } = await supabase
+    .from("communities")
+    .select("*, spaces:community_spaces(count), members:community_members(count)")
+    .order("name", { ascending: true });
+  if (error) throw error;
+  return (data || []).map((c: any) => ({
+    ...c,
+    spaceCount: c.spaces?.[0]?.count || 0,
+    memberCount: c.members?.[0]?.count || 0,
+  }));
+};
+
+export const getCommunity = async (id: string) => {
+  const { data, error } = await supabase
+    .from("communities")
+    .select("*, spaces:community_spaces(*)")
+    .eq("id", id)
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const createCommunity = async (community: Partial<Community>) => {
+  const { data, error } = await supabase
+    .from("communities")
+    .insert({ ...community, created_at: new Date().toISOString() })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const updateCommunity = async (id: string, updates: Partial<Community>) => {
+  const { data, error } = await supabase
+    .from("communities")
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const archiveCommunity = async (id: string) => {
+  return updateCommunity(id, { status: 'archived' });
+};
+
 //  Spaces 
 
-export const getSpaces = async () => {
-  const { data, error } = await supabase
+export const getSpaces = async (communityId?: string) => {
+  let query = supabase
     .from("community_spaces")
     .select("*, members:community_space_members(count), posts:community_posts(count)")
     .order("name", { ascending: true });
+  
+  if (communityId) query = query.eq("community_id", communityId);
+  
+  const { data, error } = await query;
   if (error) throw error;
   return (data || []).map((s: any) => ({
     ...s,
@@ -274,6 +343,8 @@ export const toggleLike = async (userId: string, targetType: "post" | "comment",
       [column]: targetId,
       created_at: new Date().toISOString(),
     });
+    // Award 1 point for liking
+    await awardPoints(userId, 1, `Liked a ${targetType}`);
     return true;
   }
 };
@@ -299,6 +370,78 @@ export const getUserLikes = async (userId: string) => {
   };
 };
 
+//  Member Management 
+
+export const getCommunityMembers = async (communityId: string, filters?: { search?: string }) => {
+  let query = supabase
+    .from("community_members")
+    .select("*")
+    .eq("community_id", communityId);
+  
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const profileMap = await getProfilesByIds((data || []).map((m: any) => m.user_id));
+  
+  return (data || []).map((m: any) => ({
+    ...m,
+    user: profileMap.get(m.user_id) || null,
+  }));
+};
+
+export const updateMemberRole = async (communityId: string, userId: string, role: string) => {
+  const { data, error } = await supabase
+    .from("community_members")
+    .update({ role, updated_at: new Date().toISOString() })
+    .eq("community_id", communityId)
+    .eq("user_id", userId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const banMember = async (communityId: string, userId: string, reason: string) => {
+  const { data, error } = await supabase
+    .from("community_members")
+    .update({ is_banned: true, ban_reason: reason, updated_at: new Date().toISOString() })
+    .eq("community_id", communityId)
+    .eq("user_id", userId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+//  Analytics 
+
+export const getCommunityAnalytics = async (communityId: string) => {
+  // Posts per day (last 30 days)
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  // Member growth (mock logic for now, should ideally be a RPC)
+  const { data: members } = await supabase
+    .from('community_members')
+    .select('joined_at')
+    .eq('community_id', communityId)
+    .gte('joined_at', thirtyDaysAgo.toISOString());
+
+  // Engagement summaries
+  const { data: topPosts } = await supabase
+    .from('community_posts')
+    .select('id, content, like_count, comment_count, created_at')
+    .eq('community_id', communityId)
+    .order('like_count', { ascending: false })
+    .limit(5);
+
+  return {
+    activity: [], // Needs proper RPC or group by query
+    growth: members || [],
+    topPosts: topPosts || [],
+  };
+};
+
 //  Reports / Moderation 
 
 export const reportPost = async (report: {
@@ -319,7 +462,7 @@ export const reportPost = async (report: {
 export const getReports = async (status?: string) => {
   let query = supabase
     .from("community_reports")
-    .select("*, post:community_posts(id, content, author:users(full_name)), reporter:users!reporter_id(full_name)")
+    .select("*, post:community_posts(id, content, author:users(full_name)), reporter:users!reported_by(full_name)")
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   const { data, error } = await query;
@@ -394,63 +537,46 @@ export const toggleRsvp = async (eventId: string, userId: string) => {
       user_id: userId,
       rsvped_at: new Date().toISOString(),
     });
+    // Award 5 points for RSVPing
+    await awardPoints(userId, 5, "RSVPed to an event", eventId);
     return true;
   }
 };
 
 //  Gamification 
 
-export const awardPoints = async (userId: string, points: number, reason: string) => {
-  // Get current points
-  const { data: existing } = await supabase
-    .from("user_points")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (existing) {
-    await supabase
-      .from("user_points")
-      .update({ total_points: existing.total_points + points, updated_at: new Date().toISOString() })
-      .eq("user_id", userId);
-  } else {
-    await supabase
-      .from("user_points")
-      .insert({ user_id: userId, total_points: points, updated_at: new Date().toISOString() });
-  }
-
-  // Log the point award (silently fail if table doesn't exist)
-  try {
-    await supabase.from("point_history").insert({
+export const awardPoints = async (userId: string, points: number, reason: string, sourceId?: string) => {
+  const { data, error } = await supabase
+    .from("point_history")
+    .insert({
       user_id: userId,
       points,
       reason,
+      source_id: sourceId,
       created_at: new Date().toISOString(),
-    });
-  } catch {
-    // table may not exist yet
-  }
+    })
+    .select()
+    .single();
+  
+  if (error) throw error;
+  return data;
 };
 
 export const getLeaderboard = async (limit: number = 10) => {
   const { data, error } = await supabase
     .from("user_points")
-    .select("*")
+    .select("*, user:users(full_name, avatar_url)")
     .order("total_points", { ascending: false })
     .limit(limit);
   if (error) throw error;
 
-  const profileMap = await getProfilesByIds((data || []).map((r: any) => r.user_id));
-  return (data || []).map((r: any) => ({
-    ...r,
-    user: profileMap.get(r.user_id) || null,
-  }));
+  return data || [];
 };
 
 export const getUserBadges = async (userId: string) => {
   const { data, error } = await supabase
     .from("user_badges")
-    .select("*")
+    .select("*, badge:badges(*)")
     .eq("user_id", userId)
     .order("earned_at", { ascending: false });
   if (error) throw error;
@@ -458,36 +584,31 @@ export const getUserBadges = async (userId: string) => {
 };
 
 export const checkAndAwardBadges = async (userId: string) => {
-  const { data: points } = await supabase
+  const { data: stats } = await supabase
     .from("user_points")
     .select("total_points")
     .eq("user_id", userId)
     .maybeSingle();
 
-  const totalPoints = points?.total_points || 0;
+  const totalPoints = stats?.total_points || 0;
 
-  const badgeThresholds = [
-    { name: "New Member", icon: "👶", description: "Joined the community", threshold: 0 },
-    { name: "Active Contributor", icon: "💪", description: "Earned 100+ points", threshold: 100 },
-    { name: "Community Star", icon: "⭐", description: "Earned 500+ points", threshold: 500 },
-    { name: "Top Contributor", icon: "🏆", description: "Earned 1000+ points", threshold: 1000 },
-    { name: "Legend", icon: "👑", description: "Earned 5000+ points", threshold: 5000 },
-  ];
+  // Get all available badges
+  const { data: allBadges } = await supabase.from("badges").select("*");
+  if (!allBadges) return;
 
-  const { data: existingBadges } = await supabase
+  // Get user's current badges
+  const { data: existing } = await supabase
     .from("user_badges")
-    .select("name")
+    .select("badge_id")
     .eq("user_id", userId);
+  
+  const existingIds = new Set((existing || []).map(b => b.badge_id));
 
-  const existingNames = new Set((existingBadges || []).map((b: any) => b.name));
-
-  for (const badge of badgeThresholds) {
-    if (totalPoints >= badge.threshold && !existingNames.has(badge.name)) {
+  for (const badge of allBadges) {
+    if (badge.criteria_type === 'points' && totalPoints >= badge.criteria_value && !existingIds.has(badge.id)) {
       await supabase.from("user_badges").insert({
         user_id: userId,
-        name: badge.name,
-        icon: badge.icon,
-        description: badge.description,
+        badge_id: badge.id,
         earned_at: new Date().toISOString(),
       });
     }
