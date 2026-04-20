@@ -1,7 +1,7 @@
 # Omugwo Academy - Codebase Audit Report
 
 **Date:** 2026-04-10–2026-04-13
-**Scope:** Full codebase audit covering security, bugs, redundancy, type safety, and code quality. Includes fix for lesson creation failure reported 2026-04-13
+**Scope:** Full codebase audit covering security, bugs, redundancy, type safety, and code quality. Includes fix for lesson creation failure reported 2026-04-13.
 
 ---
 
