@@ -1306,6 +1306,32 @@ export const BLOCK_REGISTRY: Record<UnifiedBlockType, BlockRegistryEntry> = {
       { name: 'content', type: 'textarea', label: 'Content' },
     ],
   },
+  
+  checklist: {
+    type: 'checklist',
+    category: 'content',
+    label: 'Checklist',
+    description: 'Task list with completion status',
+    icon: 'check-square',
+    defaultContent: {
+      title: 'Action Items',
+      items: [
+        { text: 'Item 1', checked: false },
+        { text: 'Item 2', checked: false }
+      ],
+    },
+    defaultStyles: {
+      ...defaultLayoutStyles,
+      padding: { top: 24, bottom: 24, left: 24, right: 24 },
+    },
+    allowedModes: ['blog', 'course'],
+    isMultiItem: true,
+    hasChildren: false,
+    editableInline: false,
+    properties: [
+      { name: 'title', type: 'text', label: 'Title', default: 'Action Items' },
+    ],
+  },
 };
 
 // Helper function to create a new block from registry

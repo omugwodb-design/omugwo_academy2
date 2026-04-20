@@ -94,7 +94,8 @@ export type UnifiedBlockType =
   | 'reading_progress'
   | 'author_profile'
   | 'breadcrumb'
-  | 'pro_tip';
+  | 'pro_tip'
+  | 'checklist';
 
 // Block availability by mode
 export const BLOCKS_BY_MODE: Record<BuilderMode, UnifiedBlockType[]> = {
@@ -106,14 +107,14 @@ export const BLOCKS_BY_MODE: Record<BuilderMode, UnifiedBlockType[]> = {
   course: [
     'heading', 'paragraph', 'image', 'video', 'gallery', 'quote', 'list', 'table', 'code', 'embed', 'file', 'audio',
     'hotspot', 'flip_card', 'tabs', 'accordion', 'quiz', 'poll', 'scenario', 'timeline', 'step_flow', 'progress_tracker',
-    'interactive_quiz', 'button', 'countdown', 'divider', 'spacer'
+    'interactive_quiz', 'button', 'countdown', 'divider', 'spacer', 'checklist'
   ],
   blog: [
     'hero', 'features', 'testimonials', 'pricing', 'cta', 'grid', 'columns', 'divider', 'spacer', 'container',
     'heading', 'paragraph', 'image', 'video', 'gallery', 'quote', 'list', 'table', 'code', 'embed', 'file', 'audio',
     'button', 'author_box', 'related_posts', 'newsletter_signup', 'divider', 'spacer', 'countdown',
     'timeline', 'tabs', 'accordion', 'bento_grid', 'comparison', 'map', 'social_proof', 'trust_badges',
-    'table_of_contents', 'reading_progress', 'author_profile', 'breadcrumb', 'pro_tip'
+    'table_of_contents', 'reading_progress', 'author_profile', 'breadcrumb', 'pro_tip', 'checklist'
   ],
   landing: [
     'hero', 'features', 'testimonials', 'pricing', 'cta', 'grid', 'columns', 'divider', 'spacer',
@@ -511,7 +512,7 @@ export interface BlockProperty {
 
 // Export helper functions
 export function isMultiItemBlock(block: UnifiedBlock): block is MultiItemBlock {
-  return ['hero', 'features', 'testimonials', 'pricing', 'grid', 'gallery', 'timeline', 'step_flow', 'bento_grid', 'comparison', 'table_of_contents', 'social_proof'].includes(block.type);
+  return ['hero', 'features', 'testimonials', 'pricing', 'grid', 'gallery', 'timeline', 'step_flow', 'bento_grid', 'comparison', 'table_of_contents', 'social_proof', 'checklist'].includes(block.type);
 }
 
 export function getAllowedBlocks(mode: BuilderMode): UnifiedBlockType[] {

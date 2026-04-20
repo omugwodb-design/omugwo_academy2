@@ -568,6 +568,39 @@ const TableOfContentsBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   );
 };
 
+// Checklist Block Component
+const ChecklistBlock: React.FC<{ block: UnifiedBlock; isPreview: boolean; onUpdate?: (updates: any) => void }> = ({ block, isPreview, onUpdate }) => {
+  const { title = 'Action Items' } = block.content;
+  const items = block.content.items || [];
+  const styles = convertStylesToCSS(block.styles);
+  
+  return (
+    <div style={styles} className="py-6">
+      {title && (
+        <h3 
+          className="text-xl font-bold mb-4 outline-none"
+          contentEditable={!isPreview}
+          onBlur={(e) => onUpdate?.({ title: e.currentTarget.textContent })}
+        >
+          {title}
+        </h3>
+      )}
+      <div className="space-y-3">
+        {items.map((item: any, i: number) => (
+          <div key={i} className="flex items-start gap-3 p-4 bg-white dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+            <div className={`w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${item.checked ? 'bg-emerald-500 text-white' : 'border-2 border-gray-200 dark:border-gray-600'}`}>
+              {item.checked && <CheckSquare className="w-4 h-4" />}
+            </div>
+            <span className={`leading-relaxed ${item.checked ? 'text-gray-400 line-through' : 'text-gray-700 dark:text-gray-300'}`}>
+              {item.text}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // Pro Tip Block Component
 const ProTipBlock: React.FC<{ block: UnifiedBlock }> = ({ block }) => {
   const { title = 'Pro Tip', content = 'Add your tip here...' } = block.content;
@@ -947,6 +980,8 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         return <TableOfContentsBlock block={block} />;
       case 'pro_tip':
         return <ProTipBlock block={block} />;
+      case 'checklist':
+        return <ChecklistBlock block={block} isPreview={isPreview} onUpdate={handleBlockUpdate} />;
 
       case 'features':
         return <FeaturesBlock block={block} />;
