@@ -64,14 +64,22 @@ export const Checkout: React.FC = () => {
   useEffect(() => {
     const loadCourses = async () => {
       try {
+        const isUUID = (str: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
         setIsLoadingCourses(true);
         // Load Webinar if applicable
         if (webinarId) {
-          const { data: webinarData, error: webinarError } = await supabase
+          const isWebinarUUID = isUUID(webinarId);
+          let wQuery = supabase
             .from('webinars')
-            .select('id, title, price, thumbnail_url, banner_url, slug')
-            .eq('id', webinarId)
-            .single();
+            .select('id, title, price, thumbnail_url, banner_url, slug');
+
+          if (isWebinarUUID) {
+            wQuery = wQuery.eq('id', webinarId);
+          } else {
+            wQuery = wQuery.eq('slug', webinarId);
+          }
+
+          const { data: webinarData, error: webinarError } = await wQuery.maybeSingle();
 
           if (!webinarError && webinarData) {
             setCourses([{
@@ -89,11 +97,18 @@ export const Checkout: React.FC = () => {
 
         // Load Learning Path Bundle if applicable
         if (pathId) {
-          const { data: lpData, error: lpError } = await supabase
+          const isLpUUID = isUUID(pathId);
+          let lpQuery = supabase
             .from('learning_paths')
-            .select('id, title, price, original_price')
-            .eq('id', pathId)
-            .single();
+            .select('id, title, price, original_price');
+
+          if (isLpUUID) {
+            lpQuery = lpQuery.eq('id', pathId);
+          } else {
+            lpQuery = lpQuery.eq('slug', pathId);
+          }
+
+          const { data: lpData, error: lpError } = await lpQuery.maybeSingle();
 
           if (!lpError && lpData) {
             setCourses([{
@@ -114,15 +129,32 @@ export const Checkout: React.FC = () => {
           return;
         }
 
-        const { data, error } = await supabase
-          .from('courses')
-          .select('id, title, price, thumbnail_url, slug')
-          .in('id', ids);
+        const uuids = ids.filter(isUUID);
+        const slugs = ids.filter(id => !isUUID(id));
+
+        let query = supabase.from('courses').select('id, title, price, thumbnail_url, slug');
+        
+        if (uuids.length > 0 && slugs.length > 0) {
+          // Mixed IDs and Slugs
+          query = query.or(`id.in.(${uuids.map(id => `"${id}"`).join(',')}),slug.in.(${slugs.map(s => `"${s}"`).join(',')})`);
+        } else if (uuids.length > 0) {
+          query = query.in('id', uuids);
+        } else if (slugs.length > 0) {
+          query = query.in('slug', slugs);
+        } else {
+          setCourses([]);
+          setIsLoadingCourses(false);
+          return;
+        }
+
+        const { data, error } = await query;
 
         if (error) throw error;
 
+        // Map courses in the order of original ids
         const byId = new Map((data || []).map((c: any) => [c.id, c]));
-        setCourses(ids.map((id) => byId.get(id)).filter(Boolean));
+        const bySlug = new Map((data || []).map((c: any) => [c.slug, c]));
+        setCourses(ids.map((id) => (byId.get(id) || bySlug.get(id))).filter(Boolean));
       } catch (e: any) {
         console.error(e);
         toast.error('Failed to load courses for checkout');
