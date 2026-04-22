@@ -4,7 +4,7 @@ import {
   Type, Palette, Layout, MousePointer, Box,
   ChevronDown, ChevronRight, Image, Link, Settings, X, Upload
 } from 'lucide-react';
-import { ImageUploader } from '../../../components/ui/ImageUploader';
+import { ImageUploader } from '@/components/ui/ImageUploader';
 
 interface PropertyPanelProps {
   className?: string;
