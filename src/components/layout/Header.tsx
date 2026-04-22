@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Menu, X, ChevronDown, Heart, BookOpen, Users,
   GraduationCap, MessageCircle, Calendar, User, LogOut, Settings,
-  Sparkles, TrendingUp, Crown, Play, ArrowRight
+  Sparkles, TrendingUp, Crown, Play, ArrowRight,
+  Star, FileText, Tag
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { BrandLogo } from '../branding/BrandLogo';
@@ -28,6 +29,7 @@ interface CourseMenuItem {
   price: number;
   category: string;
   difficulty_level: string;
+  is_featured?: boolean;
 }
 
 const staticNavItems = [
@@ -58,14 +60,19 @@ export const Header: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch Data
         const { data: pathData } = await supabase.from('learning_paths').select('*').eq('is_active', true).order('sort_order');
-        const { data: courseData } = await supabase.from('courses').select('id, title, thumbnail_url, price, category, difficulty_level').eq('is_published', true).eq('is_featured', true).limit(4);
-        const { data: webinarData } = await supabase.from('webinars').select('*').eq('is_featured_in_menu', true).maybeSingle();
+        const { data: courseData } = await supabase.from('courses').select('id, title, thumbnail_url, price, category, difficulty_level, is_featured').eq('is_published', true).eq('is_featured', true).limit(3);
+        const { data: webinarData, error: webinarError } = await supabase.from('webinars').select('*').eq('is_featured_in_menu', true).maybeSingle();
         
+        if (webinarError) console.warn('Webinar featured column missing:', webinarError);
+
         setLearningPaths(pathData || []);
         setCourses(courseData || []);
-        setFeaturedWebinar(webinarData);
+        
+        // Featured Webinar (Robust check)
+        if (webinarData) {
+          setFeaturedWebinar(webinarData);
+        }
       } catch (err) {
         console.error('Error fetching menu data:', err);
       }
@@ -322,7 +329,7 @@ export const Header: React.FC = () => {
             ))}
           </nav>
 
-          {/* Right Side â€“ Desktop */}
+          {/* Right Side – Desktop */}
           <div className="hidden lg:flex items-center gap-3">
             {isAuthenticated ? (
               <div className="flex items-center gap-4">
@@ -443,7 +450,7 @@ export const Header: React.FC = () => {
                       className="flex items-center gap-2 px-4 py-2 text-gray-600 text-sm rounded-lg hover:bg-gray-50"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
-                      <Play className="w-4 h-4 text-primary-600" />
+                      <Star className={`w-4 h-4 ${course.is_featured ? 'fill-current' : ''}`} />
                       <span className="truncate">{course.title}</span>
                     </Link>
                   ))}

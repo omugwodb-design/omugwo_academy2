@@ -13,12 +13,17 @@ export interface BlogPost {
   author_id?: string;
   author?: { full_name: string; avatar_url?: string };
   status: 'draft' | 'published' | 'archived';
+  /** Primary image column (was previously 'featured_image', standardized to 'image') */
+  image?: string;
+  /** Legacy alias kept for backward compat */
   featured_image?: string;
+  is_featured?: boolean;
   category_id?: string;
   category?: { name: string; slug: string; color: string };
   tags: string[];
   meta_title?: string;
   meta_description?: string;
+  read_time?: number;
   view_count: number;
   published_at?: string;
   created_at: string;

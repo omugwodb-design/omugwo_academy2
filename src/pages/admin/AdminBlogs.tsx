@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Plus, Search, Filter, Edit, Trash2, Eye, Archive,
-  BookOpen, FileText, Calendar, Tag, User
+  Star, BookOpen, FileText, Calendar, Tag, User
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { getBlogPosts, deleteBlogPost, BlogPost, getBlogCategories, BlogCategory } from '../../core/blog/blog-service';
+import { supabase } from '../../lib/supabase';
 import { toast } from 'react-hot-toast';
 import { useConfirm } from '../../hooks/useConfirm';
 
@@ -229,6 +230,7 @@ export const AdminBlogs: React.FC = () => {
                 <th className="px-5 py-4 text-left text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Author</th>
                 <th className="px-5 py-4 text-left text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Category</th>
                 <th className="px-5 py-4 text-left text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Views</th>
+                <th className="px-5 py-4 text-left text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Featured</th>
                 <th className="px-5 py-4 text-left text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                 <th className="px-5 py-4 text-left text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
               </tr>
@@ -247,7 +249,7 @@ export const AdminBlogs: React.FC = () => {
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-4">
                       <img
-                        src={post.featured_image || '/images/blog/placeholder.svg'}
+                        src={post.image || '/images/blog/placeholder.svg'}
                         alt={post.title}
                         className="w-12 h-12 rounded-xl object-cover ring-1 ring-gray-100 dark:ring-gray-800/60 shadow-sm"
                       />
@@ -274,6 +276,32 @@ export const AdminBlogs: React.FC = () => {
                   </td>
                   <td className="px-5 py-4 text-sm font-medium text-gray-600 dark:text-gray-300">
                     {(post.view_count || 0).toLocaleString()}
+                  </td>
+                  <td className="px-5 py-4 text-center">
+                    <button
+                      onClick={async () => {
+                        try {
+                          const { error } = await supabase
+                            .from('blog_posts')
+                            .update({ is_featured: !post.is_featured })
+                            .eq('id', post.id);
+                          if (error) throw error;
+                          toast.success(post.is_featured ? 'Post unfeatured' : 'Post featured');
+                          fetchPosts();
+                        } catch (err) {
+                          console.error('Error toggling featured:', err);
+                          toast.error('Failed to update featured status');
+                        }
+                      }}
+                      className={`p-2 rounded-xl transition-all ${
+                        post.is_featured 
+                          ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30' 
+                          : 'bg-gray-50 dark:bg-gray-800 text-gray-300 hover:text-amber-500'
+                      }`}
+                      title={post.is_featured ? 'Remove from featured' : 'Mark as featured'}
+                    >
+                      <Star className={`w-4 h-4 ${post.is_featured ? 'fill-current' : ''}`} />
+                    </button>
                   </td>
                   <td className="px-5 py-4">
                     {getStatusBadge(post.status)}

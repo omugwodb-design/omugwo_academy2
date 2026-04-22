@@ -23,6 +23,7 @@ import { Toolbar } from './Toolbar';
 import { BlockMenu } from './BlockMenu';
 import { PropertyPanel } from './PropertyPanel';
 import { TemplateGallery } from './TemplateGallery';
+import { PostSettings } from './PostSettings';
 import type { BuilderMode, ContentType, UnifiedBlock } from '../types/blocks';
 import { GripVertical, Trash2, Copy, Plus } from 'lucide-react';
 
@@ -137,6 +138,7 @@ export const ContentBuilder: React.FC<ContentBuilderProps> = ({
     setContent,
     settings,
     showBlockMenu,
+    showPostSettings,
     showTemplates,
     isPreviewMode
   } = useBuilderStore();
@@ -333,6 +335,9 @@ export const ContentBuilder: React.FC<ContentBuilderProps> = ({
 
       {/* Right Sidebar - Property Panel */}
       {selectedBlockId && <PropertyPanel className="z-40 shadow-[-10px_0_30px_rgba(0,0,0,0.05)]" />}
+
+      {/* Post Settings Modal */}
+      {showPostSettings && <PostSettings />}
 
       {/* Template Gallery Modal */}
       {showTemplates && <TemplateGallery />}

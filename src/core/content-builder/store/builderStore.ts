@@ -13,6 +13,8 @@ import type {
 import { createBlock } from '../types/blockRegistry';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../stores/authStore';
+import { extractContentFromBlocks, mapContentToBlocks } from '../utils/contentMapper';
+
 
 // Generate UUID compatible with all browsers
 const generateId = () => {
@@ -42,6 +44,10 @@ interface BuilderState {
   globalStyles: Record<string, any>;
   status: 'draft' | 'published' | 'archived';
   publishedAt: string | null;
+  featuredImage: string;
+  category: string;
+  tags: string[];
+  isFeatured: boolean;
   isSaving: boolean;
   isLoading: boolean;
   error: string | null;
@@ -55,6 +61,7 @@ interface BuilderState {
   activeTab: 'content' | 'styles' | 'settings' | 'seo';
   showTemplates: boolean;
   showBlockMenu: boolean;
+  showPostSettings: boolean;
   sidebarCollapsed: boolean;
   
   // Settings
@@ -83,6 +90,11 @@ interface BuilderActions {
   setDescription: (description: string) => void;
   setStatus: (status: BuilderState['status']) => void;
   setMode: (mode: BuilderMode) => void;
+  setFeaturedImage: (url: string) => void;
+  setCategory: (category: string) => void;
+  setTags: (tags: string[]) => void;
+  setIsFeatured: (isFeatured: boolean) => void;
+  togglePostSettings: () => void;
   
   // Block Actions
   addBlock: (type: UnifiedBlockType, index?: number, parentId?: string) => void;
@@ -214,6 +226,10 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
     globalStyles: {},
     status: 'draft',
     publishedAt: null,
+    featuredImage: '',
+    category: '',
+    tags: [],
+    isFeatured: false,
     
     selectedBlockId: null,
     hoveredBlockId: null,
@@ -223,6 +239,7 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
     activeTab: 'content',
     showTemplates: true,
     showBlockMenu: true,
+    showPostSettings: false,
     sidebarCollapsed: false,
     
     settings: {
@@ -284,6 +301,30 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
 
     setMode: (mode) => set((state) => {
       state.mode = mode;
+    }),
+    
+    setFeaturedImage: (url) => set((state) => {
+      state.featuredImage = url;
+      state.hasUnsavedChanges = true;
+    }),
+
+    setCategory: (category) => set((state) => {
+      state.category = category;
+      state.hasUnsavedChanges = true;
+    }),
+
+    setTags: (tags) => set((state) => {
+      state.tags = tags;
+      state.hasUnsavedChanges = true;
+    }),
+
+    setIsFeatured: (isFeatured) => set((state) => {
+      state.isFeatured = isFeatured;
+      state.hasUnsavedChanges = true;
+    }),
+
+    togglePostSettings: () => set((state) => {
+      state.showPostSettings = !state.showPostSettings;
     }),
 
     addBlock: (type, index, parentId) => set((state) => {
@@ -513,14 +554,27 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
     }),
 
     applyTemplate: (template) => set((state) => {
-      state.blocks = template.blocks.map(b => ({
+      // 1. Extract content from the current blocks before wiping them
+      const extractedContent = state.blocks.length > 0
+        ? extractContentFromBlocks(state.blocks)
+        : null;
+
+      // 2. Deep-clone template blocks with fresh IDs
+      const newBlocks = template.blocks.map(b => ({
         ...JSON.parse(JSON.stringify(b)),
         id: generateId(),
       }));
+
+      // 3. If there was existing content, map it onto the new template
+      state.blocks = extractedContent && extractedContent.headings.length > 0
+        ? mapContentToBlocks(extractedContent, newBlocks)
+        : newBlocks;
+
       state.globalStyles = template.globalStyles || {};
       state.hasUnsavedChanges = true;
       get().saveToHistory();
     }),
+
     
     insertTemplate: (template, index) => set((state) => {
       const newBlocks = template.blocks.map(b => ({
@@ -636,6 +690,10 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
           slug: state.slug || state.generateSlug(state.title),
           content: { blocks: state.blocks },
           status: state.status,
+          image: state.featuredImage,
+          category_id: state.category || null,
+          tags: state.tags,
+          is_featured: state.isFeatured,
           updated_at: new Date().toISOString(),
         };
 
@@ -713,6 +771,10 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
             s.blocks = data.content?.blocks || [];
             s.status = data.status || 'draft';
             s.publishedAt = data.published_at || null;
+            s.featuredImage = data.image || '';
+            s.category = data.category_id || '';
+            s.tags = data.tags || [];
+            s.isFeatured = data.is_featured || false;
             s.isLoading = false;
             s.hasUnsavedChanges = false;
           });

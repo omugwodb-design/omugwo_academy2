@@ -154,7 +154,7 @@ export const Home: React.FC = () => {
           .from('blog_posts')
           .select('*, author:users(full_name)')
           .eq('status', 'published')
-          .order('published_at', { ascending: false })
+          .order('created_at', { ascending: false })
           .limit(3);
         
         if (blogData) setBlogs(blogData);
@@ -753,7 +753,7 @@ export const Home: React.FC = () => {
                     <Card hover className="h-full overflow-hidden rounded-[2rem] border-0 shadow-sm bg-white group flex flex-col">
                       <div className="aspect-[16/10] overflow-hidden relative">
                         <img 
-                          src={blog.featured_image || "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&q=80&w=800"} 
+                          src={blog.image || "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&q=80&w=800"} 
                           alt={blog.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
@@ -771,7 +771,12 @@ export const Home: React.FC = () => {
                           {blog.title}
                         </h3>
                         <p className="text-gray-500 text-sm line-clamp-2 mb-8 leading-relaxed">
-                          {blog.excerpt || blog.content?.substring(0, 150).replace(/<[^>]*>/g, '') + '...'}
+                          {blog.description || (() => {
+                            if (typeof blog.content !== 'object') return blog.content?.substring(0, 150).replace(/<[^>]*>/g, '') + '...';
+                            const blocks = blog.content?.blocks || [];
+                            const firstBlock = blocks.find((b: any) => b.type === 'paragraph' || b.type === 'text');
+                            return (firstBlock?.content?.text || '').substring(0, 150) + '...';
+                          })()}
                         </p>
                         <div className="mt-auto flex items-center gap-2 text-primary-600 font-black text-xs uppercase tracking-widest group-hover:gap-3 transition-all">
                           Read More <ArrowRight className="w-4 h-4" />

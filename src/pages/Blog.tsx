@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
 import { motion } from 'framer-motion';
 import { 
   Search, Calendar, Clock, User, ArrowRight, Tag,
@@ -17,90 +18,14 @@ const defaultCategories = [
   { id: 'all', label: 'All Posts' },
 ];
 
-const blogPosts = [
-  {
-    id: '1',
-    slug: '7-myths-about-postnatal-recovery',
-    title: '7 Myths About Postnatal Recovery You Need to Stop Believing',
-    excerpt: 'From "bouncing back" to breastfeeding misconceptions, we debunk the most common myths that can harm new mothers.',
-    image: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&q=80&w=800',
-    category: 'education',
-    author: { name: 'Dr. Megor Ikuenobe', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=100' },
-    date: '2025-02-15',
-    readTime: 8,
-    featured: true,
-  },
-  {
-    id: '2',
-    slug: 'nutrition-guide-breastfeeding-moms',
-    title: 'The Complete Nutrition Guide for Breastfeeding Moms',
-    excerpt: 'What to eat, what to avoid, and how traditional African foods can boost your milk supply naturally.',
-    image: 'https://images.unsplash.com/photo-1505576121720-9551e39fbbaf?auto=format&fit=crop&q=80&w=800',
-    category: 'nutrition',
-    author: { name: 'Nurse Tolani Adewale', avatar: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&q=80&w=100' },
-    date: '2025-02-10',
-    readTime: 12,
-    featured: false,
-  },
-  {
-    id: '3',
-    slug: 'power-of-the-village',
-    title: 'The Power of the Village: Why Community Matters in Motherhood',
-    excerpt: 'How rebuilding your support network can transform your postpartum experience.',
-    image: 'https://images.unsplash.com/photo-1484981138541-3d074aa97716?auto=format&fit=crop&q=80&w=800',
-    category: 'community',
-    author: { name: 'Dr. Amara Obi', avatar: 'https://images.unsplash.com/photo-1559839734-2b71f1536785?auto=format&fit=crop&q=80&w=100' },
-    date: '2025-02-05',
-    readTime: 6,
-    featured: false,
-  },
-  {
-    id: '4',
-    slug: 'traditional-omugwo-modern-world',
-    title: 'Traditional Omugwo in the Modern World: Finding Balance',
-    excerpt: 'How to honor cultural practices while embracing evidence-based care for you and your baby.',
-    image: 'https://images.unsplash.com/photo-1609220136736-443140cffec6?auto=format&fit=crop&q=80&w=800',
-    category: 'culture',
-    author: { name: 'Dr. Megor Ikuenobe', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=100' },
-    date: '2025-01-28',
-    readTime: 10,
-    featured: false,
-  },
-  {
-    id: '5',
-    slug: 'postpartum-depression-signs',
-    title: 'Recognizing Postpartum Depression: Signs Every Family Should Know',
-    excerpt: 'Early detection saves lives. Learn the warning signs and when to seek help.',
-    image: 'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=800',
-    category: 'wellness',
-    author: { name: 'Dr. Amara Obi', avatar: 'https://images.unsplash.com/photo-1559839734-2b71f1536785?auto=format&fit=crop&q=80&w=100' },
-    date: '2025-01-20',
-    readTime: 9,
-    featured: false,
-  },
-  {
-    id: '6',
-    slug: 'partner-support-postpartum',
-    title: 'How Partners Can Provide Meaningful Support During Postpartum',
-    excerpt: 'Practical tips for fathers and partners to be truly helpful during the fourth trimester.',
-    image: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=800',
-    category: 'education',
-    author: { name: 'Dr. Kofi Mensah', avatar: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=100' },
-    date: '2025-01-15',
-    readTime: 7,
-    featured: false,
-  },
-];
 
 export const Blog: React.FC = () => {
-  const { slug } = useParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState<any[]>(defaultCategories);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [activeTag, setActiveTag] = useState<string | null>(null);
-
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [dynamicPosts, setDynamicPosts] = useState<any[]>([]);
-  const [selectedDynamicPost, setSelectedDynamicPost] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -116,8 +41,8 @@ export const Blog: React.FC = () => {
         
         if (catData) {
           setCategories([
-            { id: 'all', label: 'All Posts' },
-            ...catData.map(c => ({ id: c.slug, label: c.name }))
+            { id: 'all', label: 'All Categories' },
+            ...catData.map(c => ({ id: c.id, label: c.name }))
           ]);
         }
 
@@ -156,42 +81,22 @@ export const Blog: React.FC = () => {
     fetchData();
   }, []);
 
-  useEffect(() => {
-    if (!slug) {
-      setSelectedDynamicPost(null);
-      return;
-    }
 
-    const run = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('blog_posts')
-          .select('id, slug, title, excerpt, content, cover_image_url, category, published_at')
-          .eq('status', 'published')
-          .eq('slug', slug)
-          .maybeSingle();
-
-        if (error) throw error;
-        setSelectedDynamicPost(data || null);
-      } catch (e) {
-        console.error('Failed to load blog post', e);
-        setSelectedDynamicPost(null);
-      }
-    };
-
-    run();
-  }, [slug]);
-
+  // Normalize DB posts to a consistent shape
   const effectivePosts = dynamicPosts.map((p: any) => ({
     id: p.id,
     slug: p.slug,
     title: p.title,
     excerpt: p.excerpt || '',
-    image: p.cover_image_url || p.featured_image || '',
-    category: p.category?.name || p.category || 'education',
-    author: { 
-      name: p.author?.full_name || 'Omugwo Academy', 
-      avatar: p.author?.avatar_url || '' 
+    content: p.content,
+    // Support both 'image' (builderStore column) and 'featured_image' (schema column)
+    image: p.image || p.featured_image || p.cover_image_url || '',
+    categoryId: p.category_id,
+    category: p.category?.name || 'Parenting',
+    tags: p.tags || [],
+    author: {
+      name: p.author?.full_name || 'Omugwo Academy',
+      avatar: p.author?.avatar_url || ''
     },
     date: p.published_at || p.created_at || new Date().toISOString(),
     readTime: p.read_time || 8,
@@ -201,39 +106,14 @@ export const Blog: React.FC = () => {
   const filteredPosts = effectivePosts.filter((post: any) => {
     const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          post.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = activeCategory === 'all' || post.category === activeCategory || post.category?.name === activeCategory;
+    const matchesCategory = activeCategory === 'all' || post.categoryId === activeCategory;
     const matchesTag = !activeTag || post.tags?.includes(activeTag);
     return matchesSearch && matchesCategory && matchesTag;
   });
 
-  // Featured post: find one with featured=true, fallback to most recent
-  const featuredPost = effectivePosts.find((p: any) => p.featured) || (activeCategory === 'all' && !activeTag ? effectivePosts[0] : null);
+  // Featured post: find one marked featured, fallback to most recent (only when 'All' is active)
+  const featuredPost = effectivePosts.find((p: any) => p.featured) || (activeCategory === 'all' && !activeTag && !searchQuery ? effectivePosts[0] : null);
   const regularPosts = filteredPosts.filter(p => p.id !== featuredPost?.id);
-
-  const selectedPost = useMemo(() => {
-    if (!slug) return null;
-    return effectivePosts.find((p: any) => p.slug === slug) || null;
-  }, [slug, effectivePosts]);
-
-  if (slug && (selectedDynamicPost || selectedPost)) {
-    const post = selectedDynamicPost || selectedPost;
-    return (
-      <div className="pt-20">
-        <section className="py-10">
-          <div className="max-w-4xl mx-auto px-4 md:px-8">
-            <Link to="/blog" className="text-sm font-bold text-primary-700">← Back to Blog</Link>
-            <h1 className="text-3xl md:text-4xl font-black text-gray-900 mt-4">{post.title}</h1>
-            <p className="text-gray-600 mt-4">{post.excerpt}</p>
-            {post.content && (
-              <div className="prose prose-gray max-w-none mt-8">
-                <p>{post.content}</p>
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
-    );
-  }
 
   return (
     <div className="pt-20">
@@ -307,57 +187,51 @@ export const Blog: React.FC = () => {
       {/* Filters */}
       <section className="py-8 border-b border-gray-100 sticky top-16 bg-white z-30">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto">
-              {categories.map(category => (
-                <button
-                  key={category.id}
-                  onClick={() => setActiveCategory(category.id)}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
-                    activeCategory === category.id
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {category.label}
-                </button>
-              ))}
-            </div>
-            <div className="w-full md:w-72">
-              <Input
-                placeholder="Search articles..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                leftIcon={<Search className="w-5 h-5" />}
-              />
-            </div>
-          </div>
-          
-          {/* Tags Filter */}
-          {availableTags.length > 0 && (
-            <div className="flex items-center gap-2 mt-6 pt-6 border-t border-gray-100 overflow-x-auto pb-2">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2">Tags:</span>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-2 overflow-x-auto pb-4 md:pb-0 w-full md:w-auto scrollbar-hide">
               <button
-                onClick={() => setActiveTag(null)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                  !activeTag ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                onClick={() => {
+                  setActiveTag(null);
+                  setActiveCategory('all');
+                }}
+                className={`px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all ${
+                  !activeTag && activeCategory === 'all'
+                    ? 'bg-gray-900 text-white shadow-lg'
+                    : 'bg-gray-50 text-gray-500 hover:bg-gray-100'
                 }`}
               >
-                All
+                All Articles
               </button>
+              
+              {/* Dynamic Tags */}
               {availableTags.map(tag => (
                 <button
                   key={tag}
-                  onClick={() => setActiveTag(tag)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
-                    activeTag === tag ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                  onClick={() => {
+                    setActiveTag(tag);
+                    setActiveCategory('all');
+                  }}
+                  className={`px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all ${
+                    activeTag === tag 
+                      ? 'bg-primary-600 text-white shadow-lg shadow-primary-500/20' 
+                      : 'bg-gray-50 text-gray-500 hover:bg-gray-100'
                   }`}
                 >
                   #{tag}
                 </button>
               ))}
             </div>
-          )}
+            
+            <div className="w-full md:w-80 relative group">
+              <Input
+                placeholder="Search the journal..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium"
+                leftIcon={<Search className="w-5 h-5 text-gray-400 group-focus-within:text-primary-500 transition-colors" />}
+              />
+            </div>
+          </div>
         </div>
       </section>
 

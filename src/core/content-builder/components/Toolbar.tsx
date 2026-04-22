@@ -36,6 +36,8 @@ export const Toolbar: React.FC = () => {
     settings,
     updateSettings,
     publishContent,
+    showPostSettings,
+    togglePostSettings,
     status,
   } = useBuilder();
 
@@ -158,8 +160,21 @@ export const Toolbar: React.FC = () => {
                 ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30' 
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
+            title="Preview Mode"
           >
             {isPreviewMode ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+          </button>
+
+          <button
+            onClick={togglePostSettings}
+            className={`p-2.5 rounded-lg transition-all ${
+              showPostSettings 
+                ? 'bg-primary-100 text-primary-600 dark:bg-primary-900/30' 
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+            }`}
+            title="Post Settings"
+          >
+            <Settings className="w-5 h-5" />
           </button>
 
           <button
