@@ -46,7 +46,7 @@
 ### Fix 7: Duplicate `setIsLoading` in authStore
 - **File:** `src/stores/authStore.ts` (lines 14, 34)
 - **Problem:** Both `setIsLoading` and `setLoading` existed with identical implementations `(isLoading) => set({ isLoading })`.
-- **Fix:** Removed `setIsLoading` from interface and implementation. Updated `authStore.test.ts` to use `setLoading` only.
+- **Fix:** Removed `setIsLoading` from interface and implementation. Updated `authStore.test.ts` to use `setLoading` only..
 
 ### Fix 8: ErrorBoundary Sentry integration
 - **File:** `src/components/ErrorBoundary.tsx` (lines 71-74)
