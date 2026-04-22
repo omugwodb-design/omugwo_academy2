@@ -2,8 +2,8 @@ import { Template } from "./types";
 
 const id = () => Math.random().toString(36).substr(2, 9);
 
-const NAV = { brandName: "Omugwo Academy", ctaText: "Start Learning", ctaLink: "/courses", variant: "light", paddingY: "py-4", containerSize: "max-w-7xl", menuItems: [{ label: "Home", href: "/" }, { label: "About", href: "/about" }, { label: "Courses", href: "/courses" }, { label: "Community", href: "/community" }, { label: "Webinars", href: "/webinars" }, { label: "Contact", href: "/contact" }] };
-const FTR = { brandName: "Omugwo Academy", variant: "dark", paddingY: "py-16", containerSize: "max-w-7xl", menuItems: [{ label: "Home", href: "/" }, { label: "About", href: "/about" }, { label: "Courses", href: "/courses" }, { label: "Community", href: "/community" }, { label: "Webinars", href: "/webinars" }, { label: "Contact", href: "/contact" }] };
+const NAV = { brandName: "Omugwo Academy", ctaText: "Start Learning", ctaLink: "/courses", variant: "light", paddingY: "py-4", containerSize: "max-w-7xl", menuItems: [{ label: "About", href: "/about" }, { label: "Courses", href: "/courses" }, { label: "Community", href: "/community" }, { label: "Webinars", href: "/webinars" }, { label: "Contact", href: "/contact" }] };
+const FTR = { brandName: "Omugwo Academy", variant: "dark", paddingY: "py-16", containerSize: "max-w-7xl", menuItems: [{ label: "About", href: "/about" }, { label: "Courses", href: "/courses" }, { label: "Community", href: "/community" }, { label: "Webinars", href: "/webinars" }, { label: "Contact", href: "/contact" }] };
 
 export const LAYOUT_TEMPLATES_EXTENDED: Template[] = [
     {

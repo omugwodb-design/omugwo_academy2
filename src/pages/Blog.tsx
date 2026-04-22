@@ -119,7 +119,7 @@ export const Blog: React.FC = () => {
     <div className="pt-20">
       {/* Hero Section */}
       <section className="py-16 bg-gradient-to-b from-primary-50 to-white">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <div className="max-w-screen-2xl mx-auto px-4 md:px-12">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -139,7 +139,7 @@ export const Blog: React.FC = () => {
       {/* Featured Post */}
       {featuredPost && activeCategory === 'all' && (
         <section className="py-8">
-          <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="max-w-screen-2xl mx-auto px-4 md:px-12">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -186,7 +186,7 @@ export const Blog: React.FC = () => {
 
       {/* Filters */}
       <section className="py-8 border-b border-gray-100 sticky top-16 bg-white z-30">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <div className="max-w-screen-2xl mx-auto px-4 md:px-12">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-2 overflow-x-auto pb-4 md:pb-0 w-full md:w-auto scrollbar-hide">
               <button
@@ -237,7 +237,7 @@ export const Blog: React.FC = () => {
 
       {/* Blog Posts Grid */}
       <section className="py-16">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <div className="max-w-screen-2xl mx-auto px-4 md:px-12">
           {regularPosts.length === 0 ? (
             <div className="text-center py-16">
               <BookOpen className="w-12 h-12 text-gray-300 mx-auto mb-4" />

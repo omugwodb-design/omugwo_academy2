@@ -660,7 +660,7 @@ const TemplatePanel: React.FC<{
 
       {previewingTemplate && (
         <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex flex-col animate-in fade-in duration-300">
-          <div className="h-16 flex items-center justify-between px-8 bg-gray-900 border-b border-gray-700 shrink-0 shadow-lg relative z-[70]">
+          <div className="h-16 flex items-center justify-between px-8 bg-gray-900 border-b border-gray-700 shrink-0 shadow-lg relative z-[100]">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setPreviewingTemplate(null)}

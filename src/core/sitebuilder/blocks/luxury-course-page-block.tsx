@@ -29,7 +29,7 @@ export const LuxuryCoursePageBlock: React.FC<BlockComponentProps> = ({ block, on
 
   const fallback = {
     brandName: "Omugwo Academy",
-    navButtonText: "Boutique",
+    navButtonText: "Enroll",
     collectionTag: "The Signature Collection",
     title: "The Postpartum",
     titleItalic: "Masterclass",

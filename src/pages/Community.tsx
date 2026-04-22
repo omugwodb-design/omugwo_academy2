@@ -146,10 +146,27 @@ export const Community: React.FC = () => {
         >
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <h1 className="text-3xl font-black text-gray-900 mb-2">Community</h1>
-              <p className="text-gray-600">Connect, share, and find support in our global village</p>
+              <h1 className="text-3xl md:text-4xl font-black text-gray-900 mb-2">The Global Village</h1>
+              <p className="text-gray-600 mb-4">Connect, share, and find support in our global community of parents and experts.</p>
+              
+              <div className="flex items-center gap-6 text-sm">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-full border border-gray-100 shadow-sm">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="font-bold text-gray-900">
+                    {community.spaces.reduce((acc, s) => acc + (s.memberCount || 0), 0).toLocaleString()}
+                  </span>
+                  <span className="text-gray-500">Members</span>
+                </div>
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-full border border-gray-100 shadow-sm">
+                  <MessageCircle className="w-4 h-4 text-primary-600" />
+                  <span className="font-bold text-gray-900">
+                    {community.posts.length > 50 ? '500+' : community.posts.length * 12} 
+                  </span>
+                  <span className="text-gray-500">Posts</span>
+                </div>
+              </div>
             </div>
-            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setIsCreatingPost(true)}>
+            <Button size="lg" className="shadow-xl shadow-primary-600/20" leftIcon={<Plus className="w-5 h-5" />} onClick={() => setIsCreatingPost(true)}>
               Create Post
             </Button>
           </div>

@@ -118,7 +118,7 @@ export const BlogPost: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-6xl"
+            className="max-w-7xl"
           >
             {/* Category */}
             {post.category && (
@@ -178,26 +178,26 @@ export const BlogPost: React.FC = () => {
         animate={{ opacity: 1 }}
         className="w-full mb-12"
       >
-        <div className="relative w-full max-h-[600px] overflow-hidden shadow-xl">
+        <div className="relative w-full max-h-[400px] overflow-hidden shadow-xl">
           <img
             src={(post as any).image || (post as any).featured_image || "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&q=80&w=1600"}
             alt={post.title}
-            className="w-full object-cover max-h-[600px]"
+            className="w-full object-cover max-h-[400px]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent dark:from-gray-950/30" />
         </div>
       </motion.div>
 
       {/* Article Content — two-column layout on large screens */}
-      <article className="pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col lg:flex-row gap-12">
+      <article className="pb-16 text-balance">
+        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-12">
+          <div className="flex flex-col lg:flex-row gap-16">
             {/* Main content column */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="flex-1 min-w-0 prose prose-lg prose-gray dark:prose-invert max-w-none"
+              className="lg:flex-1 min-w-0 prose prose-xl prose-gray dark:prose-invert max-w-none"
             >
               {post.content?.blocks && post.content.blocks.length > 0 ? (
                 <div className="space-y-4 not-prose">
