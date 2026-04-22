@@ -304,7 +304,9 @@ export const CommunityApp: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-lg font-black text-gray-900 dark:text-gray-100">Omugwo Community</h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">15,420 members • 38,500 posts</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {liveSpaces.reduce((acc: number, s: any) => acc + (s.memberCount || 0), 0).toLocaleString()} members • {liveSpaces.reduce((acc: number, s: any) => acc + (s.postCount || 0), 0).toLocaleString()} posts
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-3">

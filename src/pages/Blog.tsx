@@ -123,7 +123,7 @@ export const Blog: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center max-w-2xl mx-auto"
+            className="text-center max-w-4xl mx-auto"
           >
             <Badge className="mb-4">The Omugwo Journal</Badge>
             <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-4">

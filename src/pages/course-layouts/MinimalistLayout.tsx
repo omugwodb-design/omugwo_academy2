@@ -24,8 +24,7 @@ export const MinimalistLayout: React.FC = () => {
     <div className="min-h-screen bg-white text-black font-serif antialiased">
       {/* Editorial Header */}
       <header className="border-b border-black">
-        <div className="max-w-screen-2xl mx-auto px-8 py-6 flex justify-between items-center">
-          <div className="font-bold tracking-tighter text-2xl uppercase">Omugwo.</div>
+        <div className="max-w-screen-2xl mx-auto px-8 py-6 flex justify-end items-center">
           <button
             className="text-sm font-bold uppercase tracking-widest hover:underline underline-offset-4"
             onClick={goToCheckout}

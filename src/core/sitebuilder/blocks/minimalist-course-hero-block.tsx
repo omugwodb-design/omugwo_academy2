@@ -32,10 +32,10 @@ export const MinimalistCourseHeroBlock: React.FC<BlockComponentProps> = ({ block
     titleLine2 = "Your Body.",
     titleLine3 = "Restore",
     titleLine4 = "Your Mind.",
-    ctaText = "Start the Journey",
+    ctaText = "Enroll Now",
     price = "₦49,000",
     heroImage = "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
-    brandName = "Omugwo.",
+    brandName = "",
   } = block.props;
 
   const handleChange = (key: string, value: any) => {
@@ -61,14 +61,16 @@ export const MinimalistCourseHeroBlock: React.FC<BlockComponentProps> = ({ block
       {/* Editorial Header */}
       <header className="border-b border-black">
         <div className="max-w-screen-2xl mx-auto px-8 py-6 flex justify-between items-center">
-          <div 
-            className="font-bold tracking-tighter text-2xl uppercase"
-            contentEditable={selected}
-            suppressContentEditableWarning
-            onBlur={(e) => handleChange("brandName", e.currentTarget.textContent || "")}
-          >
-            {brandName}
-          </div>
+          {brandName && (
+            <div 
+              className="font-bold tracking-tighter text-2xl uppercase"
+              contentEditable={selected}
+              suppressContentEditableWarning
+              onBlur={(e) => handleChange("brandName", e.currentTarget.textContent || "")}
+            >
+              {brandName}
+            </div>
+          )}
           <button
             className="text-sm font-bold uppercase tracking-widest hover:underline underline-offset-4"
             onClick={(e) => {

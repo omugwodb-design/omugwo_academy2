@@ -23,6 +23,8 @@ export const getWebinars = async (filters?: {
     ...w,
     registered: w.registrations?.[0]?.count || 0,
     speakers: w.speakers || [],
+    is_featured: w.is_featured || false,
+    meeting_link: w.meeting_link,
   }));
 };
 
@@ -34,10 +36,11 @@ export const getWebinarBySlug = async (slug: string) => {
     .single();
   if (error) throw error;
   return {
-    ...data,
     registered: data.registrations?.[0]?.count || 0,
     speakers: data.speakers || [],
     agenda: (data.agenda || []).sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0)),
+    is_featured: data.is_featured || false,
+    meeting_link: data.meeting_link,
   };
 };
 
@@ -53,6 +56,8 @@ export const getWebinar = async (webinarId: string) => {
     registered: data.registrations?.[0]?.count || 0,
     speakers: data.speakers || [],
     agenda: (data.agenda || []).sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0)),
+    is_featured: data.is_featured || false,
+    meeting_link: data.meeting_link,
   };
 };
 

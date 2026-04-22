@@ -38,8 +38,8 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
     titleHighlight = "Masterclass",
     subtitle = "Curated expertise for the modern mother. A refined approach to healing and wellness.",
     heroImage = "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
-    brandName = "Omugwo Academy",
-    buttonText = "Boutique",
+    brandName = "",
+    buttonText = "Enroll",
   } = block.props;
 
   const { scrollY } = useScroll();
@@ -83,15 +83,17 @@ export const BrandLuxuryHeroBlock: React.FC<BlockComponentProps> = ({ block, onC
     <div className="bg-[#F4F1DE] text-[#2C2C2C] font-serif selection:bg-[#9333ea]/30">
 
       {/* Refined Navigation */}
-      <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-[#3D405B]/50 to-transparent text-white">
-        <div
-          className="tracking-[0.3em] text-sm uppercase"
-          contentEditable={selected}
-          suppressContentEditableWarning
-          onBlur={(e) => handleChange("brandName", (e.currentTarget as any).textContent || "")}
-        >
-          {brandName}
-        </div>
+      <nav className={`absolute top-0 w-full z-50 px-8 py-6 flex items-center bg-gradient-to-b from-[#3D405B]/50 to-transparent text-white ${brandName ? 'justify-between' : 'justify-end'}`}>
+        {brandName && (
+          <div
+            className="tracking-[0.3em] text-sm uppercase"
+            contentEditable={selected}
+            suppressContentEditableWarning
+            onBlur={(e) => handleChange("brandName", (e.currentTarget as any).textContent || "")}
+          >
+            {brandName}
+          </div>
+        )}
         <button
           className="text-xs uppercase tracking-[0.2em] border border-white/30 px-6 py-2 rounded-sm hover:bg-[#F2CC8F] hover:text-black hover:border-[#F2CC8F] transition-colors"
           onClick={(e) => {

@@ -227,8 +227,8 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
           titleItalic: "Masterclass",
           subtitle: "Curated expertise for the modern mother. A refined approach to healing and wellness.",
           heroImage: COURSE_DATA.heroImage,
-          brandName: "Omugwo Academy",
-          buttonText: "Boutique",
+          brandName: "",
+          buttonText: "Enroll",
         }
       },
       {
@@ -902,8 +902,8 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
           titleItalic: "Masterclass",
           subtitle: "Curated expertise for the modern mother. A refined approach to healing and wellness.",
           heroImage: COURSE_DATA.heroImage,
-          brandName: "Omugwo Academy",
-          buttonText: "Boutique",
+          brandName: "",
+          buttonText: "Enroll",
         }
       },
       {

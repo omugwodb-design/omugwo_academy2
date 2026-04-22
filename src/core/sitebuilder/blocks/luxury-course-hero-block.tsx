@@ -29,8 +29,8 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
     titleItalic = "Masterclass",
     subtitle = "Curated expertise for the modern mother. A refined approach to healing and wellness.",
     heroImage = "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
-    brandName = "Omugwo Academy",
-    buttonText = "Boutique",
+    brandName = "",
+    buttonText = "Enroll",
     // Dynamic colors with defaults
     backgroundColor = "#FDFBF7",
     textColor = "#2C2C2C",
@@ -64,15 +64,17 @@ export const LuxuryCourseHeroBlock: React.FC<BlockComponentProps> = ({ block, on
     <div className="font-serif" style={{ backgroundColor, color: textColor }}>
 
       {/* Refined Navigation */}
-      <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/50 to-transparent text-white">
-        <div
-          className="tracking-[0.3em] text-sm uppercase"
-          contentEditable={selected}
-          suppressContentEditableWarning
-          onBlur={(e) => handleChange("brandName", (e.currentTarget as HTMLElement).textContent || "")}
-        >
-          {brandName}
-        </div>
+      <nav className={`absolute top-0 w-full z-50 px-8 py-6 flex items-center bg-gradient-to-b from-black/50 to-transparent text-white ${brandName ? 'justify-between' : 'justify-end'}`}>
+        {brandName && (
+          <div
+            className="tracking-[0.3em] text-sm uppercase"
+            contentEditable={selected}
+            suppressContentEditableWarning
+            onBlur={(e) => handleChange("brandName", (e.currentTarget as HTMLElement).textContent || "")}
+          >
+            {brandName}
+          </div>
+        )}
         <button
           className="text-xs uppercase tracking-[0.2em] border border-white/30 px-6 py-2 rounded-sm hover:bg-white hover:text-black transition-colors"
           onClick={(e) => {

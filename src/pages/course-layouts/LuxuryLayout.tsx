@@ -11,10 +11,9 @@ export const LuxuryLayout: React.FC = () => {
     <div className="min-h-screen bg-[#FDFBF7] text-[#2C2C2C] font-serif selection:bg-[#D4AF37]/30">
       
       {/* Refined Navigation */}
-      <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/50 to-transparent text-white">
-        <div className="tracking-[0.3em] text-sm uppercase">Omugwo Academy</div>
-        <button className="text-xs uppercase tracking-[0.2em] border border-white/30 px-6 py-2 rounded-sm hover:bg-white hover:text-black transition-colors">
-          Boutique
+      <nav className="absolute top-0 w-full z-50 px-8 py-6 flex justify-end items-center bg-gradient-to-b from-black/50 to-transparent text-white">
+        <button className="text-xs uppercase tracking-[0.2em] border border-white/30 px-6 py-2 rounded-sm hover:bg-white hover:text-black transition-colors" onClick={() => window.location.href='/checkout'}>
+          Enroll
         </button>
       </nav>
 

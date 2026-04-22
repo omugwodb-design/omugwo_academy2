@@ -32,6 +32,7 @@ export const AdminWebinars: React.FC = () => {
   const [formVideoUrl, setFormVideoUrl] = useState('');
   const [formBanner, setFormBanner] = useState('');
   const [formIsFeatured, setFormIsFeatured] = useState(false);
+  const [formIsFeaturedHero, setFormIsFeaturedHero] = useState(false);
   const [bannerMode, setBannerMode] = useState<'upload' | 'url'>('upload');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -55,6 +56,7 @@ export const AdminWebinars: React.FC = () => {
     setFormTitle(''); setFormDesc(''); setFormType('free');    setFormDate('');
     setFormTime(''); setFormDuration('60'); setFormCapacity('500'); setFormPrice(''); setFormBanner('');
     setFormIsFeatured(false);
+    setFormIsFeaturedHero(false);
     setBannerMode('upload');
     setShowModal(true);
   };
@@ -70,6 +72,7 @@ export const AdminWebinars: React.FC = () => {
     setFormBanner(w.thumbnail_url || w.banner_url || '');
     setFormVideoUrl(w.video_url || '');
     setFormIsFeatured(w.is_featured_in_menu || false);
+    setFormIsFeaturedHero(w.is_featured || false);
     setBannerMode(w.thumbnail_url || w.banner_url ? 'url' : 'upload');
     setShowModal(true);
   };
@@ -92,7 +95,8 @@ export const AdminWebinars: React.FC = () => {
           price: formPrice ? parseFloat(formPrice) : 0,
           thumbnail_url: formBanner,
           video_url: formVideoUrl,
-          is_featured_in_menu: formIsFeatured
+          is_featured_in_menu: formIsFeatured,
+          is_featured: formIsFeaturedHero
         });
         toast.success('Webinar updated');
       } else {
@@ -109,7 +113,8 @@ export const AdminWebinars: React.FC = () => {
           thumbnail_url: formBanner,
           video_url: formVideoUrl,
           host_id: user?.id || undefined,
-          is_featured_in_menu: formIsFeatured
+          is_featured_in_menu: formIsFeatured,
+          is_featured: formIsFeaturedHero
         });
         toast.success('Webinar created');
       }
@@ -172,8 +177,9 @@ export const AdminWebinars: React.FC = () => {
               <img src={w.banner_url || w.thumbnail_url || 'https://images.unsplash.com/photo-1591115765373-520b7a217294?auto=format&fit=crop&q=80&w=800'} alt={w.title} className="w-full h-full object-cover" />
               <div className="absolute top-3 left-3 flex gap-2">
                  <Badge variant={statusColor(w.status)} size="sm">{(w.status || 'draft').toUpperCase()}</Badge>
-                 {w.is_featured_in_menu && <Badge variant="warning" size="sm">FEATURED IN MENU</Badge>}
-                 {w.type === 'paid' && w.price && <Badge size="sm">₦{Number(w.price).toLocaleString()}</Badge>}
+                  {w.is_featured_in_menu && <Badge variant="warning" size="sm">MENU FEATURED</Badge>}
+                  {w.is_featured && <Badge variant="success" size="sm">HERO FEATURED</Badge>}
+                  {w.type === 'paid' && w.price && <Badge size="sm">₦{Number(w.price).toLocaleString()}</Badge>}
                 {w.type === 'free' && <Badge variant="warning" size="sm">FREE</Badge>}
               </div>
             </div>
@@ -285,7 +291,7 @@ export const AdminWebinars: React.FC = () => {
                   </div>
                 )}
               </div>
-              <div className="pt-2">
+              <div className="pt-2 flex flex-col gap-2">
                 <label className="flex items-center gap-2 cursor-pointer group">
                   <input 
                     type="checkbox" 
@@ -294,6 +300,15 @@ export const AdminWebinars: React.FC = () => {
                     className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" 
                   />
                   <span className="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-primary-600 transition-colors">Feature in Website Mega Menu</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer group">
+                  <input 
+                    type="checkbox" 
+                    checked={formIsFeaturedHero}
+                    onChange={e => setFormIsFeaturedHero(e.target.checked)}
+                    className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" 
+                  />
+                  <span className="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-primary-600 transition-colors">Feature in Webinar Hero Section</span>
                 </label>
               </div>
             </div>

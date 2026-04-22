@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import {
@@ -50,14 +50,17 @@ function CountdownTimer({ targetDate }: { targetDate: string }) {
 }
 
 export const Webinars: React.FC = () => {
-  const { webinars, isLoading, register, unregister, user, checkRegistration } = useWebinarData();
+  const navigate = useNavigate();
+  const { webinars, isLoading, register, unregister, checkRegistration, user } = useWebinarData();
   const [email, setEmail] = useState('');
   const [registeredWebinars, setRegisteredWebinars] = useState<Set<string>>(new Set());
 
   // Categorize webinars
   const upcomingWebinars = webinars.filter(w => w.status !== 'completed' && w.status !== 'ended' && w.status !== 'past');
   const pastWebinars = webinars.filter(w => w.status === 'completed' || w.status === 'ended' || w.status === 'past');
-  const featuredWebinar = upcomingWebinars[0] || pastWebinars[0]; // fallback to past if no upcoming
+  
+  // Pick featured webinar: prioritize is_featured, then upcoming, then past
+  const featuredWebinar = webinars.find(w => w.is_featured && w.status !== 'completed') || upcomingWebinars[0] || pastWebinars[0];
 
   // Resolve registrations
   useEffect(() => {
@@ -89,6 +92,12 @@ export const Webinars: React.FC = () => {
         });
         toast.success("Successfully unregistered.");
       } else {
+        const webinar = webinars.find(w => w.id === webinarId);
+        if (webinar?.price > 0) {
+          navigate(`/checkout?type=webinar&id=${webinarId}`);
+          return;
+        }
+
         await register(webinarId);
         setRegisteredWebinars(prev => {
           const next = new Set(prev);
@@ -115,12 +124,13 @@ export const Webinars: React.FC = () => {
       {/* Featured Webinar Hero */}
       {featuredWebinar && (
         <section className="relative bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 text-white py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
+          <div className="absolute inset-0">
             <img
-              src={featuredWebinar.banner_url || "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=800"}
+              src={featuredWebinar.banner_url || featuredWebinar.thumbnail_url || "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=1200"}
               alt=""
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover opacity-30"
             />
+            <div className="absolute inset-0 bg-gradient-to-t from-primary-900 via-primary-900/40 to-transparent" />
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-primary-900 via-primary-900/95 to-transparent" />
 
@@ -182,14 +192,49 @@ export const Webinars: React.FC = () => {
                   </div>
                 )}
 
-                <div className="flex gap-3 max-w-md">
-                  <Button
-                    variant={registeredWebinars.has(featuredWebinar.id) ? 'outline' : 'secondary'}
-                    onClick={() => handleRegister(featuredWebinar.id)}
-                    className={registeredWebinars.has(featuredWebinar.id) ? 'bg-transparent text-white border-white/40' : ''}
-                  >
-                    {registeredWebinars.has(featuredWebinar.id) ? 'Unregister' : 'Register Now'}
-                  </Button>
+                <div className="flex flex-wrap gap-4 max-w-xl">
+                  {registeredWebinars.has(featuredWebinar.id) ? (
+                    <div className="flex gap-3 w-full">
+                       {featuredWebinar.status === 'live' ? (
+                        <Link to={`/webinars/${featuredWebinar.slug}`} className="flex-1">
+                          <Button className="w-full bg-red-600 hover:bg-red-700 text-white animate-pulse" leftIcon={<Play className="w-4 h-4" />}>
+                            JOIN LIVE NOW
+                          </Button>
+                        </Link>
+                      ) : featuredWebinar.status === 'completed' || featuredWebinar.status === 'replay' ? (
+                        <Link to={`/webinars/${featuredWebinar.slug}`} className="flex-1">
+                          <Button className="w-full bg-primary-500 hover:bg-primary-600 text-white" leftIcon={<Play className="w-4 h-4 text-white" />}>
+                            WATCH REPLAY
+                          </Button>
+                        </Link>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          onClick={() => handleRegister(featuredWebinar.id)}
+                          className="flex-1 bg-white/10 text-white border-white/40 hover:bg-white/20"
+                          leftIcon={<CheckCircle className="w-4 h-4 text-green-400" />}
+                        >
+                          REGISTERED
+                        </Button>
+                      )}
+                      
+                      <Link to={`/webinars/${featuredWebinar.slug}`} className="shrink-0">
+                        <Button variant="ghost" className="text-white hover:bg-white/10">
+                          View Agenda
+                        </Button>
+                      </Link>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="lg"
+                      className="px-8 py-6 text-lg shadow-xl shadow-black/20"
+                      onClick={() => handleRegister(featuredWebinar.id)}
+                      leftIcon={<Bell className="w-5 h-5" />}
+                    >
+                      {featuredWebinar.price > 0 ? `Enroll for ₦${featuredWebinar.price.toLocaleString()}` : 'Register — Free'}
+                    </Button>
+                  )}
                 </div>
               </motion.div>
 
@@ -253,17 +298,24 @@ export const Webinars: React.FC = () => {
                   transition={{ delay: idx * 0.1 }}
                 >
                   <Card hover padding="none" className="h-full flex flex-col">
-                    <div className="relative">
+                    <div className="relative group overflow-hidden">
                       <img
-                        src={webinar.banner_url || "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=400"}
+                        src={webinar.thumbnail_url || webinar.banner_url || "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=400"}
                         alt={webinar.title}
-                        className="w-full h-40 object-cover"
+                        className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-500"
                       />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Link to={`/webinars/${webinar.slug}`}>
+                           <Button size="sm" variant="secondary" className="scale-90 group-hover:scale-100 transition-transform">
+                             Learn More
+                           </Button>
+                        </Link>
+                      </div>
                       <Badge
                         className="absolute top-3 left-3"
-                        variant={!webinar.price || webinar.price === 0 ? 'success' : 'default'}
+                        variant={webinar.status === 'live' ? 'error' : (!webinar.price || webinar.price === 0 ? 'success' : 'default')}
                       >
-                        {!webinar.price || webinar.price === 0 ? 'Free' : `₦${webinar.price?.toLocaleString()}`}
+                        {webinar.status === 'live' ? '🔴 LIVE' : (!webinar.price || webinar.price === 0 ? 'Free' : `₦${webinar.price?.toLocaleString()}`)}
                       </Badge>
                     </div>
                     <div className="p-5 flex-1 flex flex-col">
@@ -293,13 +345,21 @@ export const Webinars: React.FC = () => {
                           <Users className="w-4 h-4 inline mr-1" />
                           {(webinar.registered || 0).toLocaleString()} registered
                         </span>
-                        <Button
-                          size="sm"
-                          variant={registeredWebinars.has(webinar.id) ? 'outline' : 'primary'}
-                          onClick={() => handleRegister(webinar.id)}
-                        >
-                          {registeredWebinars.has(webinar.id) ? 'Unregister' : 'Register'}
-                        </Button>
+                        <div className="flex gap-2">
+                           <Button
+                            size="sm"
+                            fullWidth
+                            variant={registeredWebinars.has(webinar.id) ? 'outline' : 'primary'}
+                            onClick={() => handleRegister(webinar.id)}
+                          >
+                            {registeredWebinars.has(webinar.id) ? (webinar.status === 'live' ? 'ENTER' : 'REGISTERED') : 'Register'}
+                          </Button>
+                          {registeredWebinars.has(webinar.id) && (
+                            <Link to={`/webinars/${webinar.slug}`}>
+                               <Button size="sm" variant="ghost" className="px-2"><ArrowRight className="w-4 h-4" /></Button>
+                            </Link>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -331,9 +391,9 @@ export const Webinars: React.FC = () => {
                   transition={{ delay: idx * 0.1 }}
                 >
                   <Card hover padding="none" className="group cursor-pointer">
-                    <div className="relative">
+                    <Link to={`/webinars/${webinar.id}`} className="relative block">
                       <img
-                        src={webinar.banner_url || "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=400"}
+                        src={webinar.thumbnail_url || webinar.banner_url || "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=400"}
                         alt={webinar.title}
                         className="w-full h-40 object-cover"
                       />
@@ -346,7 +406,7 @@ export const Webinars: React.FC = () => {
                         <Clock className="w-3 h-3 mr-1" />
                         {webinar.duration_minutes || 60} min
                       </Badge>
-                    </div>
+                    </Link>
                     <div className="p-4">
                       <h3 className="font-bold text-gray-900 mb-1 group-hover:text-primary-600 transition-colors line-clamp-1">
                         {webinar.title}

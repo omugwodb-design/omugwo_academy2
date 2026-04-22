@@ -167,7 +167,7 @@ export const WebinarSystem: React.FC = () => {
     registered: w.registered || 0,
     attended: w.attended || 0,
     speakers: (w.speakers || []).map((s: any) => ({ name: s.name, title: s.title || '', avatar: s.avatar_url || '', bio: s.bio || '' })),
-    banner: w.banner_url || 'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1200',
+    banner: w.banner_url || w.thumbnail_url || 'https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1200',
     price: w.price,
     replayUrl: w.replay_url,
     replayExpiry: w.replay_expiry,

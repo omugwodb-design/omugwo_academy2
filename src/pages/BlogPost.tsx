@@ -118,7 +118,7 @@ export const BlogPost: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-4xl"
+            className="max-w-6xl"
           >
             {/* Category */}
             {post.category && (
@@ -142,7 +142,7 @@ export const BlogPost: React.FC = () => {
 
             {/* Excerpt */}
             {post.excerpt && (
-              <p className="text-xl text-gray-600 dark:text-gray-400 mb-8 leading-relaxed max-w-3xl">
+              <p className="text-xl text-gray-600 dark:text-gray-400 mb-8 leading-relaxed max-w-5xl">
                 {post.excerpt}
               </p>
             )}
