@@ -3,7 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Calendar, User, Clock, ArrowLeft, Share2, Bookmark,
-  Facebook, Twitter, Linkedin, Link as LinkIcon
+  Facebook, Twitter, Linkedin, Link as LinkIcon, ChevronRight, Home
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -102,13 +102,26 @@ export const BlogPost: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
-      {/* Back Navigation */}
-      <div className="sticky top-0 z-40 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800">
+      {/* Breadcrumbs */}
+      <div className="bg-white dark:bg-gray-950 border-b border-gray-100 dark:border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <Link to="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Blog
-          </Link>
+          <nav className="flex items-center gap-2 text-xs font-medium text-gray-500 overflow-x-auto whitespace-nowrap">
+            <Link to="/" className="hover:text-primary-600 flex items-center gap-1">
+              <Home className="w-3 h-3" /> Home
+            </Link>
+            <ChevronRight className="w-3 h-3" />
+            <Link to="/blog" className="hover:text-primary-600">Blog</Link>
+            {post.category && (
+              <>
+                <ChevronRight className="w-3 h-3" />
+                <Link to={`/blog?category=${post.category.slug}`} className="hover:text-primary-600">
+                  {post.category.name}
+                </Link>
+              </>
+            )}
+            <ChevronRight className="w-3 h-3" />
+            <span className="text-gray-900 dark:text-white truncate max-w-[200px]">{post.title}</span>
+          </nav>
         </div>
       </div>
 
@@ -172,19 +185,18 @@ export const BlogPost: React.FC = () => {
         </div>
       </header>
 
-      {/* Featured Image — full-width hero */}
+      {/* Featured Image — Contained, not full width */}
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="w-full mb-12"
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12"
       >
-        <div className="relative w-full max-h-[400px] overflow-hidden shadow-xl">
+        <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-gray-100 dark:border-gray-800">
           <img
             src={(post as any).image || (post as any).featured_image || "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&q=80&w=1600"}
             alt={post.title}
-            className="w-full object-cover max-h-[400px]"
+            className="w-full h-auto object-cover max-h-[600px]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent dark:from-gray-950/30" />
         </div>
       </motion.div>
 
@@ -197,7 +209,7 @@ export const BlogPost: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="lg:flex-1 min-w-0 prose prose-xl prose-gray dark:prose-invert max-w-none"
+              className="lg:flex-1 min-w-0 prose prose-2xl prose-gray dark:prose-invert max-w-none"
             >
               {post.content?.blocks && post.content.blocks.length > 0 ? (
                 <div className="space-y-4 not-prose">

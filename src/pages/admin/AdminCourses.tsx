@@ -36,7 +36,8 @@ export const AdminCourses: React.FC = () => {
           *,
           instructor:users (full_name),
           modules (count),
-          enrollments (count)
+          enrollments (count),
+          payments (amount, status)
         `)
         .order('created_at', { ascending: false });
 
@@ -47,6 +48,9 @@ export const AdminCourses: React.FC = () => {
         instructorName: c.instructor?.full_name || 'No Instructor',
         modulesCount: c.modules?.[0]?.count || 0,
         enrollmentsCount: c.enrollments?.[0]?.count || 0,
+        actualRevenue: (c.payments || [])
+          .filter((p: any) => p.status === 'completed' || p.status === 'success')
+          .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
       }));
 
       setCourses(mapped);
@@ -78,7 +82,7 @@ export const AdminCourses: React.FC = () => {
     });
   };
 
-  const totalRevenue = courses.reduce((sum, c) => sum + ((Number(c.price) || 0) * (c.enrollmentsCount || 0)), 0);
+  const totalRevenue = courses.reduce((sum, c) => sum + (c.actualRevenue || 0), 0);
   const totalEnrollments = courses.reduce((sum, c) => sum + (c.enrollmentsCount || 0), 0);
 
   return (
@@ -233,7 +237,7 @@ export const AdminCourses: React.FC = () => {
                   <td className="px-5 py-4 text-sm font-medium text-gray-600 dark:text-gray-300">{course.instructorName}</td>
                   <td className="px-5 py-4 text-sm font-bold text-gray-900 dark:text-white">₦{Number(course.price).toLocaleString()}</td>
                   <td className="px-5 py-4 text-sm font-medium text-gray-600 dark:text-gray-300">{(course.enrollmentsCount || 0).toLocaleString()}</td>
-                  <td className="px-5 py-4 text-sm font-bold text-green-600 dark:text-green-400">₦{((Number(course.price) || 0) * (course.enrollmentsCount || 0)).toLocaleString()}</td>
+                  <td className="px-5 py-4 text-sm font-bold text-green-600 dark:text-green-400">₦{(course.actualRevenue || 0).toLocaleString()}</td>
                   <td className="px-5 py-4">
                     <Badge variant={course.is_published ? 'success' : 'warning'}>
                       {course.is_published ? 'Published' : 'Draft'}

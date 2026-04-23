@@ -145,7 +145,7 @@ export const CourseGridBlock: React.FC<BlockComponentProps> = ({ block, onChange
       supabase
         .from("courses")
         .select("*")
-        .eq("status", "published")
+        .eq("is_published", true)
         .limit(limit)
         .then(({ data }) => {
           if (data) setDynamicCourses(data);

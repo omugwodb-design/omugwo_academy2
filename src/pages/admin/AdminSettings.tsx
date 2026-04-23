@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Settings, User, Bell, Shield, CreditCard, Globe, Mail, RefreshCw, Save, Palette } from 'lucide-react';
+import { Settings, User, Bell, Shield, CreditCard, Globe, Mail, RefreshCw, Save, Palette, Workflow, Activity, Terminal, AlertCircle, CheckCircle2, ExternalLink } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -11,7 +11,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { toast } from 'react-hot-toast';
 import { useConfirm } from '../../hooks/useConfirm';
 
-type SettingsSection = 'branding' | 'general' | 'profile' | 'notifications' | 'security' | 'billing' | 'custom-domain' | 'email';
+type SettingsSection = 'branding' | 'general' | 'profile' | 'notifications' | 'security' | 'billing' | 'custom-domain' | 'email' | 'integrations';
 
 type AdminSettingsState = {
   academyName: string;
@@ -30,6 +30,13 @@ type AdminSettingsState = {
   emailSenderName: string;
   emailSenderAddress: string;
   replyToEmail: string;
+  // SMTP Settings
+  smtpHost: string;
+  smtpPort: string;
+  smtpUser: string;
+  smtpPass: string;
+  useSmtp: boolean;
+  smtpSecure: boolean;
 };
 
 type AdminProfileState = {
@@ -57,6 +64,12 @@ const DEFAULT_SETTINGS: AdminSettingsState = {
   emailSenderName: 'Omugwo Academy',
   emailSenderAddress: 'support@omugwo.com',
   replyToEmail: 'support@omugwo.com',
+  smtpHost: '',
+  smtpPort: '587',
+  smtpUser: '',
+  smtpPass: '',
+  useSmtp: false,
+  smtpSecure: false,
 };
 
 const sections: { id: SettingsSection; label: string; icon: React.ComponentType<any>; }[] = [
@@ -68,6 +81,7 @@ const sections: { id: SettingsSection; label: string; icon: React.ComponentType<
   { id: 'billing', label: 'Billing', icon: CreditCard },
   { id: 'custom-domain', label: 'Custom Domain', icon: Globe },
   { id: 'email', label: 'Email Setup', icon: Mail },
+  { id: 'integrations', label: 'Integrations', icon: Workflow },
 ];
 
 const ToggleRow: React.FC<{
@@ -99,8 +113,10 @@ export const AdminSettings: React.FC = () => {
   const [profile, setProfile] = useState<AdminProfileState>({ name: '', email: '', role: '' });
   const [siteConfigId, setSiteConfigId] = useState<string | null>(null);
   const [appSettingsId, setAppSettingsId] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isTestingSmtp, setIsTestingSmtp] = useState(false);
+  const [integrationsData, setIntegrationsData] = useState<any>(null);
 
   const summary = useMemo(() => ({
     branding: 'Manage the academy logo and shared brand identity across the platform.',
@@ -111,6 +127,7 @@ export const AdminSettings: React.FC = () => {
     billing: 'Platform billing defaults and tax configuration.',
     'custom-domain': 'Custom domain and HTTPS preferences.',
     email: 'Default sender identity for academy communication.',
+    integrations: 'Monitor and configure third-party service connections.',
   }), []);
 
   useEffect(() => {
@@ -175,6 +192,7 @@ export const AdminSettings: React.FC = () => {
           defaultCurrency: appSettings.default_currency || persisted.defaultCurrency || DEFAULT_SETTINGS.defaultCurrency,
         });
 
+        setIntegrationsData(globalStyles.integrations || null);
         const profileRow = profileResult.data;
         setProfile({
           name: profileRow?.full_name || currentUser?.fullName || '',
@@ -232,6 +250,8 @@ export const AdminSettings: React.FC = () => {
           emailSenderName: settings.emailSenderName.trim(),
           emailSenderAddress: settings.emailSenderAddress.trim(),
           replyToEmail: settings.replyToEmail.trim(),
+          smtpHost: settings.smtpHost.trim(),
+          smtpUser: settings.smtpUser.trim(),
         },
       };
 
@@ -275,6 +295,48 @@ export const AdminSettings: React.FC = () => {
       toast.error(err?.message || 'Failed to save settings');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleTestSmtp = async () => {
+    if (!settings.smtpHost || !settings.smtpUser || !settings.smtpPass) {
+      toast.error('Please fill in SMTP Host, User, and Pass first');
+      return;
+    }
+
+    setIsTestingSmtp(true);
+    try {
+      const response = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: settings.supportEmail || profile.email,
+          subject: 'SMTP Connection Test - Omugwo Academy',
+          html: `
+            <h1>SMTP Test Successful!</h1>
+            <p>Your SMTP settings are correctly configured for Omugwo Academy.</p>
+            <p><strong>Host:</strong> ${settings.smtpHost}</p>
+            <p><strong>User:</strong> ${settings.smtpUser}</p>
+            <hr />
+            <p>Sent at: ${new Date().toLocaleString()}</p>
+          `,
+          // Pass credentials directly for testing before saving if needed, 
+          // or just save first. The API currently fetches from DB, so we should save first.
+          testSettings: settings.useSmtp ? settings : null,
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        toast.success('Test email sent! Please check your inbox.');
+      } else {
+        throw new Error(data.error || 'Failed to send test email');
+      }
+    } catch (err: any) {
+      console.error('SMTP Test Error:', err);
+      toast.error(`SMTP Test Failed: ${err.message}`);
+    } finally {
+      setIsTestingSmtp(false);
     }
   };
 
@@ -477,6 +539,94 @@ export const AdminSettings: React.FC = () => {
       );
     }
 
+    if (activeSection === 'integrations') {
+      const systemeLogs = integrationsData?.systemeIo?.logs || [];
+      const hasSystemeError = systemeLogs[0]?.status === 'error';
+      
+      return (
+        <div className="space-y-6">
+          <Card className="p-6 bg-white/70 dark:bg-gray-900/50 backdrop-blur-xl border border-gray-100/50 dark:border-gray-800/80 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-4">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${hasSystemeError ? 'bg-red-50 text-red-600' : 'bg-primary-50 text-primary-600'}`}>
+                  <Activity className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">Systeme.io Status</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Marketing automation and course sync bridge.</p>
+                </div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => window.location.href = '/admin/integrations/systeme'}
+                rightIcon={<ExternalLink className="w-3 h-3" />}
+              >
+                Advanced Setup
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+              <div className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Connection</p>
+                <div className="flex items-center gap-2">
+                  {hasSystemeError ? (
+                    <><AlertCircle className="w-4 h-4 text-red-500" /><span className="text-sm font-bold text-red-600">Error</span></>
+                  ) : (
+                    <><CheckCircle2 className="w-4 h-4 text-green-500" /><span className="text-sm font-bold text-green-600">Active</span></>
+                  )}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Last Sync</p>
+                <p className="text-sm font-bold text-gray-900 dark:text-white">
+                  {integrationsData?.systemeIo?.lastCourseSyncAt ? new Date(integrationsData.systemeIo.lastCourseSyncAt).toLocaleDateString() : 'Never'}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Courses Synced</p>
+                <p className="text-sm font-bold text-gray-900 dark:text-white">
+                  {integrationsData?.systemeIo?.lastSyncSummary?.synced || 0} Products
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal className="w-4 h-4 text-gray-400" />
+                <h4 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-tight">Recent Integration Logs</h4>
+              </div>
+              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                {systemeLogs.length > 0 ? systemeLogs.map((log: any) => (
+                  <div key={log.id} className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-900/30 flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className={`text-sm font-semibold ${log.status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>
+                        {log.message}
+                      </p>
+                      <div className="flex items-center gap-3 text-[10px] text-gray-500 uppercase font-medium">
+                        <span>{String(log.type).replace('_', ' ')}</span>
+                        <span>•</span>
+                        <span>{new Date(log.createdAt).toLocaleString()}</span>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      log.status === 'success' 
+                        ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' 
+                        : 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300'
+                    }`}>
+                      {log.status}
+                    </span>
+                  </div>
+                )) : (
+                  <div className="text-center py-8 text-sm text-gray-500">No integration activity logged yet.</div>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
     return (
       <Card className="p-6 bg-white/70 dark:bg-gray-900/50 backdrop-blur-xl border border-gray-100/50 dark:border-gray-800/80 shadow-sm">
         <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 tracking-tight">Email Setup</h3>
@@ -493,6 +643,70 @@ export const AdminSettings: React.FC = () => {
             <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Reply-To Email</label>
             <Input type="email" value={settings.replyToEmail} onChange={(e) => setField('replyToEmail', e.target.value)} placeholder="support@omugwo.com" />
           </div>
+        </div>
+
+        <div className="mt-8 pt-8 border-t border-gray-100 dark:border-gray-800 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="text-sm font-bold text-gray-900 dark:text-white">Custom SMTP Configuration</h4>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">If enabled, the platform will use your custom SMTP server instead of Resend.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setField('useSmtp', !settings.useSmtp)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${settings.useSmtp ? 'bg-primary-600' : 'bg-gray-300 dark:bg-gray-700'}`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${settings.useSmtp ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+          </div>
+
+          {settings.useSmtp && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-50 dark:border-gray-800/50">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">SMTP Host</label>
+                  <Input value={settings.smtpHost} onChange={(e) => setField('smtpHost', e.target.value)} placeholder="smtp.example.com" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">SMTP Port</label>
+                  <Input value={settings.smtpPort} onChange={(e) => setField('smtpPort', e.target.value)} placeholder="587" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">SMTP Username</label>
+                  <Input value={settings.smtpUser} onChange={(e) => setField('smtpUser', e.target.value)} placeholder="user@example.com" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">SMTP Password</label>
+                  <Input type="password" value={settings.smtpPass} onChange={(e) => setField('smtpPass', e.target.value)} placeholder="••••••••" />
+                </div>
+                <div className="flex items-center gap-3 md:col-span-2">
+                  <input
+                    type="checkbox"
+                    id="smtpSecure"
+                    checked={settings.smtpSecure}
+                    onChange={(e) => setField('smtpSecure', e.target.checked)}
+                    className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <label htmlFor="smtpSecure" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Use Secure Connection (SSL/TLS)
+                  </label>
+                </div>
+              </div>
+              
+              <div className="pt-4 border-t border-gray-50 dark:border-gray-800/50">
+                <Button 
+                  variant="outline" 
+                  className="w-full md:w-auto" 
+                  onClick={handleTestSmtp} 
+                  isLoading={isTestingSmtp}
+                  leftIcon={<Mail className="w-4 h-4" />}
+                >
+                  Test SMTP Connection
+                </Button>
+                <p className="text-[10px] text-gray-400 mt-2 italic">Note: Save your changes before testing to ensure the latest credentials are used.</p>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
     );

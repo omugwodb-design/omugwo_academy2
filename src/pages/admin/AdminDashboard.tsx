@@ -102,8 +102,8 @@ export const AdminDashboard: React.FC = () => {
       // 1. Fetch Stats
       const { data: usersCount } = await supabase.from('users').select('*', { count: 'exact', head: true });
       const { data: coursesCount } = await supabase.from('courses').select('*', { count: 'exact', head: true });
-      const { data: payments } = await supabase.from('payments').select('amount');
-      const totalRevenue = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+      const { data: payments } = await supabase.from('payments').select('amount, status');
+      const totalRevenue = payments?.filter(p => ['completed', 'success', 'succeeded', 'paid'].includes(p.status)).reduce((sum, p) => sum + Number(p.amount), 0) || 0;
 
       setStats([
         { label: 'Total Revenue', value: `₦${(totalRevenue).toLocaleString()}`, change: '+12.5%', trend: 'up', icon: DollarSign },
@@ -202,7 +202,7 @@ export const AdminDashboard: React.FC = () => {
         const sortedCourses = topCoursesData.map((c: any) => {
           const enrollmentsCount = c.enrollments?.[0]?.count || 0;
           // Only sum completed payments for revenue
-          const validPayments = c.payments?.filter((p: any) => p.status === 'completed') || [];
+          const validPayments = c.payments?.filter((p: any) => ['completed', 'success', 'succeeded', 'paid'].includes(p.status)) || [];
           const revenue = validPayments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
           
           return {

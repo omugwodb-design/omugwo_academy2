@@ -74,7 +74,7 @@ const parseLessons = (raw: any): Lesson[] => {
 
         return {
           title,
-          duration: typeof l?.duration === "string" ? l.duration : "",
+          duration: typeof l?.duration === "string" ? l.duration : (l?.duration_minutes ? `${l.duration_minutes}m` : ""),
           type:
             l?.type === "text" || l?.type === "quiz" || l?.type === "assignment"
               ? l.type
@@ -115,63 +115,53 @@ export const CourseCurriculumBlock: React.FC<BlockComponentProps> = ({ block, on
 
   const [availableLessons, setAvailableLessons] = useState<{id: string, title: string}[]>([]);
 
+  const [dynamicModules, setDynamicModules] = useState<any[]>([]);
+
   useEffect(() => {
     if (actualCourseId) {
-      const fetchLessons = async () => {
-        const { data } = await supabase
-          .from('modules')
-          .select('lessons(id, title)')
-          .eq('course_id', actualCourseId);
-        if (data) {
-          const lessons = data.flatMap((m: any) => m.lessons || []);
-          setAvailableLessons(lessons);
+      const fetchCurriculum = async () => {
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actualCourseId);
+        const { data, error } = await supabase
+          .from('courses')
+          .select('id, modules(id, title, description, lessons(id, title, duration_minutes))')
+          .eq(isUUID ? 'id' : 'slug', actualCourseId)
+          .single();
+        
+        if (error) {
+          console.error('Error fetching curriculum:', error);
+          return;
+        }
+
+        if (data?.modules) {
+          setDynamicModules(data.modules);
+        }
+
+        // Fetch lessons for linking using the real course ID
+        if (data?.id) {
+          const { data: moduleLessons } = await supabase
+            .from('modules')
+            .select('lessons(id, title)')
+            .eq('course_id', data.id);
+          if (moduleLessons) {
+            const lessons = moduleLessons.flatMap((m: any) => m.lessons || []);
+            setAvailableLessons(lessons);
+          }
         }
       };
-      fetchLessons();
+      
+      fetchCurriculum();
     }
   }, [actualCourseId]);
 
   const {
     title = "Course Curriculum",
     subtitle = "Everything you'll learn in this comprehensive program",
-    modules = [
-      {
-        title: "Module 1: Body Recovery",
-        description: "Learn how to heal and rebuild strength safely after childbirth",
-        duration: "2h 15m",
-        lessons: [
-          { title: "Introduction to Postpartum Recovery", duration: "8:30", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Understanding Your Body's Changes", duration: "12:45", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Safe Exercise Guidelines", duration: "15:20", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Nutrition for Recovery", duration: "10:15", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Module Quiz", duration: "5:00", type: "quiz", linkedLessonId: null, isLocked: false, isCompleted: false }
-        ]
-      },
-      {
-        title: "Module 2: Mental Health & Emotional Wellbeing",
-        description: "Navigate the emotional landscape of new motherhood with confidence",
-        duration: "1h 45m",
-        lessons: [
-          { title: "Recognizing Baby Blues vs PPD", duration: "10:30", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Building Your Support System", duration: "12:00", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Self-Care Strategies", duration: "8:45", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "When to Seek Help", duration: "7:30", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false }
-        ]
-      },
-      {
-        title: "Module 3: Cultural Balance",
-        description: "Honor traditions while maintaining your autonomy",
-        duration: "1h 30m",
-        lessons: [
-          { title: "Understanding Cultural Expectations", duration: "9:15", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Setting Healthy Boundaries", duration: "11:30", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false },
-          { title: "Communicating with Family", duration: "10:45", type: "video", linkedLessonId: null, isLocked: false, isCompleted: false }
-        ]
-      }
-    ],
+    modules = [],
     showProgress = false,
     backgroundColor,
   } = block.props;
+
+  const activeModules = dynamicModules.length > 0 ? dynamicModules : (Array.isArray(modules) ? modules : []);
 
   const [expandedModules, setExpandedModules] = useState<Set<number>>(new Set([0]));
 
@@ -256,7 +246,7 @@ export const CourseCurriculumBlock: React.FC<BlockComponentProps> = ({ block, on
         </AnimationWrapper>
 
         <div className="space-y-3">
-          {modules.map((module: Module, moduleIndex: number) => {
+          {activeModules.map((module: Module, moduleIndex: number) => {
             const isExpanded = expandedModules.has(moduleIndex);
             const lessons = parseLessons(module.lessons);
             const completedCount = lessons.filter(l => l.isCompleted).length;

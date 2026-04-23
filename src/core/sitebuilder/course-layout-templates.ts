@@ -25,8 +25,8 @@ const COURSE_DATA = {
     { id: "m3", title: "Module 3: Cultural Balance", duration: "1h 30m", lessons: ["Understanding Expectations", "Setting Healthy Boundaries"] },
     { id: "m4", title: "Module 4: Infant Care", duration: "2h 00m", lessons: ["Feeding Basics", "Understanding Baby Sleep", "Newborn Care Essentials"] }
   ],
-  price: "₦49,000",
-  originalPrice: "₦129,000",
+  price: "â‚¦49,000",
+  originalPrice: "â‚¦129,000",
   heroImage: "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
   videoBg: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600"
 };
@@ -841,7 +841,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
           subtitle: "A complete, culturally grounded and medically sound roadmap to help you recover, feel supported, and enjoy motherhood.",
           badgeText: "Masterclass",
           ctaText: "Enroll Now",
-          price: "₦49,000",
+          price: "â‚¦49,000",
           backgroundImage: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600",
           rating: "4.9",
           students: "8,432",
@@ -950,4 +950,167 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
     ]
   },
 
+
+  // 11. NEO-BRUTALIST MASTERCLASS
+  {
+    id: "course-neo-brutalist-v1",
+    name: "Neo-Brutalist Masterclass",
+    description: "Bold, high-contrast, urban design with sharp borders and hard shadows.",
+    thumbnail: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["brutalist", "bold", "modern", "high-contrast"],
+    blocks: [
+      { id: id(), type: "neo_brutalist_hero", label: "Hero", props: { title: "MASTER YOUR POSTPARTUM RECOVERY", subtitle: "Direct, bold, and evidence-based guidance for the modern mother.", primaryColor: "#FACC15", price: COURSE_DATA.price, image: COURSE_DATA.heroImage } },
+      { id: id(), type: "neo_brutalist_features", label: "Features", props: { title: "CORE_PILLARS", items: ["CLINICAL QUALITY", "MATERNAL EMPOWERMENT", "CULTURAL HERITAGE"] } },
+      { id: id(), type: "zen_curriculum", label: "Curriculum", props: { title: "THE PROTOCOL" } },
+      { id: id(), type: "neo_brutalist_cta", label: "Action", props: { title: "READY TO JOIN?", btnText: "ENROLL NOW" } }
+    ]
+  },
+
+  // 12. GLASSMORPHIC FUTURE
+  {
+    id: "course-glassmorphic-v1",
+    name: "Glassmorphic Future",
+    description: "Ethereal, layered design with frosted glass effects and vibrant glows.",
+    thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["glassmorphism", "future", "premium", "glow"],
+    blocks: [
+      { id: id(), type: "glassmorphic_hero", label: "Hero", props: { title: "Elevate Your Healing Journey", gradientFrom: "#6366f1", gradientTo: "#d946ef", heroImage: COURSE_DATA.heroImage } },
+      { id: id(), type: "glassmorphic_stats", label: "Impact", props: { stats: [{ l: "SUCCESS", v: "99%" }, { l: "STARS", v: "4.9" }, { l: "COMMUNITY", v: "5K+" }] } },
+      { id: id(), type: "gamified_curriculum", label: "Modules", props: { title: "THE CRYSTAL CORE" } },
+      { id: id(), type: "glassmorphic_cta", label: "Success Stories", props: { title: "YOUR FUTURE STARTS HERE" } }
+    ]
+  },
+
+  // 13. CYBERPUNK PROTOCOL
+  {
+    id: "course-cyberpunk-v1",
+    name: "Cyberpunk Protocol",
+    description: "Dark, tech-grid design with neon accents and monospaced typography.",
+    thumbnail: "https://images.unsplash.com/photo-1550751827-4b0d2c4d8e2d?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["cyberpunk", "dark", "tech", "protocol"],
+    blocks: [
+      { id: id(), type: "cyberpunk_hero", label: "Hero", props: { title: "POSTPARTUM_PROTOCOL.SYS", accentColor: "#00f3ff", image: COURSE_DATA.heroImage } },
+      { id: id(), type: "cyberpunk_stats", label: "Metrics", props: { accentColor: "#00f3ff" } },
+      { id: id(), type: "gamified_curriculum", label: "System Nodes", props: { title: "CURRICULUM_NODES", accent: "#00f3ff" } },
+      { id: id(), type: "cyberpunk_cta", label: "Execute", props: { title: "ESTABLISH_CONNECTION", accent: "#00f3ff" } }
+    ]
+  },
+
+  // 14. EDITORIAL VOGUE
+  {
+    id: "course-editorial-v1",
+    name: "Editorial Vogue",
+    description: "High-fashion magazine style with massive asymmetric typography.",
+    thumbnail: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["editorial", "magazine", "luxury", "minimalist"],
+    blocks: [
+      { id: id(), type: "editorial_hero", label: "Hero", props: { title: "THE MODERN APPROACH", accent: "Healing" } },
+      { id: id(), type: "zen_curriculum", label: "The Journal", props: { title: "THE PATH TO RECOVERY", modules: COURSE_DATA.modules.map(m => ({ title: m.title, lessons: (m.lessons || []).map(l => ({ title: l })) })) } },
+      { id: id(), type: "content", label: "The Story", props: { imagePosition: "left" } }
+    ]
+  },
+
+  // 15. ZEN PATHWAYS
+  {
+    id: "course-zen-v1",
+    name: "Zen Pathways",
+    description: "Calm, airy minimalist design with soft earthy tones and breathing room.",
+    thumbnail: "https://images.unsplash.com/photo-1545231027-63b3f162ad0e?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["zen", "minimalist", "wellness", "calm"],
+    blocks: [
+      { id: id(), type: "editorial_hero", label: "Hero", props: { title: "ZEN RECOVERY" } },
+      { id: id(), type: "zen_curriculum", label: "The Path", props: { title: "The Healing Sequence" } },
+      { id: id(), type: "zen_cta", label: "Philosophy", props: { title: "Embrace the Stillness" } }
+    ]
+  },
+
+  // 16. GAMIFIED ACHIEVEMENT
+  {
+    id: "course-gamified-v1",
+    name: "Gamified Achievement",
+    description: "Engagement-focused design with progress tracking and quest-like rewards.",
+    thumbnail: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["gamified", "interactive", "achievement", "modern"],
+    blocks: [
+      { id: id(), type: "cosmic_hero", label: "Hero", props: { title: "MISSION ACHIVEMENT" } },
+      { id: id(), type: "gamified_curriculum", label: "The Quest", props: { title: "MISSION PROGRESSION" } },
+      { id: id(), type: "gamified_cta", label: "Select Tier", props: { title: "BOSS BATTLE READY?" } }
+    ]
+  },
+
+  // 17. SCRAPBOOK MEMORY
+  {
+    id: "course-scrapbook-v1",
+    name: "Scrapbook Memory",
+    description: "Warm, hand-crafted design with paper textures and handwriting fonts.",
+    thumbnail: "https://images.unsplash.com/photo-1518131394553-855bcaba6a5b?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["scrapbook", "warm", "organic", "human"],
+    blocks: [
+      { id: id(), type: "scrapbook_hero", label: "Hero", props: { title: "A Mother's Diary", note: "Every step is worth documenting." } },
+      { id: id(), type: "zen_curriculum", label: "Chapters", props: { title: "The recovery Chapters" } },
+      { id: id(), type: "zen_cta", label: "Closing", props: { title: "Your Story Continues" } }
+    ]
+  },
+
+  // 18. COSMIC NEBULA
+  {
+    id: "course-cosmic-v1",
+    name: "Cosmic Nebula",
+    description: "Deep space aesthetic with glowing stars and expansive purple gradients.",
+    thumbnail: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["cosmic", "dark", "expansive", "ethereal"],
+    blocks: [
+      { id: id(), type: "cosmic_hero", label: "Hero", props: { title: "THE INFINITE MOTHER", subtitle: "A cosmic roadmap to postpartum expansion." } },
+      { id: id(), type: "gamified_curriculum", label: "The Orbit", props: { title: "Phase Progression" } },
+      { id: id(), type: "glassmorphic_cta", label: "Join Orbit", props: { title: "Secure Your Position" } }
+    ]
+  },
+
+  // 19. BAUHAUS SYSTEM
+  {
+    id: "course-bauhaus-v1",
+    name: "Bauhaus Modern System",
+    description: "Geometric, primary-color-driven design focused on structural clarity.",
+    thumbnail: "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["bauhaus", "geometric", "minimalist", "structured"],
+    blocks: [
+      { id: id(), type: "bauhaus_hero", label: "Hero", props: { title: "THE ARCHITECTURE OF CARE" } },
+      { id: id(), type: "neo_brutalist_features", label: "Units", props: { title: "CORE COMPONENTS" } },
+      { id: id(), type: "neo_brutalist_cta", label: "Building Blocks", props: { title: "START BUILDING" } }
+    ]
+  },
+
+  // 20. RETROSPECTIVE CLASSIC
+  {
+    id: "course-retrospective-v1",
+    name: "Retrospective Classic",
+    description: "70s-inspired warm design with sepia tones and analog photography feel.",
+    thumbnail: "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&q=80&w=400",
+    category: "course_sales",
+    pageType: "course_sales",
+    tags: ["vintage", "retro", "70s", "warm"],
+    blocks: [
+      { id: id(), type: "retrospective_hero", label: "Hero", props: { title: "Healing Heritage" } },
+      { id: id(), type: "zen_curriculum", label: "The Timeline", props: { title: "Recovery Milestones" } },
+      { id: id(), type: "zen_cta", label: "Legacy", props: { title: "Carry the Wisdom" } }
+    ]
+  },
 ];

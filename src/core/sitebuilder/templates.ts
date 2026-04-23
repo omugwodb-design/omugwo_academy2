@@ -4,6 +4,8 @@ import { COURSE_SALES_TEMPLATES } from "./course-sales-templates";
 import { COURSE_LAYOUT_TEMPLATES } from "./course-layout-templates";
 import { LAYOUT_TEMPLATES_EXTENDED } from "./layout-templates-extended";
 import { BLOG_TEMPLATES_EXTENDED } from "./blog-templates-extended";
+import { DIVERSE_COURSE_TEMPLATES } from "./diverse-course-templates";
+
 
 
 const id = () => Math.random().toString(36).substr(2, 9);
@@ -159,6 +161,8 @@ export const TEMPLATES: Template[] = [
     ...EXACT_REPLICA_TEMPLATES,
     ...COURSE_SALES_TEMPLATES,
     ...COURSE_LAYOUT_TEMPLATES,
+    ...DIVERSE_COURSE_TEMPLATES,
     ...LAYOUT_TEMPLATES_EXTENDED,
+
     ...BLOG_TEMPLATES_EXTENDED
 ];
