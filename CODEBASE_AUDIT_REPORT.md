@@ -22,7 +22,7 @@
 - **Problem:** Five update functions (`updateCourse`, `updateModule`, `updateLesson`, `updateQuizQuestion`, `gradeAssignment`) used `.select().single()` after `.update()`. Supabase RLS blocks the SELECT portion, causing HTTP 406 errors and `PGRST116` exceptions.
 - **Fix:**
   - For `updateCourse`, `updateModule`, `updateQuizQuestion`, `gradeAssignment`: Removed `.select().single()` entirely since callers don't use the return value.
-  - For `updateLesson`: Split into separate `.update()` + `.select().maybeSingle()` since `AdminCourseEditor` (line 484) uses the returned data.
+  - For `updateLesson`: Split into separate `.update()` + `.select().maybeSingle()` since `AdminCourseEditor` (line 484) uses the returned data..
 
 ---
 
