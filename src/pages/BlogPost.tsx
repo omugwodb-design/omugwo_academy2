@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/Badge';
 import { Avatar } from '../components/ui/Avatar';
 import { getBlogPostBySlug, BlogPost as BlogPostType, incrementBlogViewCount } from '../core/blog/blog-service';
 import { BlockRenderer } from '../core/content-builder/components/BlockRenderer';
+import { EndOfArticleCTA } from '../components/blog/EndOfArticleCTA';
 import { toast } from 'react-hot-toast';
 
 export const BlogPost: React.FC = () => {
@@ -226,6 +227,12 @@ export const BlogPost: React.FC = () => {
                   {post.content as unknown as string}
                 </div>
               ) : null}
+
+              {/* Category-based end-of-article CTA */}
+              <EndOfArticleCTA
+                categorySlug={post.category?.slug}
+                categoryName={post.category?.name}
+              />
             </motion.div>
 
             {/* Tags */}

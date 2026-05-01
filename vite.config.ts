@@ -9,21 +9,33 @@ const systemeApiDevPlugin = () => ({
     server.middlewares.use(async (req, res, next) => {
       const url = req.url ? req.url.split('?')[0] : '';
 
-      if (!url.startsWith('/api/systeme/')) {
+      if (!url.startsWith('/api/')) {
         next();
         return;
       }
 
-      const relativePath = url.replace(/^\/api\//, '');
-      const handlerPath = path.resolve(__dirname, 'api', `${relativePath}.js`);
+      const relativePath = url.replace(/^\/api\//, '').replace(/\/$/, '');
 
-      if (!fs.existsSync(handlerPath)) {
+      // Resolution order:
+      // 1) /api/foo/bar  → api/foo/bar.js   (specific handler file)
+      // 2) /api/foo      → api/foo.js       (top-level handler)
+      // 3) /api/foo      → api/foo/index.js (folder-style handler — e.g. /api/systeme → api/systeme/index.js)
+      const candidates = [
+        path.resolve(__dirname, 'api', `${relativePath}.js`),
+        path.resolve(__dirname, 'api', relativePath, 'index.js'),
+      ];
+      const handlerPath = candidates.find((p) => fs.existsSync(p));
+
+      if (!handlerPath) {
         next();
         return;
       }
+
+      // Convert absolute handler path back to a vite-importable specifier
+      const importable = '/' + path.relative(__dirname, handlerPath).replace(/\\/g, '/');
 
       try {
-        const mod = await server.ssrLoadModule(`/api/${relativePath}.js`);
+        const mod = await server.ssrLoadModule(importable);
         const handler = mod.default;
 
         if (typeof handler !== 'function') {

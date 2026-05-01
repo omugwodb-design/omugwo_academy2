@@ -1,25 +1,30 @@
 /**
- * API endpoint for verifying Paystack payment
- * Moves secret key to server-side to prevent client exposure
- * Returns verification result + metadata for multi-course enrollment
+ * API endpoint for verifying Paystack payment.
+ * Moves the secret key to server-side to prevent client exposure.
+ * Returns verification result + metadata for multi-course enrollment.
+ *
+ * Works in both Vercel serverless and the local Vite dev middleware
+ * (see ../_lib/http.js for details).
  */
+
+import { sendJson } from '../_lib/http.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return sendJson(res, 405, { error: 'Method not allowed' });
   }
 
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
   if (!secretKey) {
     console.error('Missing PAYSTACK_SECRET_KEY');
-    return res.status(500).json({ error: 'Server configuration error' });
+    return sendJson(res, 500, { error: 'Server configuration error' });
   }
 
   try {
-    const { reference } = req.query;
+    const { reference } = req.query || {};
 
     if (!reference) {
-      return res.status(400).json({ error: 'Reference is required' });
+      return sendJson(res, 400, { error: 'Reference is required' });
     }
 
     const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
@@ -33,7 +38,7 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       console.error('Paystack verification API error:', result);
-      return res.status(response.status).json({
+      return sendJson(res, response.status || 502, {
         success: false,
         status: 'failed',
         reference,
@@ -43,7 +48,7 @@ export default async function handler(req, res) {
     }
 
     if (!result.status) {
-      return res.status(200).json({
+      return sendJson(res, 200, {
         success: false,
         status: 'failed',
         reference,
@@ -55,7 +60,7 @@ export default async function handler(req, res) {
     const transactionStatus = result.data.status;
     const isSuccess = transactionStatus === 'success';
 
-    return res.status(200).json({
+    return sendJson(res, 200, {
       success: isSuccess,
       status: isSuccess ? 'completed' : transactionStatus,
       reference,
@@ -71,10 +76,10 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error('Error in paystack verify:', error);
-    return res.status(500).json({
+    return sendJson(res, 500, {
       success: false,
       status: 'failed',
-      reference: req.query.reference || '',
+      reference: (req.query && req.query.reference) || '',
       amount: 0,
       message: 'Internal server error',
     });

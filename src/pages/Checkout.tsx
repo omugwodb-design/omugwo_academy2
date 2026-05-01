@@ -232,22 +232,36 @@ export const Checkout: React.FC = () => {
         const userId = user?.id || crypto.randomUUID();
         const isGuestCheckout = !user;
         
-        // Skip payment flow for free orders
-        const { data: result, error: enrollError } = await supabase
-          .rpc('create_free_enrollment', {
-            _user_id: userId,
-            _course_id: courses[0].id,
-            _status: 'active',
-            _user_email: formData.email,
-            _user_name: formData.fullName
+        // Skip payment flow for free orders.
+        // NOTE: The create_free_enrollment RPC was replaced because it has two overloads
+        // (_course_id => text and _course_id => uuid) causing PostgREST PGRST203.
+        // Now calls the server-side API route which uses the service role key directly.
+        let enrollmentResult: { enrollment_id: string; user_id: string; is_guest: boolean; email: string } | null = null;
+        try {
+          const enrollRes = await fetch('/api/create-free-enrollment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_id: userId,
+              course_id: courses[0].id,
+              status: 'active',
+              user_email: formData.email,
+              user_name: formData.fullName,
+              authenticated_user: !!user,
+            }),
           });
 
-        if (enrollError) {
-          console.error('Enrollment error details:', enrollError);
-          throw new Error('Failed to create enrollment');
-        }
+          if (!enrollRes.ok) {
+            const errData = await enrollRes.json().catch(() => ({}));
+            console.error('Enrollment API error:', errData);
+            throw new Error(errData.error || 'Failed to create enrollment');
+          }
 
-        const enrollmentResult = result as { enrollment_id: string; user_id: string; is_guest: boolean; email: string } | null;
+          enrollmentResult = await enrollRes.json();
+        } catch (enrollError) {
+          console.error('Enrollment error:', enrollError);
+          throw new Error('Failed to create enrollment. Please try again.');
+        }
 
         // Record coupon usage if applied
         if (appliedCoupon) {

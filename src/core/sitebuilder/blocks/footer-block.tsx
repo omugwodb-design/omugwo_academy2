@@ -91,7 +91,7 @@ export const FooterBlock: React.FC<BlockComponentProps> = ({ block, onChange, se
       { label: "Terms of Service", href: "/terms" },
       { label: "Refund Policy", href: "/refund" },
     ],
-    copyright = `Â© ${new Date().getFullYear()} Omugwo Academy. All rights reserved.`,
+    copyright = `© ${new Date().getFullYear()} Omugwo Academy. All rights reserved.`,
     variant = "dark",
     paddingY = "py-16",
     containerSize = "max-w-7xl",

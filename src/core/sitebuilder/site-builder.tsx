@@ -387,24 +387,16 @@ export const SiteBuilder: React.FC = () => {
     try {
       setIsSaving(true);
 
-      let targetBlocks: any[] | null = null;
-      const { data: baseline, error: baselineErr } = await supabase
-        .from('site_page_versions')
-        .select('blocks')
-        .eq('page_id', page.id)
-        .eq('change_description', 'Original published')
-        .order('version', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (baselineErr) throw baselineErr;
+      // Always restore from the latest template so admins get the most current design
+      const templateId = defaultTemplateForSlug(page.slug);
+      const tpl = TEMPLATES.find((t) => t.id === templateId);
+      let targetBlocks: any[] = (tpl?.blocks || []) as any[];
 
-      if (baseline?.blocks && Array.isArray(baseline.blocks) && baseline.blocks.length > 0) {
-        targetBlocks = baseline.blocks as any[];
-      } else {
-        const templateId = defaultTemplateForSlug(page.slug);
-        const tpl = TEMPLATES.find((t) => t.id === templateId);
-        targetBlocks = (tpl?.blocks || []) as any[];
-      }
+      // Regen block IDs so restored blocks get fresh unique IDs
+      targetBlocks = targetBlocks.map((b: any) => ({
+        ...b,
+        id: Math.random().toString(36).substr(2, 9),
+      }));
 
       const { error: deleteVersionsErr } = await supabase
         .from('site_page_versions')
@@ -431,7 +423,7 @@ export const SiteBuilder: React.FC = () => {
       );
 
       applyTemplate(targetBlocks as any);
-      toast.success('Restored to default');
+      toast.success('Page reset to latest template');
       setShowRestoreDefaultConfirm(false);
     } catch (err: any) {
       console.error('Restore default error:', err);
@@ -606,14 +598,14 @@ export const SiteBuilder: React.FC = () => {
               if (builderMode === 'course') {
                 navigate('/admin/courses');
               } else {
-                navigate('/admin/pages');
+                navigate('/admin');
               }
             }}
             className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors shrink-0"
-            title={builderMode === 'course' ? 'Back to Courses' : 'Back to Pages'}
+            title={builderMode === 'course' ? 'Back to Courses' : 'Back to Dashboard'}
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">{builderMode === 'course' ? 'Courses' : 'Pages'}</span>
+            <span className="hidden sm:inline">{builderMode === 'course' ? 'Courses' : 'Dashboard'}</span>
           </button>
 
           <div className="min-w-0">
@@ -649,7 +641,7 @@ export const SiteBuilder: React.FC = () => {
             <button
               onClick={handleRestoreDefault}
               className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              title="Restore to Default"
+              title="Reset to current template"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -716,9 +708,9 @@ export const SiteBuilder: React.FC = () => {
 
       <ConfirmDialog
         open={showRestoreDefaultConfirm}
-        title="Restore this page to default?"
-        description="This will replace your current draft content for this page."
-        confirmText="Restore"
+        title="Reset page to current template?"
+        description="This will replace your current draft with the latest template content for this page. Any unsaved edits will be lost."
+        confirmText="Reset to Template"
         cancelText="Cancel"
         isLoading={isSaving}
         danger

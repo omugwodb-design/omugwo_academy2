@@ -6,22 +6,20 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useCartStore } from "../../../stores/cartStore";
 
 export const brandCinematicHeroBlockSchema: PropSchema[] = [
+  // Content
   { name: "title", label: "Title", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "badgeText", label: "Badge Text", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "ctaText", label: "CTA Button Text", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "price", label: "Price", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "backgroundImage", label: "Background Image", type: "image", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
+  // Stats
   { name: "rating", label: "Rating", type: "text", group: "Stats" },
   { name: "students", label: "Students Count", type: "text", group: "Stats" },
   { name: "duration", label: "Duration", type: "text", group: "Stats" },
   { name: "lessons", label: "Number of Lessons", type: "text", group: "Stats" },
+  // Settings
+  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
 ];
 
 export const BrandCinematicHeroBlock: React.FC<BlockComponentProps> = ({ block, onChange, selected }) => {

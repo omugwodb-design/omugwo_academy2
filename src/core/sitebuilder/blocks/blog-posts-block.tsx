@@ -76,7 +76,7 @@ export const BlogPostsBlock: React.FC<BlockComponentProps> = ({ block, onChange,
     posts = [
       {
         title: "5 postpartum recovery myths to stop believing",
-        excerpt: "Letâ€™s unpack common myths and replace them with gentle, evidence-based guidance.",
+        excerpt: "Let's unpack common myths and replace them with gentle, evidence-based guidance.",
         date: "Feb 12, 2026",
         image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&q=80&w=1200",
         href: "/blog/postpartum-recovery-myths",

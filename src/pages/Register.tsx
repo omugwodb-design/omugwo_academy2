@@ -22,6 +22,16 @@ export const Register: React.FC = () => {
     setIsLoading(true);
     setError('');
 
+    if (!fullName.trim()) {
+      setError('Please enter your full name');
+      setIsLoading(false);
+      return;
+    }
+    if (!email.trim()) {
+      setError('Please enter your email address');
+      setIsLoading(false);
+      return;
+    }
     if (password.length < 6) {
       setError('Password must be at least 6 characters');
       setIsLoading(false);
@@ -107,7 +117,8 @@ export const Register: React.FC = () => {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-5">
+                {/* noValidate disables browser native tooltips; JS in handleSubmit validates instead */}
+                <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                   <Input
                     label="Full Name"
                     type="text"
@@ -135,7 +146,6 @@ export const Register: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     leftIcon={<Lock className="w-5 h-5" />}
-                    minLength={6}
                     required
                   />
 

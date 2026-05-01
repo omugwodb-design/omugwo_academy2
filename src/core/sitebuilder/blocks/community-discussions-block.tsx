@@ -63,7 +63,7 @@ export const CommunityDiscussionsBlock: React.FC<BlockComponentProps> = ({ block
     subtitle = "See what parents are talking about right now.",
     discussions = [
       {
-        title: "Help: Baby wonâ€™t latch after week 2",
+        title: "Help: Baby won't latch after week 2",
         excerpt: "Has anyone dealt with sudden latch refusal? Looking for practical tips that worked...",
         meta: "New Moms Â· 2h ago",
         likes: 18,
@@ -79,7 +79,7 @@ export const CommunityDiscussionsBlock: React.FC<BlockComponentProps> = ({ block
         href: "/community",
       },
       {
-        title: "Sleep schedule for newborns: whatâ€™s realistic?",
+        title: "Sleep schedule for newborns: what's realistic?",
         excerpt: "Trying to set expectations. How did you manage nights and naps in the first month?",
         meta: "Sleep Â· 1d ago",
         likes: 35,

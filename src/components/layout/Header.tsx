@@ -40,9 +40,11 @@ const staticNavItems = [
       { label: 'Discussion Spaces', href: '/community', icon: MessageCircle, desc: 'Connect with other parents' },
     ],
   },
+  { label: 'Service', href: '/service' },
   { label: 'Webinars', href: '/webinars' },
   { label: 'Blog', href: '/blog' },
   { label: 'About', href: '/about' },
+  { label: 'Meet Us', href: '/meet-us' },
 ];
 
 export const Header: React.FC = () => {
@@ -406,8 +408,8 @@ export const Header: React.FC = () => {
                 <Link to="/login">
                   <Button variant="ghost" size="sm">Sign In</Button>
                 </Link>
-                <Link to="/register">
-                  <Button size="sm">Start Learning</Button>
+                <Link to="/courses">
+                  <Button size="sm">Explore Courses</Button>
                 </Link>
               </>
             )}
@@ -493,8 +495,8 @@ export const Header: React.FC = () => {
                       <Link to="/login">
                         <Button variant="secondary" className="w-full">Sign In</Button>
                       </Link>
-                      <Link to="/register">
-                        <Button className="w-full">Start Learning</Button>
+                      <Link to="/courses">
+                        <Button className="w-full">Explore Courses</Button>
                       </Link>
                     </>
                   )}

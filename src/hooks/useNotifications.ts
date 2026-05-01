@@ -37,7 +37,10 @@ export function useNotifications() {
       setNotifications(data || []);
       setUnreadCount((data || []).filter(n => !n.is_read).length);
     } catch (err) {
-      console.error('Error fetching notifications:', err);
+      // Swallow network errors silently — notifications are non-critical
+      if (import.meta.env.DEV) {
+        console.warn('[useNotifications] Failed to fetch notifications:', err);
+      }
     } finally {
       setIsLoading(false);
     }

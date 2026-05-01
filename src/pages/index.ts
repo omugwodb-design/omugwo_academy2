@@ -31,3 +31,6 @@ export * from './CompleteAccount';
 export * from './InvitePage';
 export * from './LearningPathDetail';
 export * from './lms/PremiumLearningExperience';
+export * from './DrMegor';
+export * from './Service';
+export * from './MeetUs';

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Instagram, Twitter, Facebook, Youtube, Mail, Phone, MapPin } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { BrandLogo } from '../branding/BrandLogo';
@@ -20,7 +21,9 @@ const footerLinks = {
   ],
   company: [
     { label: 'About Us', href: '/about' },
-    { label: 'Our Team', href: '/team' },
+    { label: 'Dr. Megor', href: '/drmegor' },
+    { label: 'Service', href: '/service' },
+    { label: 'Meet Us', href: '/meet-us' },
     { label: 'Careers', href: '/careers' },
     { label: 'Contact', href: '/contact' },
   ],
@@ -40,6 +43,14 @@ const socialLinks = [
 
 export const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const [footerEmail, setFooterEmail] = useState('');
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!footerEmail.trim()) return;
+    toast.success('You\'re subscribed! We\'ll keep you updated.', { duration: 4000 });
+    setFooterEmail('');
+  };
 
   return (
     <footer className="bg-gray-900 text-white">
@@ -51,13 +62,16 @@ export const Footer: React.FC = () => {
               <h3 className="text-2xl font-bold mb-2">Join Our Community</h3>
               <p className="text-primary-100">Get weekly tips, resources, and exclusive content delivered to your inbox.</p>
             </div>
-            <form className="flex gap-3 w-full md:w-auto" onSubmit={(e) => e.preventDefault()}>
+            <form className="flex gap-3 w-full md:w-auto" onSubmit={handleNewsletterSubmit}>
               <Input
                 type="email"
                 placeholder="Enter your email"
+                value={footerEmail}
+                onChange={(e) => setFooterEmail(e.target.value)}
                 className="bg-white/10 border-white/20 text-white placeholder:text-white/60 focus:border-white focus:ring-white/20"
+                required
               />
-              <Button variant="secondary" className="whitespace-nowrap">
+              <Button type="submit" variant="secondary" className="whitespace-nowrap">
                 Subscribe
               </Button>
             </form>
@@ -74,7 +88,7 @@ export const Footer: React.FC = () => {
               <BrandLogo linkTo="" nameClassName="text-xl font-bold text-white" />
             </Link>
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-              Modern postnatal education for African families. Bridging tradition and science for a healthier motherhood journey.
+              Every mother deserves to be held. Every family deserves a strong start.
             </p>
             <div className="flex gap-3">
               {socialLinks.map((social) => (

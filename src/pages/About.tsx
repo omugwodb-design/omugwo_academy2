@@ -1,324 +1,205 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Heart, Users, BookOpen, Award, Globe, ArrowRight, Play } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { BackBreadcrumb } from '../components/ui/BackBreadcrumb';
 
-const stats = [
-  { value: '15,000+', label: 'Families Supported', icon: Users },
-  { value: '200+', label: 'Expert Lessons', icon: BookOpen },
-  { value: '12', label: 'Countries Reached', icon: Globe },
-  { value: '98%', label: 'Satisfaction Rate', icon: Award },
-];
+/**
+ * About page — full rebuild per CEO copy doc (April 2026).
+ *
+ * Structure:
+ *   1. H1 Page heading
+ *   2. Section 1: The Problem ("Something has changed.")
+ *   3. Section 2: The Science
+ *   4. Section 3: The Tradition
+ *   5. Section 4: The Platform
+ *   6. Section 5: Who This Is For
+ *   7. Human Capital Callout block
+ *   8. Mission statement
+ *   9. Vision statement
+ *  10. Page CTAs
+ *
+ * Per CEO instruction: prose throughout, no bullet lists.
+ */
 
-const team = [
-  {
-    name: 'Dr. Megor Ikuenobe',
-    role: 'Founder & Lead Educator',
-    bio: 'ECD Specialist with over 15 years of experience in maternal and child health across Africa.',
-    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400',
-  },
-  {
-    name: 'Nurse Tolani Adewale',
-    role: 'Postnatal Care Coordinator',
-    bio: 'Certified midwife with 20+ years of omugwo experience and lactation consulting.',
-    image: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&q=80&w=400',
-  },
-  {
-    name: 'Dr. Kofi Mensah',
-    role: 'Pediatric Consultant',
-    bio: 'Neonatal care expert specializing in infant development during the first 100 days.',
-    image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=400',
-  },
-  {
-    name: 'Dr. Amara Obi',
-    role: 'Mental Health Specialist',
-    bio: 'Clinical psychologist focused on postpartum mental health and family wellness.',
-    image: 'https://images.unsplash.com/photo-1559839734-2b71f1536785?auto=format&fit=crop&q=80&w=400',
-  },
-];
+type NarrativeSection = {
+  label: string;
+  heading: string;
+  paragraphs: string[];
+};
 
-const values = [
+const sections: NarrativeSection[] = [
   {
-    title: 'Cultural Relevance',
-    description: 'We honor African traditions while integrating modern medical knowledge.',
-    icon: Heart,
+    label: 'What We Saw',
+    heading: 'Something has changed.',
+    paragraphs: [
+      'Not long ago, a woman who had just given birth was not left to manage alone. She was surrounded. Her mother came. A sister arrived. The household adjusted around her. Meals appeared. Someone held the baby so she could sleep. The community understood, without anyone having to say it, that a new mother needed time, care, and presence.',
+      'That structure has largely disappeared. Urbanisation, migration, demanding careers, and the geographic dispersal of families mean that many women today navigate the early weeks after birth in relative isolation. Their partners are present and willing. Their families mean well. But the structure — the organised, reliable system of care — is gone.',
+      'The result is not a failure of love. It is a failure of preparation.',
+    ],
   },
   {
-    title: 'Evidence-Based',
-    description: 'All content is developed and reviewed by qualified medical professionals.',
-    icon: BookOpen,
+    label: 'The Science',
+    heading: 'The early weeks after birth are not a recovery period. They are a formation period.',
+    paragraphs: [
+      "Research consistently shows that what happens in the first weeks after birth has long-reaching effects — on a mother's physical and mental health, on the strength of the bond between parent and child, and on the neurological and emotional development of the baby.",
+      "The postpartum period is when the foundations of attachment are laid. It is when a mother's hormonal system is reorganising, her body is healing from one of its most demanding physical events, and her sense of identity is undergoing a profound shift. It is also the window during which the support or absence of support makes the most measurable difference.",
+      'When mothers are well-supported in this season, postpartum depression rates decline. Breastfeeding is more likely to succeed and to last. Babies develop more secure attachment patterns. Families stabilise faster. These are not soft, anecdotal outcomes. They are documented, reproducible, and significant.',
+    ],
   },
   {
-    title: 'Community First',
-    description: 'We believe in the power of shared experiences and collective support.',
-    icon: Users,
+    label: 'The Wisdom We Recovered',
+    heading: 'African families have understood this for generations.',
+    paragraphs: [
+      "In Igbo culture, and across many African communities, the early postpartum period has long been recognised as a distinct and sacred season. The practice known as Omugwo describes the system that surrounds it: a female elder — often the mother or mother-in-law — comes to stay. She takes charge of the household. She cooks the broths and soups that support the mother's healing. She bathes and tends to the baby. She stays close so that the new mother can rest.",
+      'Omugwo is not sentiment. It is a structured caregiving system built on the understanding that a woman who has just given birth cannot and should not be expected to immediately resume the full weight of daily life. She needs to be held so that she can heal.',
+      'Modern life has disrupted the structures that made Omugwo possible. Extended families no longer live in the same city. Mothers-in-law have their own professional lives. Maternity leave is short. The village has scattered.',
+      'But the need the practice was meeting has not gone away. It has simply gone unmet.',
+    ],
   },
   {
-    title: 'Accessibility',
-    description: 'Quality postnatal education should be available to every family.',
-    icon: Globe,
+    label: 'The Platform',
+    heading: 'Omugwo Academy is what we built in response.',
+    paragraphs: [
+      'It brings together three things that rarely sit in the same place: medical knowledge of maternal and infant health, early childhood development science, and the practical wisdom embedded in African postpartum traditions.',
+      'Through self-paced courses designed for mothers, fathers, and caregivers; through private consultations; and through free resources spanning articles, a podcast, and guided tools, Omugwo Academy gives families what the traditional support system once provided — in a form that fits modern life.',
+      'It is not a hospital. It is not a substitute for clinical care. It is not a wellness brand. It is a preparation and support system: clear, calm, culturally grounded, and medically sound.',
+      'The goal is simple. Mothers who recover well. Babies who begin life securely. Fathers who show up with confidence. Families who find their rhythm in the early weeks, rather than surviving them.',
+    ],
+  },
+  {
+    label: 'Who We Serve',
+    heading: 'If you are preparing to welcome a baby, this is for you.',
+    paragraphs: [
+      'Omugwo Academy is for the professional Nigerian mother who lives far from her family and knows that the support she had with her first child will not be there this time. It is for the couple in the diaspora who wants to prepare well and does not know where to begin. It is for the father who is present, willing, and completely uncertain about what his role looks like in the first weeks.',
+      'It is for the grandmother or aunt who wants to be the village but has never been shown exactly what that looks like in a modern home. It is for anyone who believes that preparation is better than crisis, that information given at the right moment changes outcomes, and that the early weeks after birth deserve as much care and attention as the birth itself.',
+      'Whatever your background, wherever you are in the world, and however many children you have had before — if a baby is coming, there is something here for you.',
+    ],
   },
 ];
 
 export const About: React.FC = () => {
   return (
-    <div className="pt-20">
-      {/* Hero Section */}
-      <section className="py-20 md:py-32 bg-gradient-to-b from-primary-50 to-white">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-            >
-              <Badge className="mb-6">About Omugwo Academy</Badge>
-              <h1 className="text-4xl md:text-6xl font-black mb-6 text-gray-900 leading-tight">
-                Our Heritage,<br />
-                <span className="text-primary-600">Your Future</span>
-              </h1>
-              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                We bridge the gap between traditional African postnatal wisdom and modern 
-                medical care, creating a comprehensive support system for new families.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                <Link to="/courses">
-                  <Button size="lg" rightIcon={<ArrowRight className="w-5 h-5" />}>
-                    Explore Courses
-                  </Button>
-                </Link>
-                <Button variant="secondary" size="lg" leftIcon={<Play className="w-5 h-5" />}>
-                  Watch Our Story
-                </Button>
-              </div>
-            </motion.div>
+    <div className="pt-20 bg-white">
+      <BackBreadcrumb fallbackHref="/" />
 
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="relative"
-            >
-              <div className="absolute -inset-4 bg-primary-200 rounded-[3rem] rotate-3 opacity-50" />
-              <img
-                src="https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=800"
-                alt="African mother and baby"
-                className="relative rounded-[2.5rem] shadow-2xl"
-              />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="py-16 bg-white border-y border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="text-center"
-              >
-                <div className="w-14 h-14 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-primary-600">
-                  <stat.icon className="w-7 h-7" />
-                </div>
-                <p className="text-3xl md:text-4xl font-black text-gray-900 mb-1">{stat.value}</p>
-                <p className="text-sm text-gray-500 font-medium">{stat.label}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Story Section */}
-      <section className="py-20 md:py-32">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="order-2 lg:order-1"
-            >
-              <div className="grid grid-cols-2 gap-4">
-                <img
-                  src="https://images.unsplash.com/photo-1609220136736-443140cffec6?auto=format&fit=crop&q=80&w=400"
-                  alt="Mother and baby"
-                  className="rounded-2xl shadow-lg"
-                />
-                <img
-                  src="https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&q=80&w=400"
-                  alt="Family"
-                  className="rounded-2xl shadow-lg mt-8"
-                />
-                <img
-                  src="https://images.unsplash.com/photo-1505576121720-9551e39fbbaf?auto=format&fit=crop&q=80&w=400"
-                  alt="Community"
-                  className="rounded-2xl shadow-lg -mt-8"
-                />
-                <img
-                  src="https://images.unsplash.com/photo-1484981138541-3d074aa97716?auto=format&fit=crop&q=80&w=400"
-                  alt="Support"
-                  className="rounded-2xl shadow-lg"
-                />
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="order-1 lg:order-2"
-            >
-              <Badge className="mb-6">Our Story</Badge>
-              <h2 className="text-3xl md:text-5xl font-black mb-6 text-gray-900">
-                What is Omugwo?
-              </h2>
-              <div className="space-y-4 text-gray-600">
-                <p>
-                  <strong className="text-gray-900">Omugwo</strong> is a beautiful Igbo tradition 
-                  where a new mother's mother or mother-in-law comes to stay and provide support 
-                  during the postpartum period.
-                </p>
-                <p>
-                  This practice represents the essence of African communal care—the belief that 
-                  it takes a village to raise a child. The "Omugwo" caregiver helps with cooking 
-                  nutritious meals, caring for the newborn, and guiding the new mother through 
-                  recovery.
-                </p>
-                <p>
-                  As modern life has scattered families across cities and continents, many new 
-                  mothers find themselves without this crucial support system. 
-                  <strong className="text-primary-600"> Omugwo Academy was created to fill this gap.</strong>
-                </p>
-                <p>
-                  We've digitized the wisdom of generations, combining traditional knowledge with 
-                  evidence-based medical guidance to create a comprehensive postnatal education 
-                  platform accessible to African families everywhere.
-                </p>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Values Section */}
-      <section className="py-20 md:py-32 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <Badge className="mb-4">Our Values</Badge>
-            <h2 className="text-3xl md:text-5xl font-black text-gray-900">
-              What We Stand For
-            </h2>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {values.map((value, index) => (
-              <motion.div
-                key={value.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Card hover className="h-full p-6 text-center">
-                  <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-primary-600">
-                    <value.icon className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-lg font-bold mb-2 text-gray-900">{value.title}</h3>
-                  <p className="text-gray-600 text-sm">{value.description}</p>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Team Section */}
-      <section className="py-20 md:py-32">
-        <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <Badge className="mb-4">Our Team</Badge>
-            <h2 className="text-3xl md:text-5xl font-black mb-6 text-gray-900">
-              Meet the Experts
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Our team of medical professionals and educators are dedicated to transforming 
-              postnatal care across Africa.
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {team.map((member, index) => (
-              <motion.div
-                key={member.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Card hover padding="none" className="h-full">
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-64 object-cover"
-                  />
-                  <div className="p-6 text-center">
-                    <h3 className="text-lg font-bold text-gray-900 mb-1">{member.name}</h3>
-                    <p className="text-primary-600 text-sm font-semibold mb-3">{member.role}</p>
-                    <p className="text-gray-600 text-sm">{member.bio}</p>
-                  </div>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 md:py-32 bg-primary-600 text-white">
+      {/* H1 Page Heading */}
+      <section className="py-20 md:py-32 bg-gradient-to-b from-primary-50/50 to-white">
         <div className="max-w-4xl mx-auto px-4 md:px-8 text-center">
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-4xl md:text-6xl lg:text-7xl font-black text-gray-900 leading-tight"
+          >
+            About Omugwo Academy
+          </motion.h1>
+        </div>
+      </section>
+
+      {/* Narrative Sections */}
+      {sections.map((section, idx) => (
+        <section
+          key={section.label}
+          className={`py-16 md:py-24 ${idx % 2 === 1 ? 'bg-gray-50' : 'bg-white'}`}
+        >
+          <div className="max-w-3xl mx-auto px-4 md:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <p className="text-xs md:text-sm font-bold tracking-[0.2em] text-primary-700 uppercase mb-4">
+                {section.label}
+              </p>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 leading-tight mb-8">
+                {section.heading}
+              </h2>
+              <div className="space-y-5 text-lg text-gray-700 leading-relaxed">
+                {section.paragraphs.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        </section>
+      ))}
+
+      {/* Human Capital Callout */}
+      <section className="py-16 md:py-24 bg-amber-50">
+        <div className="max-w-3xl mx-auto px-4 md:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="border-l-4 border-amber-500 pl-6 md:pl-10"
+          >
+            <h3 className="text-2xl md:text-3xl font-black text-gray-900 mb-4 leading-tight">
+              Postpartum care is not a luxury.
+            </h3>
+            <p className="text-lg md:text-xl text-gray-800 leading-relaxed">
+              It is the first human capital investment a family can make. When a mother is supported well in the early weeks after birth, her baby's neurological development, emotional security, and long-term health outcomes all improve. What happens in those weeks quietly shapes the kind of adults those children will become.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Mission */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-3xl mx-auto px-4 md:px-8 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl md:text-5xl font-black mb-6">
-              Join Our Mission
-            </h2>
-            <p className="text-xl text-primary-100 mb-10 max-w-2xl mx-auto">
-              Together, we can ensure every African family has access to the support and 
-              knowledge they need for a healthy postnatal journey.
+            <p className="text-xs md:text-sm font-bold tracking-[0.2em] text-primary-700 uppercase mb-4">
+              Our Mission
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/courses">
-                <Button variant="secondary" size="lg">
-                  Start Learning
-                </Button>
-              </Link>
-              <Link to="/contact">
-                <Button 
-                  variant="outline" 
-                  size="lg"
-                  className="border-white text-white hover:bg-white hover:text-primary-600"
-                >
-                  Partner With Us
-                </Button>
+            <p className="text-xl md:text-2xl text-gray-800 leading-relaxed font-medium">
+              We exist because too many mothers are navigating one of the most demanding seasons of human life with no structured support around them. Omugwo Academy provides what modern life has taken away: a clear, medically sound, culturally grounded system of care for the first weeks after birth and beyond.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Vision */}
+      <section className="py-16 md:py-24 bg-primary-50/50">
+        <div className="max-w-3xl mx-auto px-4 md:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <p className="text-xs md:text-sm font-bold tracking-[0.2em] text-primary-700 uppercase mb-4">
+              Our Vision
+            </p>
+            <p className="text-xl md:text-2xl text-gray-800 leading-relaxed font-medium">
+              A generation of African children who begin life securely — because their mothers were supported, their fathers were ready, and their families knew what to do.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Page CTAs */}
+      <section className="py-20 md:py-32 bg-white">
+        <div className="max-w-2xl mx-auto px-4 md:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="space-y-6"
+          >
+            <Link to="/courses">
+              <Button size="lg" rightIcon={<ArrowRight className="w-5 h-5" />}>
+                Explore our courses
+              </Button>
+            </Link>
+            <div>
+              <Link
+                to="/drmegor"
+                className="text-primary-700 underline underline-offset-4 hover:text-primary-800 transition-colors text-base"
+              >
+                Read Dr. Megor's story
               </Link>
             </div>
           </motion.div>

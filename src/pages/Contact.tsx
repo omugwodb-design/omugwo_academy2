@@ -80,10 +80,13 @@ export const Contact: React.FC = () => {
           >
             <Badge className="mb-4">Contact Us</Badge>
             <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-4">
-              We're Here to Help
+              Contact us
             </h1>
-            <p className="text-xl text-gray-600">
-              Have questions about our courses or need support? Reach out and we'll respond within 24 hours.
+            <p className="text-xl text-gray-600 mb-3">
+              We read every message and respond within two business days.
+            </p>
+            <p className="text-base text-gray-500">
+              If you are looking for a quick answer, the questions below cover the most common ones. If your situation is more specific, write to us and we will come back to you.
             </p>
           </motion.div>
         </div>
@@ -134,14 +137,14 @@ export const Contact: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid md:grid-cols-2 gap-4">
                     <Input
-                      label="Full Name"
+                      label="Your name"
                       placeholder="Your name"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       required
                     />
                     <Input
-                      label="Email"
+                      label="Your email address"
                       type="email"
                       placeholder="you@example.com"
                       value={formData.email}
@@ -183,7 +186,7 @@ export const Contact: React.FC = () => {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Message
+                      Your message
                     </label>
                     <textarea
                       rows={5}
@@ -195,15 +198,22 @@ export const Contact: React.FC = () => {
                     />
                   </div>
 
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
+                  <Button
+                    type="submit"
+                    className="w-full"
                     size="lg"
                     isLoading={isSubmitting}
                     rightIcon={<Send className="w-5 h-5" />}
                   >
-                    Send Message
+                    Send message
                   </Button>
+
+                  <p className="text-sm text-gray-500 text-center pt-2">
+                    We aim to respond within two business days. For urgent matters, you can also reach us via Instagram DM at{' '}
+                    <a href="https://instagram.com/omugwoacademy" target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
+                      @omugwoacademy
+                    </a>.
+                  </p>
                 </form>
               </Card>
             </motion.div>
@@ -267,18 +277,47 @@ export const Contact: React.FC = () => {
         </div>
       </section>
 
-      {/* FAQ CTA */}
-      <section className="py-16 bg-gray-50">
-        <div className="max-w-4xl mx-auto px-4 md:px-8 text-center">
-          <h2 className="text-2xl font-black text-gray-900 mb-4">
-            Looking for Quick Answers?
-          </h2>
-          <p className="text-gray-600 mb-6">
-            Check our FAQ section for answers to commonly asked questions.
-          </p>
-          <Button variant="outline" rightIcon={<ArrowRight className="w-5 h-5" />}>
-            View FAQ
-          </Button>
+      {/* FAQ Section */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-4xl mx-auto px-4 md:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-black text-gray-900 mb-4">
+              Common questions
+            </h2>
+            <p className="text-gray-600">
+              Before you write to us, these answers may save you a step.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {[
+              {
+                q: 'What courses do you offer and how do I access them?',
+                a: 'Omugwo Academy offers self-paced courses for moms, dads, and caregivers. You can browse all available courses at omugwoacademy.com/courses/ and access them immediately after purchase through our learning platform.',
+              },
+              {
+                q: 'Do you offer services for families outside Nigeria?',
+                a: 'Yes. A significant number of Omugwo Academy families are in the diaspora — in the UK, Canada, the United States, and other countries. All consultations are conducted virtually, and the courses are accessible from anywhere in the world.',
+              },
+              {
+                q: 'How do I book a private consultation with Dr. Megor?',
+                a: 'You can book directly through the consultation page at omugwoacademy.com/service/. If you are unsure which service is right for your situation, send us a message here and we will help you decide.',
+              },
+              {
+                q: 'I purchased a course. How do I access it?',
+                a: 'Your course is available through our learning platform at learn.omugwoacademy.com. You should have received an access email when you purchased. If you cannot find it, write to us here with the email address you used to purchase and we will resend it.',
+              },
+              {
+                q: 'I have a media or partnership enquiry. Where should I send it?',
+                a: 'Use the contact form here and indicate in your message that it is a media or partnership enquiry. We will route it appropriately.',
+              },
+            ].map((item, idx) => (
+              <Card key={idx} className="p-6">
+                <h3 className="font-bold text-gray-900 mb-2 text-lg">{item.q}</h3>
+                <p className="text-gray-600 leading-relaxed">{item.a}</p>
+              </Card>
+            ))}
+          </div>
         </div>
       </section>
     </div>

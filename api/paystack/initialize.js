@@ -1,24 +1,37 @@
 /**
- * API endpoint for initializing Paystack payment
- * Moves secret key to server-side to prevent client exposure
+ * API endpoint for initializing Paystack payment.
+ * Moves the secret key to server-side to prevent client exposure.
+ *
+ * Works in both Vercel serverless and the local Vite dev middleware
+ * (see ../_lib/http.js for details).
  */
+
+import { sendJson, readBody } from '../_lib/http.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+    return sendJson(res, 405, { error: 'Method not allowed' });
   }
 
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
   if (!secretKey) {
     console.error('Missing PAYSTACK_SECRET_KEY');
-    return res.status(500).json({ error: 'Server configuration error' });
+    return sendJson(res, 500, { error: 'Server configuration error' });
+  }
+
+  let body;
+  try {
+    body = await readBody(req);
+  } catch (e) {
+    console.error('Failed to read body:', e);
+    return sendJson(res, 400, { error: 'Invalid request body' });
   }
 
   try {
-    const { email, amount, currency, reference, callbackUrl, metadata } = req.body;
+    const { email, amount, currency, reference, callbackUrl, metadata } = body || {};
 
     if (!email || !amount || !reference) {
-      return res.status(400).json({ error: 'Email, amount, and reference are required' });
+      return sendJson(res, 400, { error: 'Email, amount, and reference are required' });
     }
 
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
@@ -41,18 +54,18 @@ export default async function handler(req, res) {
 
     if (!response.ok || !result.status) {
       console.error('Paystack initialization failed:', result);
-      return res.status(response.status).json({
+      return sendJson(res, response.status || 502, {
         error: result.message || 'Failed to initialize payment',
       });
     }
 
-    return res.status(200).json({
+    return sendJson(res, 200, {
       authorizationUrl: result.data.authorization_url,
       reference: result.data.reference,
       accessCode: result.data.access_code,
     });
   } catch (error) {
     console.error('Error in paystack initialize:', error);
-    return res.status(500).json({ error: 'Internal server error' });
+    return sendJson(res, 500, { error: 'Internal server error' });
   }
 }

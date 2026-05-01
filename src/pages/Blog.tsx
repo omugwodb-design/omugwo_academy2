@@ -47,11 +47,14 @@ export const Blog: React.FC = () => {
         }
 
         // Load Posts
+        // NOTE: The author:users join is intentionally omitted here.
+        // Joining blog_posts with the users table via the anon key triggers
+        // recursive RLS evaluation → PostgreSQL error code 54001 (stack depth exceeded).
+        // Author name falls back to 'Omugwo Academy' in the normalisation below.
         const { data, error } = await supabase
           .from('blog_posts')
           .select(`
             *,
-            author:users(full_name, avatar_url),
             category:blog_categories(name, slug, color)
           `)
           .eq('status', 'published')
@@ -94,9 +97,10 @@ export const Blog: React.FC = () => {
     categoryId: p.category_id,
     category: p.category?.name || 'Parenting',
     tags: p.tags || [],
+    // author join removed (caused RLS recursion); fallback to metadata fields or default
     author: {
-      name: p.author?.full_name || 'Omugwo Academy',
-      avatar: p.author?.avatar_url || ''
+      name: p.author_name || p.author?.full_name || 'Omugwo Academy',
+      avatar: p.author_avatar || p.author?.avatar_url || ''
     },
     date: p.published_at || p.created_at || new Date().toISOString(),
     readTime: p.read_time || 8,
@@ -126,11 +130,11 @@ export const Blog: React.FC = () => {
             className="text-center max-w-4xl mx-auto"
           >
             <Badge className="mb-4">The Omugwo Journal</Badge>
-            <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-4">
-              Stories, Tips & Insights
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-6 leading-tight">
+              Read. Understand. Return when you need to.
             </h1>
-            <p className="text-xl text-gray-600">
-              Expert advice and real stories from our community of parents and professionals.
+            <p className="text-lg md:text-xl text-gray-600 leading-relaxed">
+              Knowledge given at the right moment changes everything. These articles are written for families in the middle of it — expecting, newly delivered, or finding their way through the first year. Read what is useful now, bookmark what you will need later, and come back whenever the questions change.
             </p>
           </motion.div>
         </div>

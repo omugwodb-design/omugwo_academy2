@@ -17,7 +17,7 @@ import {
   Contact, Blog, BlogPost, Podcast, Cart, Checkout, CheckoutSuccess,
   Certificate, VerifyCertificate, PrivacyPolicy, TermsOfService,
   RefundPolicy, Team, Careers, DynamicSitePage, SmartHome, CompleteAccount, InvitePage,
-  LearningPathDetail
+  LearningPathDetail, DrMegor, Service, MeetUs
 } from './pages/index';
 import { MomsCourse, DadsCourse, EssentialCourse, FreeMiniCourse } from './pages/courses/index';
 import {
@@ -46,9 +46,24 @@ import { SalesFocusedLayout } from './pages/course-layouts/SalesFocusedLayout';
 
 const ScrollToTop: React.FC = () => {
   const { pathname, search } = useLocation();
+  const prevPathnameRef = React.useRef<string | null>(null);
+
   useEffect(() => {
+    // Persist the previous pathname so <BackBreadcrumb /> can show
+    // a meaningful "Back to <previous page>" label and resolve true
+    // referrer-aware back navigation. We deliberately ignore search
+    // and hash here — only the page boundary matters.
+    if (prevPathnameRef.current && prevPathnameRef.current !== pathname) {
+      try {
+        sessionStorage.setItem('__omugwo_prev_path', prevPathnameRef.current);
+      } catch {
+        // sessionStorage may be blocked (private mode) — silently no-op.
+      }
+    }
+    prevPathnameRef.current = pathname;
     window.scrollTo(0, 0);
   }, [pathname, search]);
+
   return null;
 };
 
@@ -67,13 +82,18 @@ export const App: React.FC = () => {
               <AuthEventHandler />
               <Layout>
                 <Routes>
-                  {/* ââââ Public Routes ââââ */}
+                  {/* ─── Public Routes ─── */}
                   <Route path="/" element={<SmartHome />} />
                   <Route path="/about" element={<DynamicSitePage fallback={<About />} pageType="about" />} />
                   <Route path="/courses" element={<DynamicSitePage fallback={<Courses />} pageType="courses" />} />
                   <Route path="/community" element={<DynamicSitePage fallback={<CommunityApp />} pageType="community" />} />
                   <Route path="/webinars" element={<DynamicSitePage fallback={<Webinars />} pageType="webinars" />} />
                   <Route path="/contact" element={<DynamicSitePage fallback={<Contact />} pageType="contact" />} />
+                  {/* Legacy /contact-us URL — redirect to /contact */}
+                  <Route path="/contact-us" element={<Navigate to="/contact" replace />} />
+                  <Route path="/drmegor" element={<DrMegor />} />
+                  <Route path="/service" element={<Service />} />
+                  <Route path="/meet-us" element={<MeetUs />} />
                   <Route path="/blog" element={<Blog />} />
                   <Route path="/blog/:slug" element={<BlogPost />} />
                   <Route path="/podcast" element={<DynamicSitePage fallback={<Podcast />} pageType="podcast" />} />
@@ -87,7 +107,7 @@ export const App: React.FC = () => {
                   <Route path="/certificate/:certificateNumber" element={<Certificate />} />
                   <Route path="/verify-certificate" element={<VerifyCertificate />} />
 
-                  {/* ââââ Course Showcase Pages ââââ */}
+                  {/* ─── Course Showcase Pages ─── */}
                   <Route path="/showcase/course-cinematic" element={<CinematicCoursePage />} />
                   <Route path="/showcase/course-playful" element={<PlayfulLayout />} />
                   <Route path="/showcase/course-minimalist" element={<MinimalistLayout />} />
@@ -99,10 +119,10 @@ export const App: React.FC = () => {
                   <Route path="/showcase/course-cultural" element={<CulturalLayout />} />
                   <Route path="/showcase/course-scientific" element={<ScientificLayout />} />
 
-                  {/* ââââ Invite page (no layout) ââââ */}
+                  {/* ─── Invite page (no layout) ─── */}
                   <Route path="/invite" element={<InvitePage />} />
 
-                  {/* ââââ Dynamic Site Builder Pages ââââ */}
+                  {/* ─── Dynamic Site Builder Pages ─── */}
                   <Route path="/p/:slug" element={<DynamicSitePage />} />
 
                   {/* Hardcoded Course Pages */}
@@ -123,26 +143,26 @@ export const App: React.FC = () => {
                     <Route path="/course-preview/:courseId/:lessonId" element={<PremiumLearningExperience />} />
                   </Route>
 
-                  {/* ââââ Student / Instructor Dashboard ââââ */}
+                  {/* ─── Student / Instructor Dashboard ─── */}
                   <Route element={<ProtectedRoute allowedRoles={['student', 'instructor', 'admin', 'super_admin']} />}>
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/my-courses" element={<MyCourses />} />
                   </Route>
 
-                  {/* ââââ Checkout flow ââââ */}
+                  {/* ─── Checkout flow ─── */}
                   <Route path="/cart" element={<Cart />} />
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/checkout/:courseId" element={<Checkout />} />
                   <Route path="/checkout/success" element={<CheckoutSuccess />} />
                   <Route path="/complete-account" element={<CompleteAccount />} />
 
-                  {/* ââââ Learning experience ââââ */}
+                  {/* ─── Learning experience ─── */}
                   <Route element={<ProtectedRoute allowedRoles={['student', 'instructor', 'admin', 'super_admin']} />}>
                     <Route path="/learn/:courseId" element={<PremiumLearningExperience />} />
                     <Route path="/learn/:courseId/:lessonId" element={<PremiumLearningExperience />} />
                   </Route>
 
-                  {/* ââââ Admin routes ââââ */}
+                  {/* ─── Admin routes ─── */}
                   <Route element={<ProtectedRoute allowedRoles={['admin', 'super_admin']} />}>
                     <Route path="/admin" element={<AdminDashboard />}>
                       <Route index element={null} />
@@ -171,21 +191,21 @@ export const App: React.FC = () => {
                     </Route>
                   </Route>
 
-                  {/* ââââ Site Builder ââââ */}
+                  {/* ─── Site Builder ─── */}
                   <Route element={<ProtectedRoute allowedRoles={['admin', 'super_admin', 'marketing_admin', 'instructor']} />}>
                     <Route path="/admin/site-builder" element={<SiteBuilder />} />
                     <Route path="/admin/site-builder/:pageId" element={<SiteBuilder />} />
                   </Route>
 
-                  {/* ââââ Community ââââ */}
+                  {/* ─── Community ─── */}
                   <Route path="/community/events" element={<Navigate to="/community?tab=events" replace />} />
                   <Route path="/community/post/:postId" element={<CommunityApp />} />
                   <Route path="/community/*" element={<CommunityApp />} />
 
-                  {/* ââââ Webinars ââââ */}
+                  {/* ─── Webinars ─── */}
                   <Route path="/webinars/*" element={<WebinarSystem />} />
 
-                  {/* ââââ Auth routes ââââ */}
+                  {/* ─── Auth routes ─── */}
                   <Route path="/login" element={<DynamicSitePage fallback={<Login />} pageType="login" />} />
                   <Route path="/register" element={<DynamicSitePage fallback={<Register />} pageType="register" />} />
                   <Route path="/forgot-password" element={<DynamicSitePage fallback={<ForgotPassword />} pageType="forgot_password" />} />

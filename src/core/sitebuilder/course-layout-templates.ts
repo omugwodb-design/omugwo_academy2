@@ -25,8 +25,8 @@ const COURSE_DATA = {
     { id: "m3", title: "Module 3: Cultural Balance", duration: "1h 30m", lessons: ["Understanding Expectations", "Setting Healthy Boundaries"] },
     { id: "m4", title: "Module 4: Infant Care", duration: "2h 00m", lessons: ["Feeding Basics", "Understanding Baby Sleep", "Newborn Care Essentials"] }
   ],
-  price: "â‚¦49,000",
-  originalPrice: "â‚¦129,000",
+  price: "₦49,000",
+  originalPrice: "₦129,000",
   heroImage: "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?auto=format&fit=crop&q=80&w=1600",
   videoBg: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600"
 };
@@ -841,7 +841,7 @@ export const COURSE_LAYOUT_TEMPLATES: Template[] = [
           subtitle: "A complete, culturally grounded and medically sound roadmap to help you recover, feel supported, and enjoy motherhood.",
           badgeText: "Masterclass",
           ctaText: "Enroll Now",
-          price: "â‚¦49,000",
+          price: "₦49,000",
           backgroundImage: "https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&q=80&w=1600",
           rating: "4.9",
           students: "8,432",

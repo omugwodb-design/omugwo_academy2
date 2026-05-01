@@ -56,8 +56,10 @@ export const Webinars: React.FC = () => {
   const [registeredWebinars, setRegisteredWebinars] = useState<Set<string>>(new Set());
 
   // Categorize webinars
-  const upcomingWebinars = webinars.filter(w => w.status !== 'completed' && w.status !== 'ended' && w.status !== 'past');
-  const pastWebinars = webinars.filter(w => w.status === 'completed' || w.status === 'ended' || w.status === 'past');
+  // 'replay' is a past/recorded status — include it in pastWebinars so replays show in the Recorded Masterclasses section
+  const PAST_STATUSES = ['completed', 'ended', 'past', 'replay'];
+  const upcomingWebinars = webinars.filter(w => !PAST_STATUSES.includes(w.status));
+  const pastWebinars = webinars.filter(w => PAST_STATUSES.includes(w.status));
   
   // Pick featured webinar: prioritize is_featured, then upcoming, then past
   const featuredWebinar = webinars.find(w => w.is_featured && w.status !== 'completed') || upcomingWebinars[0] || pastWebinars[0];
@@ -278,13 +280,17 @@ export const Webinars: React.FC = () => {
 
       {/* Upcoming Webinars */}
       {upcomingWebinars.length > 1 && (
-        <section className="py-16">
+        <section id="upcoming-webinars" className="py-16">
           <div className="max-w-7xl mx-auto px-4 md:px-8">
             <div className="flex items-center justify-between mb-8">
               <h2 className="text-2xl font-black text-gray-900">More Upcoming Webinars</h2>
-              <Button variant="ghost" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                View Calendar
-              </Button>
+              <Button
+              variant="ghost"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={() => document.getElementById('upcoming-webinars')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              View Calendar
+            </Button>
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -320,9 +326,10 @@ export const Webinars: React.FC = () => {
                     <div className="p-5 flex-1 flex flex-col">
                       <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
                         <Calendar className="w-4 h-4" />
-                        {new Date(webinar.date).toLocaleDateString('en-US', {
-                          month: 'short', day: 'numeric'
-                        })} • {webinar.time}
+                        {(() => {
+                          const d = new Date(webinar.scheduled_at || webinar.date);
+                          return isNaN(d.getTime()) ? 'Date TBD' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        })()} • {webinar.time || ''}
                       </div>
                       <h3 className="font-bold text-gray-900 mb-2">{webinar.title}</h3>
                       <p className="text-sm text-gray-600 mb-4 flex-1 line-clamp-3">{webinar.description}</p>

@@ -275,6 +275,7 @@ export const BrandLuxuryExperienceBlock: React.FC<BlockComponentProps> = ({ bloc
 // BRAND LUXURY CURRICULUM BLOCK
 // ============================================
 export const brandLuxuryCurriculumBlockSchema: PropSchema[] = [
+  { name: "eyebrow", label: "Eyebrow", type: "text", group: "Content" },
   { name: "title", label: "Title", type: "text", group: "Content" },
   { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
   { name: "modules", label: "Modules", type: "array", arrayItemSchema: [
@@ -380,7 +381,9 @@ export const BrandLuxuryCurriculumBlock: React.FC<BlockComponentProps> = ({ bloc
 // BRAND LUXURY INVESTMENT BLOCK
 // ============================================
 export const brandLuxuryInvestmentBlockSchema: PropSchema[] = [
+  { name: "eyebrow", label: "Eyebrow Label", type: "text", group: "Content" },
   { name: "title", label: "Title", type: "text", group: "Content" },
+  { name: "subtitle", label: "Subtitle", type: "textarea", group: "Content" },
   { name: "price", label: "Price", type: "text", group: "Pricing" },
   { name: "originalPrice", label: "Original Price", type: "text", group: "Pricing" },
   { name: "highlights", label: "Highlights", type: "array", arrayItemSchema: [

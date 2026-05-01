@@ -85,15 +85,27 @@ const handleTestConnection = async (req, res) => {
   try {
     const config = getSystemeConfig();
     if (!config.apiKey) {
-      return json(res, 400, { success: false, error: 'API key not configured' });
+      return json(res, 400, { success: false, error: 'Systeme.io API key not configured. Add SYSTEME_IO_API_KEY to your environment.' });
     }
-    const response = await systemeFetch('/api/users/me');
+    // /api/tags is a lightweight authenticated endpoint that exists in the Systeme.io public API.
+    // /api/users/me does NOT exist and returns Systeme.io's 404 HTML page instead.
+    // Note: Systeme.io enforces 10 <= limit <= 100 on list endpoints.
+    const response = await systemeFetch('/api/tags?limit=10');
     if (response.ok) {
-      const data = await response.json();
-      json(res, 200, { success: true, user: data });
+      const data = await response.json().catch(() => ({}));
+      json(res, 200, {
+        success: true,
+        message: 'Successfully connected to Systeme.io',
+        sampleTagCount: Array.isArray(data?.items) ? data.items.length : 0,
+      });
     } else {
-      const error = await response.text();
-      json(res, 400, { success: false, error: `API returned ${response.status}: ${error}` });
+      const errorText = await response.text();
+      // Truncate any HTML response so the toast stays readable
+      const summary = errorText.length > 200 ? `${errorText.slice(0, 200)}...` : errorText;
+      json(res, 400, {
+        success: false,
+        error: `Systeme.io rejected the request (HTTP ${response.status}). Check that SYSTEME_IO_API_KEY is valid. Response: ${summary}`,
+      });
     }
   } catch (error) {
     json(res, 500, { success: false, error: error.message });
@@ -196,30 +208,78 @@ const handlePushEnrollment = async (req, res) => {
 
 const handleSyncCourses = async (req, res) => {
   try {
-    const supabase = getSupabaseAdmin();
-    
-    // Fetch courses from Systeme.io
-    const response = await systemeFetch('/api/courses');
-    if (!response.ok) {
-      return json(res, 400, { error: 'Failed to fetch courses from Systeme.io' });
-    }
-    
-    const courses = await response.json();
-    
-    // Store in database
-    for (const course of (courses.items || courses)) {
-      await supabase.from('systeme_courses').upsert({
-        systeme_id: course.id,
-        name: course.name,
-        slug: course.slug,
-        metadata: course,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'systeme_id' });
+    const config = getSystemeConfig();
+    if (!config.apiKey) {
+      return json(res, 400, {
+        success: false,
+        error: 'Systeme.io API key not configured. Add SYSTEME_IO_API_KEY to your environment.',
+      });
     }
 
-    json(res, 200, { success: true, count: (courses.items || courses).length });
+    const supabase = getSupabaseAdmin();
+
+    // Fetch courses from Systeme.io. The Systeme.io public API exposes courses
+    // through the School module at /api/school/courses (NOT /api/courses, which 404s).
+    const response = await systemeFetch('/api/school/courses?limit=100');
+    if (!response.ok) {
+      const errorText = await response.text();
+      const summary = errorText.length > 200 ? `${errorText.slice(0, 200)}...` : errorText;
+      return json(res, 400, {
+        success: false,
+        error: `Failed to fetch courses from Systeme.io (HTTP ${response.status}): ${summary}`,
+      });
+    }
+
+    const courses = await response.json();
+    const items = Array.isArray(courses) ? courses : (courses.items || []);
+
+    // Store in database. Upsert directly into the canonical `courses` table using
+    // the `systeme_io_course_id` column (added by the
+    // `20260306120000_add_systeme_io_sync_fields.sql` migration). This avoids
+    // creating a redundant staging table.
+    let synced = 0;
+    let failed = 0;
+    const errors = [];
+    for (const course of items) {
+      const systemeId = String(course.id);
+      const title = course.name || course.title || `Systeme.io Course ${systemeId}`;
+
+      // Look up existing row to preserve fields the API doesn't provide.
+      const { data: existing } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('systeme_io_course_id', systemeId)
+        .maybeSingle();
+
+      const payload = {
+        systeme_io_course_id: systemeId,
+        source_platform: 'systeme_io',
+        title,
+        slug: course.slug || `systeme-${systemeId}`,
+        external_sync_metadata: course,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error: upsertError } = existing
+        ? await supabase.from('courses').update(payload).eq('id', existing.id)
+        : await supabase.from('courses').insert({ ...payload, description: course.description || '' });
+
+      if (upsertError) {
+        failed++;
+        errors.push(upsertError.message);
+      } else {
+        synced++;
+      }
+    }
+
+    // Frontend expects `result.summary.synced` — keep the shape stable.
+    json(res, 200, {
+      success: true,
+      summary: { synced, failed, total: items.length },
+      ...(errors.length > 0 && { errorSample: errors[0] }),
+    });
   } catch (error) {
-    json(res, 500, { error: error.message });
+    json(res, 500, { success: false, error: error.message });
   }
 };
 

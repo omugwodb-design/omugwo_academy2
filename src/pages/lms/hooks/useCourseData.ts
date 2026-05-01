@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../stores/authStore';
 import { toast } from 'react-hot-toast';
@@ -15,6 +16,7 @@ const getParsedContent = (content: any) => {
 
 export const useCourseData = (courseId?: string, lessonId?: string) => {
   const { user } = useAuthStore();
+  const navigate = useNavigate();
   const [course, setCourse] = useState<any>(null);
   const [modules, setModules] = useState<any[]>([]);
   const [currentLesson, setCurrentLesson] = useState<any>(null);
@@ -27,7 +29,33 @@ export const useCourseData = (courseId?: string, lessonId?: string) => {
 
     try {
       setIsLoading(true);
-      
+
+      // 0. Enrollment gate — only enrolled (active) students may access course content
+      if (user) {
+        const { data: enrollment, error: enrollmentError } = await supabase
+          .from('enrollments')
+          .select('id, status')
+          .eq('user_id', user.id)
+          .eq('course_id', courseId)
+          .in('status', ['active', 'completed'])
+          .maybeSingle();
+
+        if (enrollmentError) {
+          console.error('[useCourseData] enrollment check error', enrollmentError);
+        }
+
+        if (!enrollment) {
+          toast.error('Please purchase this course to access lesson content.');
+          navigate(`/courses/${courseId}`);
+          return;
+        }
+      } else {
+        // Not logged in — redirect to login
+        toast.error('Please sign in to access course content.');
+        navigate(`/login?redirect=/learn/${courseId}`);
+        return;
+      }
+
       // 1. Fetch Course Data
       const { data: courseData, error: courseError } = await supabase
         .from('courses')

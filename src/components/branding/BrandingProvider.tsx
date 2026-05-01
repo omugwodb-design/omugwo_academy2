@@ -65,8 +65,8 @@ export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       if (error) throw error;
       setBrandingState(normalizeBranding(data));
-    } catch (error) {
-      console.error('Failed to load branding:', error);
+    } catch {
+      // Silently fall back to defaults — branding config is optional
       setBrandingState(DEFAULT_BRANDING);
     } finally {
       setIsLoading(false);

@@ -54,12 +54,16 @@ export const DynamicSitePage: React.FC<{ fallback?: React.ReactNode; pageType?: 
                 const { data: page, error } = await query.maybeSingle();
 
                 if (error) {
-                    console.error('Error fetching dynamic page:', error);
+                    if (import.meta.env.DEV) {
+                        console.warn('[DynamicSitePage] Could not fetch page:', error.message ?? error);
+                    }
                 } else if (page) {
                     setPageData(page);
                 }
             } catch (err) {
-                console.error('Error loading dynamic page:', err);
+                if (import.meta.env.DEV) {
+                    console.warn('[DynamicSitePage] Error loading page:', err);
+                }
             } finally {
                 setIsLoading(false);
             }

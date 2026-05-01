@@ -100,15 +100,15 @@ export const AdminDashboard: React.FC = () => {
       setIsLoading(true);
 
       // 1. Fetch Stats
-      const { data: usersCount } = await supabase.from('users').select('*', { count: 'exact', head: true });
-      const { data: coursesCount } = await supabase.from('courses').select('*', { count: 'exact', head: true });
+      const { count: usersTotal } = await supabase.from('users').select('*', { count: 'exact', head: true });
+      const { count: coursesTotal } = await supabase.from('courses').select('*', { count: 'exact', head: true });
       const { data: payments } = await supabase.from('payments').select('amount, status');
       const totalRevenue = payments?.filter(p => ['completed', 'success', 'succeeded', 'paid'].includes(p.status)).reduce((sum, p) => sum + Number(p.amount), 0) || 0;
 
       setStats([
         { label: 'Total Revenue', value: `₦${(totalRevenue).toLocaleString()}`, change: '+12.5%', trend: 'up', icon: DollarSign },
-        { label: 'Total Users', value: (usersCount || 0).toString(), change: '+8.2%', trend: 'up', icon: Users },
-        { label: 'Courses', value: (coursesCount || 0).toString(), change: '+2', trend: 'up', icon: BookOpen },
+        { label: 'Total Users', value: (usersTotal ?? 0).toString(), change: '+8.2%', trend: 'up', icon: Users },
+        { label: 'Courses', value: (coursesTotal ?? 0).toString(), change: '+2', trend: 'up', icon: BookOpen },
         { label: 'Conversion Rate', value: '4.8%', change: '-0.3%', trend: 'down', icon: TrendingUp },
       ]);
 

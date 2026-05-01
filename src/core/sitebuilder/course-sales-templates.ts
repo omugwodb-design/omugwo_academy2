@@ -54,7 +54,7 @@ export const COURSE_SALES_TEMPLATES: Template[] = [
                 type: "hero_split",
                 label: "Emotional Headline",
                 props: {
-                    title: "You Donâ€™t Have to Navigate Postpartum Alone",
+                    title: "You Don’t Have to Navigate Postpartum Alone",
                     subtitle: "A complete, culturally grounded and medically sound roadmap to help you recover, feel supported, and enjoy the first year of motherhood with confidence.",
                     ctaText: "Enroll Now",
                     ctaLink: "#pricing",

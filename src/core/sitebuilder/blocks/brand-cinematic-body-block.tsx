@@ -6,12 +6,10 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useCartStore } from "../../../stores/cartStore";
 
 export const brandCinematicBodyBlockSchema: PropSchema[] = [
+  // Content
   { name: "overviewTitle", label: "Overview Title", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "description", label: "Description", type: "textarea", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "curriculumTitle", label: "Curriculum Title", type: "text", group: "Content" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   {
     name: "modules",
     label: "Modules",
@@ -29,14 +27,14 @@ export const brandCinematicBodyBlockSchema: PropSchema[] = [
       },
     ],
   },
+  // Instructor
   { name: "instructorName", label: "Instructor Name", type: "text", group: "Instructor" },
   { name: "instructorRole", label: "Instructor Role", type: "text", group: "Instructor" },
   { name: "instructorAvatar", label: "Instructor Avatar", type: "image", group: "Instructor" },
   { name: "instructorBio", label: "Instructor Bio", type: "textarea", group: "Instructor" },
+  // Pricing
   { name: "price", label: "Price", type: "text", group: "Pricing" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   { name: "originalPrice", label: "Original Price", type: "text", group: "Pricing" },
-  { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
   {
     name: "highlights",
     label: "Highlights",
@@ -45,6 +43,7 @@ export const brandCinematicBodyBlockSchema: PropSchema[] = [
     arrayItemSchema: [{ name: "text", label: "Highlight", type: "text" }],
   },
   { name: "ctaText", label: "CTA Text", type: "text", group: "Pricing" },
+  // Settings
   { name: "linkedCourseId", label: "Linked Course ID", type: "text", group: "Settings" },
 ];
 

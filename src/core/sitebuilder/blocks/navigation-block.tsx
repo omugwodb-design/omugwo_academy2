@@ -99,6 +99,7 @@ export const NavigationBlock: React.FC<BlockComponentProps> = ({ block, onChange
               imageClassName="h-8 max-w-[120px]"
               iconClassName="w-8 h-8 rounded-xl"
               nameClassName={cn("font-bold text-lg", variant === "light" ? "text-gray-900" : "text-white")}
+              linkTo=""
             />
           )}
         </Link>

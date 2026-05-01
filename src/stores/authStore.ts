@@ -23,6 +23,9 @@ interface AuthState {
   hasBackendAccess: () => boolean;
 }
 
+// Concurrency guard — prevents multiple simultaneous loadUser calls
+let _loadUserInFlight = false;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
@@ -36,14 +39,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   /**
    * Load the signed-in user's profile from the public.users table.
    * Called once on app mount and whenever the Supabase session changes.
+   * A concurrency guard prevents duplicate simultaneous fetches.
    */
   loadUser: async () => {
+    if (_loadUserInFlight) return;
+    _loadUserInFlight = true;
+
     // If already authenticated, skip the loading spinner (e.g. on tab return / token refresh)
     const current = get();
     if (!current.isAuthenticated) {
       set({ isLoading: true });
     }
 
+    try {
     const { data: { session } } = await supabase.auth.getSession();
 
     if (!session?.user) {
@@ -61,7 +69,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .maybeSingle();
 
       if (error) {
-        console.warn('Could not load user profile:', error.message);
+        // Downgrade to warn — network errors during profile load are non-fatal
+        if (import.meta.env.DEV) {
+          console.warn('[authStore] Could not load user profile:', error.message);
+        }
       }
 
       if (profile) {
@@ -100,8 +111,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
       }
     } catch (err) {
-      console.error('Error loading user:', err);
+      if (import.meta.env.DEV) {
+        console.warn('[authStore] Error loading user:', err);
+      }
       set({ user: null, isAuthenticated: false, isLoading: false });
+    }
+    } finally {
+      _loadUserInFlight = false;
     }
   },
 

@@ -39,14 +39,9 @@ export const SmartHome: React.FC = () => {
           .maybeSingle();
 
         if (error || !homePage || !homePage.published_blocks || homePage.published_blocks.length === 0) {
-          // No published homepage from site builder, use static Home
-          console.log('SmartHome: No published site builder homepage found, using static Home');
           setUseStaticHome(true);
           return;
         }
-
-        // Use the site builder homepage
-        console.log('SmartHome: Using published site builder homepage');
         setPageData(homePage);
       } catch (err) {
         console.error('SmartHome: Error fetching homepage:', err);

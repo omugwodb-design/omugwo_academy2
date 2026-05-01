@@ -100,6 +100,16 @@ export const Home: React.FC = () => {
   const [courses, setCourses] = React.useState<any[]>([]);
   const [learningPaths, setLearningPaths] = React.useState<any[]>([]);
   const [blogs, setBlogs] = React.useState<any[]>([]);
+  const [checklistEmail, setChecklistEmail] = React.useState('');
+  const [checklistSent, setChecklistSent] = React.useState(false);
+
+  const handleChecklistSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checklistEmail.trim()) return;
+    // TODO: wire to Resend / mailing list. For now, optimistic UI.
+    setChecklistSent(true);
+    setChecklistEmail('');
+  };
 
   React.useEffect(() => {
     const fetchHomeData = async () => {
@@ -239,22 +249,23 @@ export const Home: React.FC = () => {
               variants={fadeInUp}
               className="text-4xl md:text-6xl lg:text-7xl font-black leading-[1.1] mb-6 text-gray-900 tracking-tight"
             >
-              Modern Postnatal Education for{' '}
-              <span className="text-primary-600">Every Family</span>
+              The <span className="text-primary-600">first 40 days</span> shape more than you think.{' '}
+              
             </motion.h1>
 
             <motion.p
               variants={fadeInUp}
               className="text-lg md:text-xl text-gray-600 mb-10 leading-relaxed"
             >
-              Bridging tradition and science for a healthier motherhood journey.
-              Expert-led courses, supportive community, and culturally relevant guidance.
+              When a mother is supported well in the early weeks after birth, her recovery improves. Her baby’s development strengthens. Her family finds its footing.
+Omugwo Academy helps you prepare for that season before it arrives.
+
             </motion.p>
 
             <motion.div variants={fadeInUp} className="flex flex-wrap gap-4">
               <Link to="/courses">
                 <Button size="lg" rightIcon={<ArrowRight className="w-5 h-5" />}>
-                  Start Learning
+                  Explore Courses
                 </Button>
               </Link>
               <Link to="/webinars/free-masterclass">
@@ -287,6 +298,70 @@ export const Home: React.FC = () => {
               </div>
             </motion.div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Welcome / Intro Section */}
+      <section className="py-20 md:py-28 bg-white">
+        <div className="max-w-4xl mx-auto px-4 md:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black mb-8 text-gray-900 leading-tight">
+              A structured, medically grounded system of care for new families.
+            </h2>
+            <div className="space-y-5 text-lg text-gray-600 leading-relaxed text-left md:text-center">
+              <p>
+                For generations, African families surrounded a new mother with a practice called Omugwo: a structured season of rest, nourishment, and support in the weeks after birth. That system worked because it understood something modern parenting culture often forgets.
+              </p>
+              <p>
+                A mother cannot thrive on celebration alone. She needs preparation, presence, and care.
+              </p>
+              <p>
+                Omugwo Academy brings that wisdom forward. Through courses, consultations, and resources grounded in both medical science and African tradition, we help mothers recover well, babies begin life securely, and families find their rhythm in the early weeks after birth.
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Imagine 2 Weeks From Now Section */}
+      <section className="py-20 md:py-28 bg-primary-50/40">
+        <div className="max-w-4xl mx-auto px-4 md:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 leading-tight">
+              Two weeks from now, this could look very different.
+            </h2>
+          </motion.div>
+
+          <ul className="space-y-5 max-w-2xl mx-auto">
+            {[
+              "You can read your baby's hunger, sleep, and distress cues without panic or guesswork.",
+              'Your body is healing on schedule. You know what is normal and what to watch for.',
+              'You have a simple feeding and sleep rhythm that works for your family.',
+              'Your partner knows what you need without you having to explain it every time.',
+              'You feel supported, not just survived.',
+            ].map((point, idx) => (
+              <motion.li
+                key={idx}
+                initial={{ opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.08 }}
+                className="flex items-start gap-4"
+              >
+                <CheckCircle className="w-6 h-6 text-primary-600 flex-shrink-0 mt-1" />
+                <p className="text-lg text-gray-700 leading-relaxed">{point}</p>
+              </motion.li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -377,6 +452,81 @@ export const Home: React.FC = () => {
                     <h3 className="text-2xl font-bold mb-4 text-gray-900">{stage.title}</h3>
                     <p className="text-gray-600 leading-relaxed">{stage.description}</p>
                   </div>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Role-Based Course Cards (Postpartum is not a solo journey) */}
+      <section className="py-20 md:py-32 bg-white">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <motion.div
+            className="text-center mb-16 max-w-3xl mx-auto"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black mb-6 text-gray-900 leading-tight">
+              Postpartum is not a solo journey. Choose the path designed for your role.
+            </h2>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-6 md:gap-8">
+            {[
+              {
+                subtitle: 'HEALING & NEW RHYTHMS',
+                title: 'For Moms',
+                description:
+                  "Your body has done something extraordinary. Now it needs time, structure, and support to recover. This course walks you through your physical healing, your emotional shifts, your breastfeeding journey, and how to establish a rhythm that works for you and your baby.",
+                href: '/courses/moms-course',
+                accent: 'from-rose-50 to-primary-50',
+              },
+              {
+                subtitle: 'THE CONFIDENT PARTNER',
+                title: 'For Dads',
+                description:
+                  "Most fathers want to help. Few know what that actually looks like in the first weeks. This course gives you clear, practical direction: what your partner is going through physically and emotionally, how to bond with your baby from the first day, and how to hold your home steady through the transition.",
+                href: '/courses/dads-course',
+                accent: 'from-blue-50 to-primary-50',
+              },
+              {
+                subtitle: 'SUPPORT WITHOUT OVERWHELM',
+                title: 'For Caregivers',
+                description:
+                  "Whether you are a grandmother, sister, aunt, or close friend, you are the village this family needs. This course shows you how to give support that truly helps: what the mother needs most, how to care for the baby, and how to keep the home stable without overstepping.",
+                href: '/courses',
+                accent: 'from-amber-50 to-primary-50',
+                comingSoon: true,
+              },
+            ].map((card, idx) => (
+              <motion.div
+                key={card.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1 }}
+              >
+                <Card className={`h-full p-8 bg-gradient-to-br ${card.accent} border-0 flex flex-col`}>
+                  <p className="text-xs font-bold tracking-[0.2em] text-primary-700 uppercase mb-3">
+                    {card.subtitle}
+                  </p>
+                  <h3 className="text-2xl md:text-3xl font-black text-gray-900 mb-4">
+                    {card.title}
+                  </h3>
+                  <p className="text-gray-700 leading-relaxed mb-6 flex-1">
+                    {card.description}
+                  </p>
+                  {card.comingSoon ? (
+                    <Badge variant="warning" className="self-start">Coming Soon</Badge>
+                  ) : (
+                    <Link to={card.href} className="self-start">
+                      <Button variant="outline" rightIcon={<ArrowRight className="w-4 h-4" />}>
+                        Learn more
+                      </Button>
+                    </Link>
+                  )}
                 </Card>
               </motion.div>
             ))}
@@ -486,7 +636,7 @@ export const Home: React.FC = () => {
                   making expert postnatal guidance accessible to every African family.
                 </p>
               </div>
-              <Link to="/about">
+              <Link to="/drmegor">
                 <Button variant="outline" rightIcon={<ArrowRight className="w-5 h-5" />}>
                   Read Our Story
                 </Button>
@@ -788,6 +938,52 @@ export const Home: React.FC = () => {
               ))
             )}
           </div>
+        </div>
+      </section>
+
+      {/* Lead Magnet — Your First 40 Days Checklist */}
+      <section className="py-20 md:py-28 bg-gradient-to-br from-primary-50 to-white">
+        <div className="max-w-3xl mx-auto px-4 md:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <Badge className="mb-6">Free Resource</Badge>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black mb-6 text-gray-900 leading-tight">
+              Your First 40 Days: A Preparation Checklist
+            </h2>
+            <div className="space-y-4 text-lg text-gray-600 leading-relaxed mb-10">
+              <p>
+                Most families prepare carefully for labour and delivery. Very few prepare for what comes after. This checklist walks you through exactly what to have ready, who you need around you, and what to expect in the first six weeks — before your baby arrives.
+              </p>
+              <p>It is free. And it takes less than ten minutes to go through.</p>
+            </div>
+
+            {checklistSent ? (
+              <Card className="p-8 bg-green-50 border-green-200 max-w-md mx-auto">
+                <CheckCircle className="w-10 h-10 text-green-600 mx-auto mb-3" />
+                <p className="text-green-900 font-semibold">Check your inbox — the checklist is on its way.</p>
+              </Card>
+            ) : (
+              <form
+                onSubmit={handleChecklistSubmit}
+                className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto"
+              >
+                <input
+                  type="email"
+                  required
+                  placeholder="your.email@example.com"
+                  value={checklistEmail}
+                  onChange={(e) => setChecklistEmail(e.target.value)}
+                  className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all"
+                />
+                <Button type="submit" size="lg" rightIcon={<ArrowRight className="w-5 h-5" />}>
+                  Send me the checklist
+                </Button>
+              </form>
+            )}
+          </motion.div>
         </div>
       </section>
 
